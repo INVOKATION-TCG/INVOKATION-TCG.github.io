@@ -30,6 +30,7 @@ function getCardEffectiveForceFromView(view: PlayerView, cardId: string): number
 }
 
 export class ArenaScene {
+  private readonly bgLayer = new Container();
   private readonly root = new Container();
   private readonly boardLayer = new Container();
   private readonly cardsLayer = new Container();
@@ -42,19 +43,22 @@ export class ArenaScene {
   ) {
     this.root.addChild(this.boardLayer);
     this.root.addChild(this.cardsLayer);
+    this.app.stage.addChild(this.bgLayer);
     this.app.stage.addChild(this.root);
 
     this.resize();
+    this.app.renderer.on('resize', this.handleResize);
     window.addEventListener('resize', this.handleResize);
   }
 
   private handleResize = (): void => {
     this.resize();
+    this.rerenderLast();
   };
 
   resize(): void {
-    const w = this.app.screen.width;
-    const h = this.app.screen.height;
+    const w = this.app.screen.width || window.innerWidth;
+    const h = this.app.screen.height || window.innerHeight;
     const scale = Math.min(w / STAGE_WIDTH, h / STAGE_HEIGHT);
     this.root.scale.set(scale);
     this.root.position.set((w - STAGE_WIDTH * scale) / 2, (h - STAGE_HEIGHT * scale) / 2);
@@ -62,6 +66,8 @@ export class ArenaScene {
 
   render(snapshot: ClientSnapshot): void {
     this.lastSnapshot = snapshot;
+    this.resize();
+    this.bgLayer.removeChildren();
     this.boardLayer.removeChildren();
     this.cardsLayer.removeChildren();
 
@@ -234,18 +240,25 @@ export class ArenaScene {
   }
 
   private drawPerspectiveArenaMat(): void {
+    const screenW = this.app.screen.width || window.innerWidth;
+    const screenH = this.app.screen.height || window.innerHeight;
+
     const bg = new Graphics();
-    bg.rect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+    bg.rect(0, 0, screenW, screenH);
     bg.fill({ color: 0x101318 });
-    this.boardLayer.addChild(bg);
+    this.bgLayer.addChild(bg);
 
     const arenaBgTex = requestCardTexture(ARENA_BG_FILENAME, () => this.rerenderLast());
     if (arenaBgTex) {
+      // Cover the entire viewport edge-to-edge without black bars
+      const coverScale = Math.max(screenW / STAGE_WIDTH, screenH / STAGE_HEIGHT);
       const sprite = new Sprite(arenaBgTex);
-      sprite.width = STAGE_WIDTH;
-      sprite.height = STAGE_HEIGHT;
-      sprite.alpha = 0.94;
-      this.boardLayer.addChild(sprite);
+      sprite.anchor.set(0.5);
+      sprite.width = STAGE_WIDTH * coverScale;
+      sprite.height = STAGE_HEIGHT * coverScale;
+      sprite.position.set(screenW / 2, screenH / 2);
+      sprite.alpha = 0.95;
+      this.bgLayer.addChild(sprite);
     }
 
     // Subtle sandy guideline frame over Colosseum floor
@@ -549,7 +562,9 @@ export class ArenaScene {
   }
 
   destroy(): void {
+    this.app.renderer.off('resize', this.handleResize);
     window.removeEventListener('resize', this.handleResize);
+    this.bgLayer.destroy({ children: true });
     this.root.destroy({ children: true });
   }
 }

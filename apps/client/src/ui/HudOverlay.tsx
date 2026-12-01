@@ -25,18 +25,20 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   return (
     <>
       <header class="hud-top-bar">
-        <div class="hud-pill turn-pill">
-          <strong>T{view.turnNumber}</strong>
-          <span>{view.turnPlayer === 'p1' ? EN_MESSAGES.yourTurn : EN_MESSAGES.opponentTurn}</span>
-          <span class="phase-tag">{EN_MESSAGES.phases[view.phase]}</span>
-        </div>
+        <div class="hud-left-cluster">
+          <div class="hud-pill turn-pill">
+            <strong>T{view.turnNumber}</strong>
+            <span>{view.turnPlayer === 'p1' ? EN_MESSAGES.yourTurn : EN_MESSAGES.opponentTurn}</span>
+            <span class="phase-tag">{EN_MESSAGES.phases[view.phase]}</span>
+          </div>
 
-        <div class={`hud-pill priority-pill ${view.priority.holder === 'p1' ? 'is-human' : 'is-ai'}`}>
-          {snapshot.aiThinking
-            ? EN_MESSAGES.aiThinking
-            : priorityActive
-              ? `${view.priority.holder === 'p1' ? EN_MESSAGES.priorityYours : EN_MESSAGES.priorityOpponent}: ${EN_MESSAGES.priorityKinds[view.priority.kind]}`
-              : EN_MESSAGES.yourTurn}
+          <div class={`hud-pill priority-pill ${view.priority.holder === 'p1' ? 'is-human' : 'is-ai'}`}>
+            {snapshot.aiThinking
+              ? EN_MESSAGES.aiThinking
+              : priorityActive
+                ? `${view.priority.holder === 'p1' ? EN_MESSAGES.priorityYours : EN_MESSAGES.priorityOpponent}: ${EN_MESSAGES.priorityKinds[view.priority.kind]}`
+                : EN_MESSAGES.yourTurn}
+          </div>
         </div>
 
         <div class="hud-controls">

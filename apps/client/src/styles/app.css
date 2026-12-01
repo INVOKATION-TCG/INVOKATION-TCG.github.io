@@ -285,6 +285,13 @@ button:focus-visible {
   gap: 0.4rem;
 }
 
+.hud-left-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .hud-pill {
   display: inline-flex;
   align-items: center;
