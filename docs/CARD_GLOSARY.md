@@ -1,0 +1,1 @@
+# Strict glossary of rule-related terms (ES / IT / EN) to avoid ambiguity
