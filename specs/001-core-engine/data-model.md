@@ -54,7 +54,7 @@
 | `cannotFallInBattleRemaining` | `number` | E.g., Gladiator's Manica once-per-turn protection |
 | `skillUsedThisTurn` | `boolean` | Enforces "Once per turn" Skills |
 | `skillsNegatedUntilTurnEnd` | `boolean` | Temporary Skill negation |
-| `permanentModifiers` | `ForceModifier[]` | Buffs/halving active on this instance |
+| `forceModifiers` | `ForceModifier[]` | Buffs/halving active on this instance with `duration`: `'UNTIL_END_OF_TURN' \| 'WHILE_ALPHA' \| 'PERMANENT_IN_ARENA'` |
 | `attachedPowerUpIds` | `string[]` | Permanent Power-ups targeting this Alpha Hero |
 
 ### `InvocationColumn`
@@ -130,6 +130,7 @@
 | `turnNumber` | `number` | `0` during setup, `1+` afterward |
 | `turnPlayer` | `PlayerId` | Active turn player |
 | `phase` | `TurnPhase` | Current phase |
+| `bluffMode` | `Record<PlayerId, boolean>` | Per-player priority bluff toggle (default `true`; when `false`, auto-passes empty priority windows) |
 | `players` | `Record<PlayerId, PlayerState>` | Both player states |
 | `cards` | `Record<string, CardInstance>` | Master table of all 76+ card instances |
 | `powerArea` | `[PowerAreaSlot, PowerAreaSlot]` | Shared 2-slot Power Area |

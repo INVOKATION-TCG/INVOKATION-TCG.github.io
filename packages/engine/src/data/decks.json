@@ -1,0 +1,450 @@
+[
+  {
+    "id": "gladiators-heart-alpha",
+    "name": "Gladiator's Heart (Alpha)",
+    "cards": [
+      {
+        "code": "GLHEIT0008",
+        "quantity": 3
+      },
+      {
+        "code": "GLHEIT0009",
+        "quantity": 3
+      },
+      {
+        "code": "GLHEIT0010",
+        "quantity": 3
+      },
+      {
+        "code": "GLHEIT0006",
+        "quantity": 3
+      },
+      {
+        "code": "GLHEIT0007",
+        "quantity": 2
+      },
+      {
+        "code": "GLHEIT0030",
+        "quantity": 2
+      },
+      {
+        "code": "GLHEIT0005",
+        "quantity": 3
+      },
+      {
+        "code": "GLHEIT0029",
+        "quantity": 2
+      },
+      {
+        "code": "GLHEIT0022",
+        "quantity": 2
+      },
+      {
+        "code": "GLHEIT0027",
+        "quantity": 2
+      },
+      {
+        "code": "GLHEIT0001",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0026",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0024",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0002",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0034",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0020",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0025",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0031",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIIT0036",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0032",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0018",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "mages-wisdom-alpha",
+    "name": "Mage's Wisdom (Alpha)",
+    "cards": [
+      {
+        "code": "MAWIEN0005",
+        "quantity": 3
+      },
+      {
+        "code": "MAWIEN0006",
+        "quantity": 3
+      },
+      {
+        "code": "MAWIEN0007",
+        "quantity": 3
+      },
+      {
+        "code": "MAWIEN0008",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0009",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0001",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0021",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0011",
+        "quantity": 3
+      },
+      {
+        "code": "MAWIEN0022",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0012",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0023",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0013",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0030",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0025",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0029",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0020",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0031",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIIT0036",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0032",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "gladiators-heart",
+    "name": "Gladiator's Heart",
+    "cards": [
+      {
+        "code": "GLHEIT0011",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0008",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0010",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0009",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0006",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0007",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0030",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0005",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0029",
+        "quantity": 2
+      },
+      {
+        "code": "GLHEIT0022",
+        "quantity": 2
+      },
+      {
+        "code": "GLHEIT0028",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0027",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0001",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0026",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0025",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0024",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0023",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0004",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0003",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0002",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0020",
+        "quantity": 2
+      },
+      {
+        "code": "GLHEIT0032",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0034",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0035",
+        "quantity": 2
+      },
+      {
+        "code": "GLHEIT0037",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0036",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0025",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0038",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0031",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIIT0036",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0032",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0033",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0014",
+        "quantity": 1
+      },
+      {
+        "code": "GLHEIT0018",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "mages-wisdom",
+    "name": "Mage's Wisdom",
+    "cards": [
+      {
+        "code": "MAWIEN0005",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0006",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0007",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0008",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0009",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0001",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0021",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0011",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0014",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0022",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0012",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0023",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0013",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0002",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0016",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0015",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0017",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0018",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0019",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0020",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0024",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0025",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0029",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0028",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0026",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0027",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0030",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0031",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIIT0036",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0032",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0033",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0034",
+        "quantity": 2
+      }
+    ]
+  }
+]

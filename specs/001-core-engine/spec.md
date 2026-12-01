@@ -136,5 +136,7 @@ The engine provides a sanitized player view that hides the opponent's hand conte
 
 - The raw CSV files in `data/raw/` (`Cards atributes.xlsx - Gladiators Heart.csv` and `Cards atributes.xlsx - Mages Wisdom.csv`) are the authoritative source for card attributes and English text in Stage 1.
 - Completing the full ~70 unique cards across both decks is deferred to Stage 2 (Vertical Slice), while Stage 1 validates the engine with a representative playable subset (~12–16 unique cards covering all mechanics).
-- Deck construction validation enforces the 38–55 card limit and max 3 copies per card name; prebuilt Alpha decks will be provided for immediate playtesting.
+- Deck construction validation enforces the 38–55 card limit and max 3 copies per card name; prebuilt 38-card Alpha test decks adjust copy counts (≤3 per card name) within the representative Alpha card subset to comply with official deck size rules.
+- Priority windows always require explicit `PASS_PRIORITY` confirmation (never auto-skipped when empty) to preserve bluffing windows from Alpha onward.
+- Effect costs such as discards or sending the activating card to the Ark occur at resolution time (skipped if negated).
 - English (`en`) is the only active language in Stage 1, with text keys structured for future `es` and `it` localization.

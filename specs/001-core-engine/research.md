@@ -60,9 +60,12 @@
 - **Flow**:
   1. When `sequence` is empty, `priorityPlayerId` holds the right to perform an Action or pass phase/window.
   2. When a player performs an Action that grants a reaction window (e.g., Phase End, Invocation, Attack Declaration, Fall in Battle, or Pre-Roll Dice Window), `pendingWindow` opens with `priorityPlayerId` assigned to the challenger.
-  3. When a player activates a Skill, Power-up, or Aligner, a `SequenceEntry` is pushed onto `sequence.stack`, and `priorityPlayerId` switches to the other player (`passedPlayers = []`).
-  4. If a player passes while `sequence` is non-empty, they are added to `passedPlayers`; once both pass consecutively, `sequence` enters `resolving` state and pops/resolves from top (last activated) to bottom (first activated).
-  5. Hero's Map Path activations set `sequence.unrespondable = true` and resolve immediately without challenger response, then grant normal post-Sequence priority to the challenger.
+  3. **Explicit Priority Windows (Bluff Support)**: Priority windows NEVER auto-pass even when the priority holder has zero legal responses; the engine always requires an explicit `PASS_PRIORITY` move so pure bluffing is supported from Alpha onward.
+  4. **Resolution-Time Costs (Rulebook 13.4.1)**: Card discards and self-Ark costs (e.g., `Gladiator Lacertus`, `Trident of Alignment`) are executed during **resolution** (only if the effect is not negated), not at activation time.
+  5. **Force Modifier Scopes**: Modifiers track explicit duration (`UNTIL_END_OF_TURN`, `WHILE_ALPHA` for effects like `Herald of Ego`'s +8F, or `PERMANENT_IN_ARENA`).
+  6. When a player activates a Skill, Power-up, or Aligner, a `SequenceEntry` is pushed onto `sequence.stack`, and `priorityPlayerId` switches to the other player (`passedPlayers = []`).
+  7. If a player passes while `sequence` is non-empty, they are added to `passedPlayers`; once both pass consecutively, `sequence` enters `resolving` state and pops/resolves from top (last activated) to bottom (first activated).
+  8. Hero's Map Path activations set `sequence.unrespondable = true` and resolve immediately without challenger response, then grant normal post-Sequence priority to the challenger.
 - **Rationale**: Explicit finite-state priority makes async human prompts (in `002-arena-ui`) and PvP WebSocket turns (in Stage 3) trivial because the engine pauses deterministically at every decision point and returns the exact `LegalMoveDescriptor[]` for `priorityPlayerId`.
 
 ## 6. Heuristic AI Strategy

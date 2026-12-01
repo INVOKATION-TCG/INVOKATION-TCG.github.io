@@ -47,7 +47,7 @@ export interface ForceModifier {
   sourceInstanceId: string;
   kind: 'ADD' | 'MULTIPLY' | 'SET';
   value: number;
-  expiresAtEndOfTurn: boolean;
+  duration: 'UNTIL_END_OF_TURN' | 'WHILE_ALPHA' | 'PERMANENT_IN_ARENA';
 }
 
 export interface CardInstance {
@@ -160,6 +160,7 @@ export interface MatchState {
   turnNumber: number;
   turnPlayer: PlayerId;
   phase: TurnPhase;
+  bluffMode: Record<PlayerId, boolean>;
   players: Record<PlayerId, PlayerState>;
   cards: Record<string, CardInstance>;
   powerArea: [PowerAreaSlot, PowerAreaSlot];
@@ -209,6 +210,7 @@ export type Move =
     }
   | { type: 'ACTIVATE_MAP_PATH'; pathId: MapPathId; targetInstanceId?: string }
   | { type: 'DISCARD_CARDS'; cardInstanceIds: string[] }
+  | { type: 'SET_BLUFF_MODE'; enabled: boolean }
   | { type: 'ADVANCE_PHASE' }
   | { type: 'PASS_PRIORITY' };
 
@@ -222,6 +224,7 @@ export interface MatchConfig {
   p1Deck: DeckRecipe;
   p2Deck: DeckRecipe;
   startingPlayer?: PlayerId;
+  bluffMode?: Partial<Record<PlayerId, boolean>>;
 }
 
 export interface InvokationEngine {
