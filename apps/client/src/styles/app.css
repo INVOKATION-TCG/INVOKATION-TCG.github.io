@@ -58,7 +58,8 @@ body {
 .log-drawer,
 .selection-banner,
 .error-toast,
-.portrait-guard {
+.portrait-guard,
+dialog.game-dialog {
   pointer-events: auto;
 }
 
@@ -658,6 +659,15 @@ dialog.game-dialog::backdrop {
   margin: 0 0 0.75rem;
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+.dialog-error {
+  margin: 0 0 0.65rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(127, 29, 29, 0.9);
+  border: 1px solid #f87171;
+  font-size: 0.8rem;
 }
 
 .dialog-options {

@@ -235,27 +235,38 @@ export class ArenaScene {
   private drawPerspectiveArenaMat(): void {
     const bg = new Graphics();
     bg.rect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
-    bg.fill({ color: 0x0b1118 });
+    bg.fill({ color: 0x101318 });
 
-    // Trapezoid 2.5D tabletop
-    const tl = project25D(150, 95);
-    const tr = project25D(1130, 95);
-    const br = project25D(1150, 565);
-    const bl = project25D(130, 565);
+    // Colosseum outer sandstone ring in perspective
+    const outerTL = project25D(95, 78);
+    const outerTR = project25D(1185, 78);
+    const outerBR = project25D(1210, 575);
+    const outerBL = project25D(70, 575);
+
+    const wall = new Graphics();
+    wall.poly([outerTL.x, outerTL.y, outerTR.x, outerTR.y, outerBR.x, outerBR.y, outerBL.x, outerBL.y]);
+    wall.fill({ color: 0x3b2c1a, alpha: 0.92 });
+    wall.stroke({ color: 0x926a35, width: 3 });
+
+    // Warm sandy Colosseum Arena floor
+    const tl = project25D(135, 95);
+    const tr = project25D(1145, 95);
+    const br = project25D(1170, 560);
+    const bl = project25D(110, 560);
 
     const mat = new Graphics();
     mat.poly([tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y]);
-    mat.fill({ color: 0x111c28, alpha: 0.96 });
-    mat.stroke({ color: 0x2b3e54, width: 2.5 });
+    mat.fill({ color: 0xb98a47, alpha: 0.24 });
+    mat.stroke({ color: 0xc29248, width: 2.5 });
 
-    // Center divider line in perspective
-    const midL = project25D(140, 322);
-    const midR = project25D(1140, 322);
+    // Center Arena line in perspective
+    const midL = project25D(125, 286);
+    const midR = project25D(1155, 286);
     mat.moveTo(midL.x, midL.y);
     mat.lineTo(midR.x, midR.y);
-    mat.stroke({ color: 0x28405a, width: 1.5, alpha: 0.7 });
+    mat.stroke({ color: 0xc29248, width: 1.5, alpha: 0.45 });
 
-    this.boardLayer.addChild(bg, mat);
+    this.boardLayer.addChild(bg, wall, mat);
   }
 
   private drawSlotFrame(
@@ -267,8 +278,8 @@ export class ArenaScene {
   ): void {
     const g = new Graphics();
     g.roundRect(-slot.width / 2, -slot.height / 2, slot.width, slot.height, 8);
-    g.fill({ color: 0x162231, alpha: fillAlpha + 0.45 });
-    g.stroke({ color: borderColor, width: 2 });
+    g.fill({ color: 0x261d12, alpha: fillAlpha + 0.35 });
+    g.stroke({ color: borderColor === 0x334155 ? 0x926a35 : borderColor, width: 2 });
     g.position.set(slot.x, slot.y);
 
     const txt = new Text({
@@ -277,7 +288,7 @@ export class ArenaScene {
         fontFamily: 'system-ui, sans-serif',
         fontSize: Math.max(9, Math.round(10 * slot.scale)),
         fontWeight: '700',
-        fill: 0x94a3b8
+        fill: 0xe5cfa5
       }
     });
     txt.anchor.set(0.5);
@@ -415,19 +426,21 @@ export class ArenaScene {
   }
 
   private renderDiceArea(view: PlayerView, slot: ProjectedSlot): void {
+    const boxW = 240;
+    const boxH = 56;
     const box = new Graphics();
-    box.roundRect(-slot.width / 2, -slot.height / 2, slot.width, slot.height, 10);
-    box.fill({ color: 0x121d2b, alpha: 0.9 });
-    box.stroke({ color: 0x3b4d63, width: 1.5 });
+    box.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 10);
+    box.fill({ color: 0x1c160e, alpha: 0.88 });
+    box.stroke({ color: 0x926a35, width: 1.8 });
     box.position.set(slot.x, slot.y);
     this.boardLayer.addChild(box);
 
-    const drawDie = (label: string, val: number, removed: boolean, color: number, dy: number) => {
+    const drawDie = (label: string, val: number, removed: boolean, color: number, dx: number) => {
       const dieBox = new Graphics();
-      dieBox.roundRect(-30, -20, 60, 40, 8);
-      dieBox.fill({ color: removed ? 0x1e293b : color, alpha: removed ? 0.5 : 0.92 });
-      dieBox.stroke({ color: 0xf8fafc, width: 1.5, alpha: 0.8 });
-      dieBox.position.set(slot.x, slot.y + dy);
+      dieBox.roundRect(-42, -17, 84, 34, 8);
+      dieBox.fill({ color: removed ? 0x1e293b : color, alpha: removed ? 0.5 : 0.94 });
+      dieBox.stroke({ color: 0xfef3c7, width: 1.5, alpha: 0.85 });
+      dieBox.position.set(slot.x + dx, slot.y);
 
       const txt = new Text({
         text: !view.dice.rolledThisTurn ? `${label}: —` : removed ? `${label}: <1` : `${label}: ${val}`,
@@ -443,17 +456,18 @@ export class ArenaScene {
       this.cardsLayer.addChild(dieBox, txt);
     };
 
-    drawDie('RED', view.dice.redValue, view.dice.redRemovedFromArea, 0xb91c1c, -26);
-    drawDie('BLUE', view.dice.blueValue, view.dice.blueRemovedFromArea, 0x1d4ed8, 22);
+    // Match Colosseum layout: Blue Die on left, Red Die on right
+    drawDie('BLUE', view.dice.blueValue, view.dice.blueRemovedFromArea, 0x1d4ed8, -56);
+    drawDie('RED', view.dice.redValue, view.dice.redRemovedFromArea, 0xb91c1c, 56);
 
     const invRem =
       view.dice.blueValue < 1 ? 0 : Math.max(0, view.dice.blueValue - view.dice.invocationsUsed);
     const info = new Text({
-      text: view.dice.rolledThisTurn ? `Inv left: ${invRem}` : 'Unrolled',
-      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0x93c5fd }
+      text: view.dice.rolledThisTurn ? `DICE AREA · Inv left: ${invRem}` : 'DICE AREA · Unrolled',
+      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xfde68a }
     });
     info.anchor.set(0.5);
-    info.position.set(slot.x, slot.y + slot.height / 2 + 12);
+    info.position.set(slot.x, slot.y + boxH / 2 + 10);
     this.cardsLayer.addChild(info);
   }
 

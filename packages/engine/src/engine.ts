@@ -33,6 +33,7 @@ import { chooseAIMove, getLegalMovesForView } from './ai/heuristic.js';
 import type {
   CardInstance,
   DeckRecipe,
+  EffectTargets,
   LegalMoveDescriptor,
   MatchConfig,
   MatchEvent,
@@ -686,7 +687,10 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
         const key = JSON.stringify(move);
         if (!existingKeys.has(key)) {
           existingKeys.add(key);
-          base.push({ move, label: `Activate ${def.name} Skill` });
+          base.push({
+            move,
+            label: describeMoveTargets(state, `Activate ${def.name} Skill`, targets)
+          });
         }
       }
     }
@@ -714,7 +718,10 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
       const key = JSON.stringify(move);
       if (!existingKeys.has(key)) {
         existingKeys.add(key);
-        base.push({ move, label: `Activate ${def.name}` });
+        base.push({
+          move,
+          label: describeMoveTargets(state, `Activate ${def.name}`, targets)
+        });
       }
     }
   }
@@ -723,3 +730,25 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
 }
 
 export { chooseAIMove, getEffectiveForce, getLegalMovesForView, getPlayerView };
+
+function describeMoveTargets(state: MatchState, baseLabel: string, targets?: EffectTargets): string {
+  if (!targets) return baseLabel;
+  const parts: string[] = [];
+  if (targets.targetCardInstanceId && state.cards[targets.targetCardInstanceId]) {
+    const tDef = getCardDefinition(state.cards[targets.targetCardInstanceId]!.definitionCode);
+    parts.push(tDef.name);
+  }
+  if (targets.columnIndex !== undefined) {
+    parts.push(`Col ${targets.columnIndex + 1}`);
+  }
+  if (targets.dieTarget) {
+    parts.push(`${targets.dieTarget}${targets.dieDelta !== undefined ? ` ${targets.dieDelta > 0 ? `+${targets.dieDelta}` : targets.dieDelta}` : ''}`);
+  }
+  if (targets.selectedInstanceIds && targets.selectedInstanceIds.length > 0) {
+    const names = targets.selectedInstanceIds
+      .map((sid) => state.cards[sid] && getCardDefinition(state.cards[sid]!.definitionCode).name)
+      .filter(Boolean);
+    if (names.length > 0) parts.push(names.join(' + '));
+  }
+  return parts.length > 0 ? `${baseLabel} → ${parts.join(' · ')}` : baseLabel;
+}

@@ -53,6 +53,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
       {sel.kind === 'CHOOSE_CARD_ACTION' && (
         <div class="dialog-content">
           <h1 id="modal-title">{EN_MESSAGES.prompts.chooseAction}</h1>
+          {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
           <div class="dialog-options">
             {sel.options.map((opt, idx) => (
               <button
@@ -76,6 +77,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
       {sel.kind === 'SELECT_EFFECT_TARGET' && (
         <div class="dialog-content">
           <h1 id="modal-title">{EN_MESSAGES.prompts.selectEffectTarget}</h1>
+          {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
           <div class="dialog-options">
             {sel.options.map((opt, idx) => (
               <button

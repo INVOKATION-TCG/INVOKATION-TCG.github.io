@@ -176,10 +176,8 @@ export class ClientMatchController implements MatchController {
       return;
     }
 
-    // Always update Card Inspector if visible
-    if (view.visibleCards[cardInstanceId]) {
-      this.emit({ inspectedCardId: cardInstanceId, inspectedAnchor: null, errorMessage: null });
-    }
+    // Clear zoom when executing action selection
+    this.emit({ inspectedCardId: null, inspectedAnchor: null, errorMessage: null });
 
     // Find legal moves originating from this card
     const matching = this.snapshot.humanLegalMoves.filter((d) => {

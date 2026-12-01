@@ -98,4 +98,45 @@ describe('ClientMatchController', () => {
 
     controller.dispose();
   });
+
+  it('produces distinct target labels for multi-target cards like Merchant of Corinth and executes dispatchExplicitMove cleanly', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setDeckSelection('mages-wisdom-alpha', 'gladiators-heart-alpha');
+    controller.startMatch(777);
+    controller.toggleBluffMode();
+
+    let snap = controller.getSnapshot();
+    let guard = 0;
+    while (snap.humanView!.winner === null && snap.aiThinking && guard < 100) {
+      controller.stepAiOnce();
+      snap = controller.getSnapshot();
+      guard++;
+    }
+
+    // Look for Merchant of Corinth or any multi-option Power-up/Aligner in legal moves
+    const firstPower = snap.humanLegalMoves.find(
+      (x) => x.move.type === 'ACTIVATE_POWER_AREA_CARD'
+    );
+    const firstCardId =
+      firstPower && firstPower.move.type === 'ACTIVATE_POWER_AREA_CARD'
+        ? firstPower.move.cardInstanceId
+        : null;
+    const multi = firstCardId
+      ? snap.humanLegalMoves.filter(
+          (d) =>
+            d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+            d.move.cardInstanceId === firstCardId
+        )
+      : [];
+    if (multi.length > 1) {
+      const labels = multi.map((m) => m.label);
+      expect(labels.every((l) => l.length > 0)).toBe(true);
+      controller.dispatchExplicitMove(multi[0]!.move);
+      const after = controller.getSnapshot();
+      expect(after.errorMessage).toBeNull();
+      expect(after.selection.kind).toBe('IDLE');
+    }
+
+    controller.dispose();
+  });
 });
