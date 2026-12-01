@@ -92,7 +92,7 @@ export function createCardNode(opts: CardRenderOptions): Container {
       }
     });
     nameTxt.anchor.set(0.5);
-    nameTxt.position.set(0, -h * 0.355);
+    nameTxt.position.set(0, -h * 0.378);
     root.addChild(nameTxt);
 
     if (def.level !== null) {

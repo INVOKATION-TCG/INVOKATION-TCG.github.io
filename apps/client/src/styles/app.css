@@ -482,15 +482,15 @@ button:focus-visible {
 
 .composed-card-title {
   position: absolute;
-  inset-block-start: 5.5%;
-  inset-inline: 11%;
-  block-size: 16%;
+  inset-block-start: 4.2%;
+  inset-inline: 10.5%;
+  block-size: 13.2%;
   display: grid;
   place-items: center;
   text-align: center;
   font-weight: 800;
-  font-size: clamp(10px, 8.2cqi, 24px);
-  line-height: 1.05;
+  font-size: clamp(10px, 7cqi, 21px);
+  line-height: 1.04;
   color: #0b0d11;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
   overflow: clip;
@@ -567,14 +567,14 @@ button:focus-visible {
 
 .composed-card-text {
   position: absolute;
-  inset-block-start: 68.5%;
-  inset-inline: 11.5%;
-  block-size: 20.5%;
+  inset-block-start: 66.8%;
+  inset-inline: 10.5%;
+  block-size: 23.2%;
   display: grid;
   place-items: center;
   text-align: center;
-  font-size: clamp(7.5px, 4.1cqi, 12.5px);
-  line-height: 1.18;
+  font-size: clamp(10.5px, 5.6cqi, 16.5px);
+  line-height: 1.24;
   color: #111827;
   font-weight: 600;
   overflow-y: auto;

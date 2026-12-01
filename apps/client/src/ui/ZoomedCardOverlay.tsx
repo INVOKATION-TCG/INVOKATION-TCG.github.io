@@ -46,7 +46,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   // Position zoomed card near its screen anchor, clamped inside safe viewport margins
   const vw = typeof window !== 'undefined' ? window.innerWidth : 844;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 390;
-  const cardHeight = Math.min(vh * 0.78, 360);
+  const cardHeight = Math.min(vh * 0.86, 440);
   const cardWidth = cardHeight * (1343 / 1875);
 
   const anchor = snapshot.inspectedAnchor ?? { x: vw / 2, y: vh / 2 };
