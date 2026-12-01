@@ -482,9 +482,9 @@ button:focus-visible {
 
 .composed-card-title {
   position: absolute;
-  inset-block-start: 7.2%;
+  inset-block-start: 5.5%;
   inset-inline: 11%;
-  block-size: 14.5%;
+  block-size: 16%;
   display: grid;
   place-items: center;
   text-align: center;
@@ -498,12 +498,12 @@ button:focus-visible {
 
 .composed-card-tabs {
   position: absolute;
-  inset-block-start: 27.5%;
-  inset-inline-end: 6.4%;
-  inline-size: 16.5%;
+  inset-block-start: 26%;
+  inset-inline-end: 6.2%;
+  inline-size: 15.2%;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1.5px;
 }
 
 .card-tab {
@@ -512,6 +512,7 @@ button:focus-visible {
   aspect-ratio: 192 / 154;
   display: grid;
   place-items: center;
+  overflow: clip;
 }
 
 .card-tab .tab-bg {
@@ -567,12 +568,12 @@ button:focus-visible {
 .composed-card-text {
   position: absolute;
   inset-block-start: 68.5%;
-  inset-inline: 10.5%;
+  inset-inline: 11.5%;
   block-size: 20.5%;
   display: grid;
   place-items: center;
   text-align: center;
-  font-size: clamp(7.5px, 4.3cqi, 13px);
+  font-size: clamp(7.5px, 4.1cqi, 12.5px);
   line-height: 1.18;
   color: #111827;
   font-weight: 600;

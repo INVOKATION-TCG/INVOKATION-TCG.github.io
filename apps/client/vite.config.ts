@@ -36,7 +36,11 @@ function invokationAssetsPlugin(): Plugin {
       pngMap = collectPngFiles();
       server.middlewares.use('/assets/cards', (req, res, next) => {
         const cleanUrl = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/').replace(/^\/+/, '');
-        const filePath = pngMap.get(cleanUrl);
+        let filePath = pngMap.get(cleanUrl);
+        if (!filePath || !fs.existsSync(filePath)) {
+          pngMap = collectPngFiles();
+          filePath = pngMap.get(cleanUrl);
+        }
         if (!filePath || !fs.existsSync(filePath)) {
           next();
           return;
