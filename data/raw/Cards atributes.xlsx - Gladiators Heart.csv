@@ -1,0 +1,40 @@
+Code,Category,Quantity,Name,ENG text,Type,Level,Civilization,Force,Hero Skill?,Copyright
+GLHEIT0011,Hero,1,Dweller of the Depths,"Arena: When a Hero attacks, you can discard 1 card to make this card the new target of the attack. This card cannot fall in battle.",Mage (MAG),1,Atlantis (ATL),2,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0008,Hero,1,Chained Slave,This young warrior was captured and sold to a lanista to entertain amphitheater crowds with bloody battles. His true origins are unknown.,Warrior (WAR),1,Romans (ROM),8,no,© 2026 JUAN MANUEL RIOS
+GLHEIT0010,Hero,1,Dungeon Serpent,"Arena: When this Hero falls in battle, destroy the Hero that defeated it.",Beast (BST),1,Romans (ROM),3,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0009,Hero,1,Lion Cub,"A young feline born among other beasts, both with and without fur, fighting to defend themselves. It is the only world he knows so far, and so he too protects his pride.",Beast (BST),1,Romans (ROM),9,no,© 2026 JUAN MANUEL RIOS
+GLHEIT0006,Hero,1,Captive Beasts,"All beasts should belong to the Animalia Kingdom. However, these imprisoned creatures are loyal to the Gladiators of Heart and have therefore become Romans.",Beast (BST),2,Romans (ROM),19,no,© 2026 JUAN MANUEL RIOS
+GLHEIT0007,Hero,1,Short Sword Recruit,"Arena: When this Hero falls in battle, draw 1 card.",Warrior (WAR),2,Romans (ROM),13,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0030,Hero,1,Gladiator Lacertus,"Arena: When your Challenger Invokes a Hero, you can send this card to the Ark to destroy the Invoked Hero.",Warrior (WAR),2,Romans (ROM),10,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0005,Hero,1,The Gladiator and the Tiger,"Legends tell of gladiators who lived in brotherhood with beasts, sharing their fate in captivity and fighting for their freedom.",Warrior (WAR),3,Romans (ROM),24,no,© 2026 JUAN MANUEL RIOS
+GLHEIT0029,Hero,2,Gladiator Raptus,"Arena: Once per turn, you can target an Alpha Hero: halve its Force until the end of the turn.",Warrior (WAR),3,Romans (ROM),20,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0022,Hero,2,Herald of Ego,"Arena: Once per turn, you can target a Hero in your Ark: Invoke it into one of your Columns. If you do, that Hero gains +8F, but you cannot Invoke any further Heroes into its Column until the end of the turn.",Heerald (HRA),4,Archaic (ARC),0,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0028,Hero,1,Gladiator Adarma,"Hand: Discard 1 ""Gladiator"" card. This turn, each timer one of your Heroes is targeted by a Power-up, you can add a ""Gladiator"" Hero from your deck to your hand, except ""Gladiator Adarma"".",Warrior (WAR),5,Romans (ROM),48,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0027,Hero,1,Gladiator Makarunga,"Arena: When this Hero defeats a Hero in battle, you can Invoke a Roman Beast-type or Warrior-type Hero from your deck.",Warrior (WAR),5,Romans (ROM),43,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0001,Hero,1,Gladiator Lionheart,Arena: You can Align your blue die by ±4.,Warrior (WAR),6,Romans (ROM),56,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0026,Hero,1,Gladiator Ursarius,Hand: You can discard this Hero to double the Force of all your Alpha Heroes until the end of the turn.,Warrior (WAR),7,Romans (ROM),64,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0025,Hero,1,Gladiator Fiamma Rudis,"Arena: This Hero can attack up to 3 times during each of your Battle Phases. If it attacks more than once, no other Heroes can attack this turn.",Warrior (WAR),7,Romans (ROM),69,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0024,Hero,1,Gladiator Magnus Ippolito,"Hand: Once per turn, you can reveal this card: shuffle 2 ""Gladiator"" cards from your hand into your deck, then draw 3 cards.",Warrior (WAR),8,Romans (ROM),76,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0023,Hero,1,Herald of Destiny,"Hand: You can discard this Hero to send the top 2 cards of your deck to the Ark. Then, add to your hand every Hero sent from your deck to the Ark by this Skill.",Heerald (HRA),8,Archaic (ARC),0,YES,© 2026 JUAN MANUEL RIOS
+GLHEIT0004,Power-up,1,Gladiator's Resilience,"When a Roman Hero falls in battle, you can Invoke up to 2 Beast-type or Warrior-type Heroes of a lower Level from your deck.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0003,Power-up,1,Gladiator's Net,"Discard a Roman Hero from your hand: target a Hero in the Arena and negate all other cards targeting it. Then, draw 1 card.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0002,Power-up,1,Gladiator's Frusta,The targeted Roman Hero gains +5F and can attack twice during each Battle Phase.,Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0020,Power-up,2,Not a Chance,"Target a card in the Arena: negate its effects and destroy it. If you do, you cannot Invoke this turn.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0032,Power-up,1,Natural Selection,"Destroy all Alpha Heroes that are not Beast-type Heroes, and negate their Skills.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0034,Power-up,1,Gladiator's Manica,"Once per turn, the targeted Roman Hero cannot fall in battle. When this card is sent to the Ark, draw 1 card, then discard 1 card from your hand.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0035,Power-up,2,Gladiator's Pugio,"Invoke a Level 3 or lower Roman Hero from your deck. If you do, that Hero gains +5F.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0037,Power-up,1,Parma Shield,"Target a Roman Hero in the Arena. This turn, that Hero cannot attack or be attacked.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0036,Power-up,1,Gladiator's Sica,Target a Roman Hero in the Arena: negate the Skills of all other Heroes until the end of the turn.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0025,Power-up,1,Merchant of Corinth,Add a Level 1 Hero from your deck to your hand.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0038,Power-up,1,Merchant of Acalan,"Shuffle any number of cards from your hand into your deck. Then, draw the same number of cards.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0031,Aligner,1,Unicorn's Gift,Change the result of a red die to 1.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIIT0036,Aligner,1,Between Two Rivers,You can Align a die by ±2.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0032,Aligner,1,Trident of Alignment,Discard 1 card. You can Align a die by ±3.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0033,Aligner,1,The Paths of Destiny,You can only activate this card during your Dice Phase. Reroll both of your dice. You can discard 1 card to add this card from your Ark to your hand.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0014,Aligner,1,Double-Edged Spear,"If both your dice results are even, halve both results. If at least one of your dice results is odd, change both results to 1.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+GLHEIT0018,Aligner,1,Flipped Destiny,Flip the red and blue dice onto their opposite faces.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0035,THIS IS NOT A CARD,1,The Hero's Map,"Warrior's Path: Add a Lv4 or lower Hero from your deck to your hand.
+Merchant Path: Add a Power-up or Aligner card from your deck to your hand.
+Herald Path: Add a Hero from your Ark to your hand.
+Mage Path: Add a card from your Ark to your hand.
+",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS

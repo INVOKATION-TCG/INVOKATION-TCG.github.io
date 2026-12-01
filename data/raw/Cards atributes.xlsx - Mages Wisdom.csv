@@ -1,0 +1,38 @@
+Code,Category,Quantity,Name,ENG text,Type,Level,Civilization,Force,Hero Skill?,Copyright
+MAWIEN0005,Hero,2,Wandering Mage,"An old mage who travels from village to village, carrying a protective amulet.",Mage (MAG),1,Celts (CELT),6,no,© 2026 JUAN MANUEL RIOS
+MAWIEN0006,Hero,2,Fairy of the Glade,"Amid the golden rays of the glade, her wings hold the forest's most ancient whispers.",Fairy (FRY),1,Celts (CELT),7,no,© 2026 JUAN MANUEL RIOS
+MAWIEN0007,Hero,2,Mage of the Veiled Path,"He walks where the forest conceals its paths, guided only by signs that few can recognize.",Mage (MAG),2,Celts (CELT),18,no,© 2026 JUAN MANUEL RIOS
+MAWIEN0008,Hero,1,Keeper of the Sacred Oak,"He silently watches over the ancient oak, protecting a wisdom older than any kingdom.",Mage (MAG),2,Celts (CELT),16,no,© 2026 JUAN MANUEL RIOS
+MAWIEN0009,Hero,1,Fairy of the Still Spring,"She dances above still waters, where every reflection seems to hold an unspoken wish.",Fairy (FRY),3,Celts (CELT),26,no,© 2026 JUAN MANUEL RIOS
+MAWIEN0001,Hero,1,Apprentice Mage,"Hand: Once per turn, you can add a Level 1 Celtic Hero from your deck to your hand. If you do, you can Align one of your dice by ±1.",Mage (MAG),3,Celts (CELT),22,YES,© 2026 JUAN MANUEL RIOS
+MAWIEN0021,Hero,1,Herald of Light,"Arena: Once per turn, you can target a Hero in your Ark: Invoke it into one of your Columns. If you do, you cannot declare attacks this turn.",Heerald (HRA),3,Archaic (ARC),0,YES,© 2026 JUAN MANUEL RIOS
+MAWIEN0011,Hero,2,Druid of the Mist,"He wanders through the mist-shrouded forest, following paths that appear only to those who know how to listen.",Mage (MAG),4,Celts (CELT),38,no,© 2026 JUAN MANUEL RIOS
+MAWIEN0014,Hero,1,Keeper of the Triskelion,"Arena: If you have 3 Alpha Heroes, you can send all Heroes in 2 of your Columns of Invocation to the Ark. If you do, Align one of your dice by ±3, then Invoke up to 3 Mage-type Heroes from your deck.",Mage (MAG),5,Celts (CELT),33,YES,© 2026 JUAN MANUEL RIOS
+MAWIEN0022,Hero,2,Herald of Peace,"Arena: Once per turn, you can target a Hero in your Challenger's Ark: Invoke it into one of your Columns. If you do, that Hero cannot attack this turn, and your Challenger draws 1 card.",Heerald (HRA),5,Archaic (ARC),0,YES,© 2026 JUAN MANUEL RIOS
+MAWIEN0012,Hero,1,Sage of the Ancient Runes,"He knows the meaning of forgotten symbols, carved when the world still listened to the voice of magic.",Mage (MAG),6,Celts (CELT),57,no,© 2026 JUAN MANUEL RIOS
+MAWIEN0023,Hero,1,Herald of Chaos,"Arena: Once per turn, you can target 2 Heroes in your Ark: add one of them to your hand and the other to your Challenger's hand.",Heerald (HRA),7,Archaic (ARC),0,YES,© 2026 JUAN MANUEL RIOS
+MAWIEN0013,Hero,1,Druid of the Ancestral Forest,The supreme messenger of Magic.,Mage (MAG),8,Celts (CELT),80,no,© 2026 JUAN MANUEL RIOS
+MAWIEN0002,Power-up,1,Chaos Spellbook,"Discard all cards in your hand, including at least one Mage-type Hero. If you do, add 2 Heroes from your deck to your hand.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0016,Power-up,1,Mist of Chaos,"If at least one of your Alpha Heroes is a Hero without a Skill, negate the Skills of all Heroes until the end of the turn.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0015,Power-up,1,Mage's Word,"Once per turn, when you Invoke a Hero without a Skill, you may add a Hero from your deck to your hand.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0017,Power-up,1,Hero's Oracle,"If the top card of your Challenger's Ark is an Aligner, add an Aligner from your deck or Ark to your hand.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0018,Power-up,1,Combat Magic,"During this turn, each time one of your Heroes falls in battle, draw 1 card.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0019,Power-up,1,Energy in Motion,"At the end of the turn, draw 1 card for each Hero your Challenger has Invoked this turn.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0020,Power-up,1,Harnessing Chance,"If all your Alpha Heroes are Heroes without a Skill, your Challenger cannot declare attacks.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0024,Power-up,1,Merchant's Magic,"Target a ""Merchant"" Power-up in your Ark with a different name from this card: add it to your hand.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0025,Power-up,1,Merchant of Corinth,Add a Level 1 Hero from your deck to your hand.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0029,Power-up,1,Merchant of Manching,Draw 2 cards. Your Challenger draws 1 card.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0028,Power-up,1,Merchant of Ostia,"Draw 1 card and discard 1 card. If you discard a ""Merchant"" card, you may draw 1 more card.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0026,Power-up,1,Merchant of Karkamis,"Add a ""Merchant"" card from your deck to your hand, except ""Merchant of Karkamis"".",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0027,Power-up,1,Merchant of the Rubicon,If this card is discarded by another card's effect: draw 2 cards.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0030,Power-up,1,Veto Power,Negate a Power-up or Aligner card underneath this card.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0031,Aligner,1,Unicorn's Gift,Change the result of a red die to 1.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIIT0036,Aligner,1,Between Two Rivers,You can Align a die by ±2.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0032,Aligner,1,Trident of Alignment,Discard 1 card. You can Align a die by ±3.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0033,Aligner,1,The Paths of Destiny,You can only activate this card during your Dice Phase. Reroll both of your dice. You can discard 1 card to add this card from your Ark to your hand.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0034,Aligner,2,Magic of the Result,"If the sum of your dice is higher than 7, change the result of one die so that the sum is 7 or less.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0035,THIS IS NOT A CARD,1,The Hero's Map,"Warrior's Path: Add a Lv4 or lower Hero from your deck to your hand.
+Merchant Path: Add a Power-up or Aligner card from your deck to your hand.
+Herald Path: Add a Hero from your Ark to your hand.
+Mage Path: Add a card from your Ark to your hand.
+",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
