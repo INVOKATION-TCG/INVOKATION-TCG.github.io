@@ -30,7 +30,6 @@ export interface ArenaZoneLayout {
 
 /**
  * Projects a logical board coordinate onto a top-down tilted (2.5D) trapezoid plane.
- * Higher Y (closer to player bottom) scales up; lower Y (opponent back row) tapers toward center X.
  */
 export function project25D(logicalX: number, logicalY: number): { x: number; y: number; scale: number } {
   const minY = 95;
@@ -40,19 +39,17 @@ export function project25D(logicalX: number, logicalY: number): { x: number; y: 
   const vanishFactor = 0.78 + t * 0.22;
   const centerX = STAGE_WIDTH / 2;
   const x = centerX + (logicalX - centerX) * vanishFactor;
-  const y = minY + Math.pow(t, 1.06) * (maxY - minY);
+  const y = minY + Math.pow(t, 1.05) * (maxY - minY);
   return { x, y, scale };
 }
 
 /**
- * Arena layout matching the official Colosseum diagram:
- * - Bottom (Player): Deck bottom-left, 3 Columns center, Dice Area below Columns, Map right, Ark bottom-right
- * - Center: 2-slot Power Area
- * - Top (Opponent, mirrored): Ark top-left, Map below Ark (left of Columns), 3 Columns center, Deck top-right
+ * Colosseum Arena layout with generous vertical spacing so stacked cards,
+ * Power Area, Map, Ark, Deck, and Dice Area never overlap.
  */
 export function computeArenaLayout(): ArenaZoneLayout {
-  const baseW = 102;
-  const baseH = 136;
+  const baseW = 90;
+  const baseH = 122;
 
   const makeSlot = (lx: number, ly: number, sizeMul = 1): ProjectedSlot => {
     const p = project25D(lx, ly);
@@ -66,20 +63,20 @@ export function computeArenaLayout(): ArenaZoneLayout {
   };
 
   const p2Cols: [ProjectedSlot, ProjectedSlot, ProjectedSlot] = [
-    makeSlot(470, 175),
-    makeSlot(640, 175),
-    makeSlot(810, 175)
+    makeSlot(475, 162),
+    makeSlot(640, 162),
+    makeSlot(805, 162)
   ];
 
   const p1Cols: [ProjectedSlot, ProjectedSlot, ProjectedSlot] = [
-    makeSlot(470, 405),
-    makeSlot(640, 405),
-    makeSlot(810, 405)
+    makeSlot(475, 422),
+    makeSlot(640, 422),
+    makeSlot(805, 422)
   ];
 
   const powerArea: [ProjectedSlot, ProjectedSlot] = [
-    makeSlot(555, 286, 0.96),
-    makeSlot(725, 286, 0.96)
+    makeSlot(560, 290, 0.96),
+    makeSlot(720, 290, 0.96)
   ];
 
   return {
@@ -89,21 +86,21 @@ export function computeArenaLayout(): ArenaZoneLayout {
     },
     powerArea,
     decks: {
-      p1: makeSlot(215, 458, 0.92),
-      p2: makeSlot(1035, 145, 0.92)
+      p1: makeSlot(215, 468, 0.94),
+      p2: makeSlot(1035, 145, 0.94)
     },
     arks: {
-      p2: makeSlot(245, 145, 0.88),
-      p1: makeSlot(1035, 488, 0.88)
+      p2: makeSlot(245, 136, 0.9),
+      p1: makeSlot(1035, 492, 0.9)
     },
     maps: {
-      p2: makeSlot(265, 245, 0.88),
-      p1: makeSlot(1015, 372, 0.9)
+      p2: makeSlot(260, 268, 0.92),
+      p1: makeSlot(1015, 342, 0.94)
     },
-    diceArea: makeSlot(640, 520, 0.95),
-    handCardSize: { width: 80, height: 112 },
-    p1HandY: 646,
-    p2HandY: 54
+    diceArea: makeSlot(640, 532, 0.95),
+    handCardSize: { width: 78, height: 108 },
+    p1HandY: 650,
+    p2HandY: 50
   };
 }
 

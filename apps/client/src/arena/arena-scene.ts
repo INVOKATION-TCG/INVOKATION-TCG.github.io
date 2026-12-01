@@ -6,8 +6,9 @@ import {
   type PlayerView,
   type PowerSlotIndex
 } from '@invokation/engine';
-import { Container, Graphics, Text, type Application } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, type Application } from 'pixi.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
+import { ARENA_BG_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
 import { createCardNode } from './card-sprite.js';
 import {
   computeArenaLayout,
@@ -236,37 +237,36 @@ export class ArenaScene {
     const bg = new Graphics();
     bg.rect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
     bg.fill({ color: 0x101318 });
+    this.boardLayer.addChild(bg);
 
-    // Colosseum outer sandstone ring in perspective
-    const outerTL = project25D(95, 78);
-    const outerTR = project25D(1185, 78);
-    const outerBR = project25D(1210, 575);
-    const outerBL = project25D(70, 575);
+    const arenaBgTex = requestCardTexture(ARENA_BG_FILENAME, () => this.rerenderLast());
+    if (arenaBgTex) {
+      const sprite = new Sprite(arenaBgTex);
+      sprite.width = STAGE_WIDTH;
+      sprite.height = STAGE_HEIGHT;
+      sprite.alpha = 0.94;
+      this.boardLayer.addChild(sprite);
+    }
 
-    const wall = new Graphics();
-    wall.poly([outerTL.x, outerTL.y, outerTR.x, outerTR.y, outerBR.x, outerBR.y, outerBL.x, outerBL.y]);
-    wall.fill({ color: 0x3b2c1a, alpha: 0.92 });
-    wall.stroke({ color: 0x926a35, width: 3 });
-
-    // Warm sandy Colosseum Arena floor
-    const tl = project25D(135, 95);
-    const tr = project25D(1145, 95);
-    const br = project25D(1170, 560);
-    const bl = project25D(110, 560);
+    // Subtle sandy guideline frame over Colosseum floor
+    const tl = project25D(145, 95);
+    const tr = project25D(1135, 95);
+    const br = project25D(1160, 560);
+    const bl = project25D(120, 560);
 
     const mat = new Graphics();
     mat.poly([tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y]);
-    mat.fill({ color: 0xb98a47, alpha: 0.24 });
-    mat.stroke({ color: 0xc29248, width: 2.5 });
+    mat.fill({ color: 0x9c6e30, alpha: arenaBgTex ? 0.02 : 0.25 });
+    mat.stroke({ color: 0x5c3d16, width: 2, alpha: 0.45 });
 
-    // Center Arena line in perspective
-    const midL = project25D(125, 286);
-    const midR = project25D(1155, 286);
+    // Center Arena divider line
+    const midL = project25D(135, 290);
+    const midR = project25D(1145, 290);
     mat.moveTo(midL.x, midL.y);
     mat.lineTo(midR.x, midR.y);
-    mat.stroke({ color: 0xc29248, width: 1.5, alpha: 0.45 });
+    mat.stroke({ color: 0x5c3d16, width: 1.5, alpha: 0.4 });
 
-    this.boardLayer.addChild(bg, wall, mat);
+    this.boardLayer.addChild(mat);
   }
 
   private drawSlotFrame(
@@ -278,8 +278,8 @@ export class ArenaScene {
   ): void {
     const g = new Graphics();
     g.roundRect(-slot.width / 2, -slot.height / 2, slot.width, slot.height, 8);
-    g.fill({ color: 0x261d12, alpha: fillAlpha + 0.35 });
-    g.stroke({ color: borderColor === 0x334155 ? 0x926a35 : borderColor, width: 2 });
+    g.fill({ color: 0x1a1209, alpha: fillAlpha + 0.4 });
+    g.stroke({ color: borderColor === 0x334155 ? 0x784f1e : borderColor, width: 2.2 });
     g.position.set(slot.x, slot.y);
 
     const txt = new Text({
@@ -360,22 +360,36 @@ export class ArenaScene {
 
   private renderHeroMap(pid: PlayerId, view: PlayerView, slot: ProjectedSlot): void {
     const used = pid === 'p1' ? view.self.mapUsedPaths : view.opponent.mapUsedPaths;
+    // Quadrants matching MAWIIT0035.png:
+    // Top-left: Herald (ship), Top-right: Mage (tree), Bottom-left: Merchant (scales), Bottom-right: Warrior (sword/shield)
     const paths: Array<{ id: MapPathId; label: string; dx: number; dy: number }> = [
-      { id: 'WARRIOR', label: 'WAR', dx: -1, dy: -1 },
-      { id: 'MERCHANT', label: 'MER', dx: 1, dy: -1 },
-      { id: 'HERALD', label: 'HER', dx: -1, dy: 1 },
-      { id: 'MAGE', label: 'MAG', dx: 1, dy: 1 }
+      { id: 'HERALD', label: 'HER', dx: -1, dy: -1 },
+      { id: 'MAGE', label: 'MAG', dx: 1, dy: -1 },
+      { id: 'MERCHANT', label: 'MER', dx: -1, dy: 1 },
+      { id: 'WARRIOR', label: 'WAR', dx: 1, dy: 1 }
     ];
-
-    const qw = slot.width / 2 - 4;
-    const qh = slot.height / 2 - 4;
 
     const frame = new Graphics();
     frame.roundRect(-slot.width / 2, -slot.height / 2, slot.width, slot.height, 8);
-    frame.fill({ color: 0x1a162b, alpha: 0.9 });
-    frame.stroke({ color: 0xa855f7, width: 2 });
+    frame.fill({ color: 0x1a140d, alpha: 0.92 });
+    frame.stroke({ color: 0xd4a442, width: 2 });
     frame.position.set(slot.x, slot.y);
     this.boardLayer.addChild(frame);
+
+    const mapTex = requestCardTexture(HERO_MAP_FILENAME, () => this.rerenderLast());
+    if (mapTex) {
+      const sprite = new Sprite(mapTex);
+      sprite.anchor.set(0.5);
+      sprite.width = slot.width - 4;
+      sprite.height = slot.height - 4;
+      sprite.position.set(slot.x, slot.y);
+      this.boardLayer.addChild(sprite);
+    }
+
+    // Interactive quadrant overlays aligned over the central wheel of MAWIIT0035.png
+    const qw = (slot.width - 14) / 2;
+    const qh = (slot.height * 0.44) / 2;
+    const wheelCenterY = slot.y - slot.height * 0.04;
 
     for (const q of paths) {
       const isUsed = used[q.id];
@@ -388,21 +402,31 @@ export class ArenaScene {
 
       const qBox = new Graphics();
       qBox.roundRect(-qw / 2, -qh / 2, qw, qh, 4);
-      qBox.fill({ color: isUsed ? 0x1f2937 : canUse ? 0x581c87 : 0x2e1065, alpha: 0.95 });
-      qBox.stroke({ color: canUse ? 0xfbbf24 : 0x7e22ce, width: canUse ? 2 : 1 });
-      qBox.position.set(slot.x + q.dx * (qw / 2 + 1), slot.y + q.dy * (qh / 2 + 1));
-
-      const txt = new Text({
-        text: isUsed ? '✓' : q.label,
-        style: {
-          fontFamily: 'system-ui, sans-serif',
-          fontSize: 9.5,
-          fontWeight: '800',
-          fill: isUsed ? 0x64748b : 0xf3e8ff
-        }
+      qBox.fill({
+        color: isUsed ? 0x090d14 : canUse ? 0xfbbf24 : 0x000000,
+        alpha: isUsed ? 0.65 : canUse ? 0.22 : 0.04
       });
-      txt.anchor.set(0.5);
-      txt.position.copyFrom(qBox.position);
+      qBox.stroke({
+        color: canUse ? 0xfbbf24 : isUsed ? 0x64748b : 0xfde68a,
+        width: canUse ? 2 : 0.75,
+        alpha: canUse ? 0.95 : 0.35
+      });
+      qBox.position.set(slot.x + q.dx * (qw / 2 + 1), wheelCenterY + q.dy * (qh / 2 + 1));
+
+      if (isUsed || !mapTex) {
+        const txt = new Text({
+          text: isUsed ? '✓' : q.label,
+          style: {
+            fontFamily: 'system-ui, sans-serif',
+            fontSize: 10,
+            fontWeight: '800',
+            fill: isUsed ? 0xfde68a : 0xf8fafc
+          }
+        });
+        txt.anchor.set(0.5);
+        txt.position.copyFrom(qBox.position);
+        this.cardsLayer.addChild(txt);
+      }
 
       if (canUse) {
         qBox.eventMode = 'static';
@@ -413,15 +437,15 @@ export class ArenaScene {
         });
       }
 
-      this.cardsLayer.addChild(qBox, txt);
+      this.cardsLayer.addChild(qBox);
     }
 
     const title = new Text({
       text: `${pid === 'p1' ? 'YOUR' : 'AI'} MAP`,
-      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xd8b4fe }
+      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xfde68a }
     });
     title.anchor.set(0.5);
-    title.position.set(slot.x, slot.y + slot.height / 2 + 12);
+    title.position.set(slot.x, slot.y + slot.height / 2 + 11);
     this.cardsLayer.addChild(title);
   }
 
