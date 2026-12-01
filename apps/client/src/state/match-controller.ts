@@ -12,6 +12,7 @@ import {
   type Move,
   type PowerSlotIndex
 } from '@invokation/engine';
+import { soundManager } from '../audio/sound-manager.js';
 import type {
   ClientSnapshot,
   InteractionSelectionState,
@@ -29,6 +30,7 @@ export class ClientMatchController implements MatchController {
   private snapshot: ClientSnapshot;
   private listeners = new Set<(snapshot: ClientSnapshot) => void>();
   private aiTimer: ReturnType<typeof setTimeout> | null = null;
+  private logSeqCounter = 0;
   private readonly aiDelayMs: number;
 
   constructor(options?: { aiDelayMs?: number }) {
@@ -74,6 +76,7 @@ export class ClientMatchController implements MatchController {
 
   startMatch(seed = Date.now() & 0x7fffffff): void {
     this.clearAiTimer();
+    this.logSeqCounter = 0;
     const p1Deck = getDeckRecipe(this.snapshot.selectedPlayerDeckId);
     const p2Deck = getDeckRecipe(this.snapshot.selectedAiDeckId);
     const state = createMatch({
@@ -85,17 +88,19 @@ export class ClientMatchController implements MatchController {
     this.matchState = state;
     this.syncFromMatchState(null, { kind: 'IDLE' }, [
       {
-        seq: 1,
+        seq: ++this.logSeqCounter,
         turn: state.turnNumber,
         text: `Challenge started: ${p1Deck.name} vs ${p2Deck.name} (${state.turnPlayer === 'p1' ? 'You go first' : 'AI goes first'}).`,
         actor: 'SYSTEM'
       }
     ]);
+    soundManager.startAmbientBgm();
     this.scheduleAiIfNeeded();
   }
 
   returnToMenu(): void {
     this.clearAiTimer();
+    soundManager.stopAmbientBgm();
     this.matchState = null;
     this.emit({
       screen: 'MENU',
@@ -162,6 +167,7 @@ export class ClientMatchController implements MatchController {
 
     // When tapped directly on the Arena/Hand (anchor provided), zoom card in-place
     if (anchor && view.visibleCards[cardInstanceId]) {
+      soundManager.play('sfx-card-tap');
       this.emit({
         inspectedCardId: cardInstanceId,
         inspectedAnchor: anchor,
@@ -358,6 +364,7 @@ export class ClientMatchController implements MatchController {
 
       const newEntries = this.describeRecentMoves(nextState, prevLogLen, playerId, move);
       const nextSelection = this.computeDefaultSelection(nextState);
+      this.playMoveSound(move, nextState);
       this.syncFromMatchState(null, nextSelection, [...this.snapshot.log, ...newEntries]);
       this.scheduleAiIfNeeded();
     } catch (err) {
@@ -442,14 +449,14 @@ export class ClientMatchController implements MatchController {
 
   private describeRecentMoves(
     state: MatchState,
-    prevLogLen: number,
+    _prevLogLen: number,
     actor: 'p1' | 'p2',
     move: Move
   ): UiLogEntry[] {
     if (move.type === 'SET_BLUFF_MODE') {
       return [
         {
-          seq: state.log.length + 1,
+          seq: ++this.logSeqCounter,
           turn: state.turnNumber,
           actor: 'SYSTEM',
           text: `Bluff Mode ${move.enabled ? 'enabled' : 'disabled'}.`
@@ -489,7 +496,7 @@ export class ClientMatchController implements MatchController {
 
     const entries: UiLogEntry[] = [
       {
-        seq: prevLogLen + 1,
+        seq: ++this.logSeqCounter,
         turn: state.turnNumber,
         actor,
         text
@@ -497,7 +504,7 @@ export class ClientMatchController implements MatchController {
     ];
     if (state.winner !== null) {
       entries.push({
-        seq: prevLogLen + 2,
+        seq: ++this.logSeqCounter,
         turn: state.turnNumber,
         actor: 'SYSTEM',
         text: `Match ended: ${state.winner === 'p1' ? 'You won' : state.winner === 'p2' ? 'AI won' : 'Draw'} (${state.winReason}).`
@@ -506,8 +513,37 @@ export class ClientMatchController implements MatchController {
     return entries;
   }
 
+  private playMoveSound(move: Move, nextState: MatchState): void {
+    if (nextState.winner !== null) {
+      soundManager.play('sfx-victory');
+      return;
+    }
+    switch (move.type) {
+      case 'ROLL_DICE':
+        soundManager.play('sfx-dice-roll');
+        break;
+      case 'INVOKE_HERO':
+      case 'REPAIR_COLUMN':
+      case 'ACTIVATE_POWER_AREA_CARD':
+      case 'ACTIVATE_HERO_SKILL':
+      case 'ACTIVATE_MAP_PATH':
+        soundManager.play('sfx-invoke');
+        break;
+      case 'DECLARE_ATTACK':
+        soundManager.play('sfx-attack');
+        break;
+      case 'ADVANCE_PHASE':
+      case 'PASS_PRIORITY':
+        soundManager.play('sfx-phase');
+        break;
+      default:
+        break;
+    }
+  }
+
   dispose(): void {
     this.clearAiTimer();
+    soundManager.stopAmbientBgm();
     this.listeners.clear();
   }
 }

@@ -15,9 +15,13 @@ describe('ClientMatchController', () => {
     expect('hand' in snap.humanView!.opponent).toBe(false);
 
     controller.toggleBluffMode();
+    controller.toggleBluffMode();
+    controller.toggleBluffMode();
     snap = controller.getSnapshot();
     expect(snap.bluffEnabled).toBe(false);
     expect(snap.humanView!.bluffMode.p1).toBe(false);
+    const seqs = snap.log.map((l) => l.seq);
+    expect(new Set(seqs).size).toBe(seqs.length);
 
     controller.dispose();
   });

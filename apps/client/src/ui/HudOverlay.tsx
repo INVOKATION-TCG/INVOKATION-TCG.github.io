@@ -1,5 +1,6 @@
 import { getCardDefinition } from '@invokation/engine';
 import { useState } from 'preact/hooks';
+import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 
@@ -10,6 +11,7 @@ interface HudOverlayProps {
 
 export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const [logOpen, setLogOpen] = useState(false);
+  const [muted, setMuted] = useState(() => soundManager.isMuted());
   const view = snapshot.humanView;
   if (!view) return null;
 
@@ -49,6 +51,15 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
               {EN_MESSAGES.bluffLabel}: {snapshot.bluffEnabled ? EN_MESSAGES.bluffOn : EN_MESSAGES.bluffOff}
             </span>
           </label>
+
+          <button
+            type="button"
+            class="ghost-btn"
+            onClick={() => setMuted(soundManager.toggleMute())}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
 
           <button type="button" class="ghost-btn" onClick={() => setLogOpen((v) => !v)}>
             Log ({snapshot.log.length})
@@ -109,7 +120,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
           </div>
           <ul class="log-list">
             {[...snapshot.log].reverse().map((entry) => (
-              <li key={`${entry.seq}-${entry.text}`} class={`log-${entry.actor.toLowerCase()}`}>
+              <li key={entry.seq} class={`log-${entry.actor.toLowerCase()}`}>
                 <span class="log-turn">T{entry.turn}</span>
                 <span>{entry.text}</span>
               </li>
