@@ -1,0 +1,517 @@
+import {
+  getCardDefinition,
+  type ColumnIndex,
+  type MapPathId,
+  type PlayerId,
+  type PlayerView,
+  type PowerSlotIndex
+} from '@invokation/engine';
+import { Container, Graphics, Text, type Application } from 'pixi.js';
+import type { ClientSnapshot, MatchController } from '../state/types.js';
+import { createCardNode } from './card-sprite.js';
+import {
+  computeArenaLayout,
+  project25D,
+  STAGE_HEIGHT,
+  STAGE_WIDTH,
+  type ProjectedSlot
+} from './projection.js';
+
+function getCardEffectiveForceFromView(view: PlayerView, cardId: string): number {
+  const inst = view.visibleCards[cardId];
+  if (!inst) return 0;
+  const def = getCardDefinition(inst.definitionCode);
+  let force = def.force ?? 0;
+  for (const m of inst.forceModifiers) if (m.kind === 'ADD') force += m.value;
+  for (const m of inst.forceModifiers) if (m.kind === 'MULTIPLY') force = Math.floor(force * m.value);
+  for (const m of inst.forceModifiers) if (m.kind === 'SET') force = m.value;
+  return Math.max(0, force);
+}
+
+export class ArenaScene {
+  private readonly root = new Container();
+  private readonly boardLayer = new Container();
+  private readonly cardsLayer = new Container();
+  private readonly layout = computeArenaLayout();
+  private lastSnapshot: ClientSnapshot | null = null;
+
+  constructor(
+    private readonly app: Application,
+    private readonly controller: MatchController
+  ) {
+    this.root.addChild(this.boardLayer);
+    this.root.addChild(this.cardsLayer);
+    this.app.stage.addChild(this.root);
+
+    this.resize();
+    window.addEventListener('resize', this.handleResize);
+  }
+
+  private handleResize = (): void => {
+    this.resize();
+  };
+
+  resize(): void {
+    const w = this.app.screen.width;
+    const h = this.app.screen.height;
+    const scale = Math.min(w / STAGE_WIDTH, h / STAGE_HEIGHT);
+    this.root.scale.set(scale);
+    this.root.position.set((w - STAGE_WIDTH * scale) / 2, (h - STAGE_HEIGHT * scale) / 2);
+  }
+
+  render(snapshot: ClientSnapshot): void {
+    this.lastSnapshot = snapshot;
+    this.boardLayer.removeChildren();
+    this.cardsLayer.removeChildren();
+
+    this.drawPerspectiveArenaMat();
+
+    if (snapshot.screen !== 'MATCH' || !snapshot.humanView) {
+      return;
+    }
+
+    const view = snapshot.humanView;
+    const playableCardIds = this.collectPlayableCardIds(snapshot);
+
+    // 1. Columns (p2 top, p1 bottom)
+    for (const pid of ['p2', 'p1'] as const) {
+      const cols = pid === 'p1' ? view.self.columns : view.opponent.columns;
+      for (let i = 0; i < 3; i++) {
+        const colIdx = i as ColumnIndex;
+        const slot = this.layout.columns[pid][colIdx];
+        const col = cols[colIdx]!;
+
+        const isSelectableCol =
+          pid === 'p1' &&
+          snapshot.selection.kind === 'SELECT_COLUMN' &&
+          snapshot.selection.validColumns.includes(colIdx);
+
+        this.drawSlotFrame(
+          slot,
+          `COL ${colIdx + 1}`,
+          isSelectableCol ? 0xfbbf24 : col.lockedForInvocationsThisTurn ? 0xef4444 : 0x334155,
+          isSelectableCol ? 0.35 : 0.18,
+          () => {
+            if (isSelectableCol) {
+              this.controller.selectColumn(colIdx);
+            } else if (col.cards.length > 0) {
+              this.controller.openZoneInspector(
+                `${pid === 'p1' ? 'Your' : 'AI'} Column ${colIdx + 1} Stack`,
+                col.cards
+              );
+            }
+          }
+        );
+
+        // Render stacked Heroes from bottom to top with 2.5D depth offset
+        col.cards.forEach((cardId, stackIdx) => {
+          const inst = view.visibleCards[cardId];
+          if (!inst) return;
+          const isAlpha = stackIdx === col.cards.length - 1;
+          const isTarget =
+            isAlpha &&
+            snapshot.selection.kind === 'SELECT_ATTACK_TARGET' &&
+            snapshot.selection.validTargetIds.includes(cardId);
+          const isPlayable = isAlpha && playableCardIds.has(cardId);
+
+          const node = createCardNode({
+            width: slot.width - 8,
+            height: slot.height - 8,
+            instance: inst,
+            effectiveForce: isAlpha ? getCardEffectiveForceFromView(view, cardId) : undefined,
+            highlight:
+              snapshot.inspectedCardId === cardId
+                ? 'SELECTED'
+                : isTarget
+                  ? 'TARGET'
+                  : isPlayable
+                    ? 'PLAYABLE'
+                    : 'NONE',
+            onTap: () => {
+              if (isSelectableCol) {
+                this.controller.selectColumn(colIdx);
+                return;
+              }
+              if (isAlpha) {
+                this.controller.selectHandOrArenaCard(cardId);
+              } else {
+                this.controller.inspectCard(cardId);
+              }
+            },
+            onTextureLoaded: () => this.rerenderLast()
+          });
+          node.position.set(slot.x, slot.y - stackIdx * 10);
+          this.cardsLayer.addChild(node);
+        });
+      }
+    }
+
+    // 2. Shared 2-slot Power Area
+    for (const slotIdx of [0, 1] as const) {
+      const slot = this.layout.powerArea[slotIdx];
+      const stack = view.powerArea[slotIdx].stack;
+      const isSelectableSlot =
+        snapshot.selection.kind === 'SELECT_POWER_SLOT' &&
+        snapshot.selection.validSlots.includes(slotIdx);
+
+      this.drawSlotFrame(
+        slot,
+        `POWER ${slotIdx + 1}`,
+        isSelectableSlot ? 0x38bdf8 : 0x475569,
+        isSelectableSlot ? 0.35 : 0.2,
+        () => {
+          if (isSelectableSlot) {
+            this.controller.selectPowerSlot(slotIdx as PowerSlotIndex);
+          } else if (stack.length > 0) {
+            this.controller.openZoneInspector(`Power Area Slot ${slotIdx + 1}`, stack);
+          }
+        }
+      );
+
+      stack.forEach((cardId, idx) => {
+        const inst = view.visibleCards[cardId];
+        if (!inst) return;
+        const node = createCardNode({
+          width: slot.width - 10,
+          height: slot.height - 10,
+          instance: inst,
+          highlight: snapshot.inspectedCardId === cardId ? 'SELECTED' : 'NONE',
+          onTap: () => {
+            if (isSelectableSlot) {
+              this.controller.selectPowerSlot(slotIdx as PowerSlotIndex);
+            } else {
+              this.controller.inspectCard(cardId);
+            }
+          },
+          onTextureLoaded: () => this.rerenderLast()
+        });
+        node.position.set(slot.x + idx * 4, slot.y - idx * 6);
+        this.cardsLayer.addChild(node);
+      });
+    }
+
+    // 3. Decks & Arks
+    this.renderDeckPile('p1', view.self.deck.length, this.layout.decks.p1);
+    this.renderDeckPile('p2', view.opponent.deckCount, this.layout.decks.p2);
+    this.renderArkPile('p1', view.self.ark, view, this.layout.arks.p1);
+    this.renderArkPile('p2', view.opponent.ark, view, this.layout.arks.p2);
+
+    // 4. Hero's Maps
+    this.renderHeroMap('p1', view, this.layout.maps.p1);
+    this.renderHeroMap('p2', view, this.layout.maps.p2);
+
+    // 5. Dice Area
+    this.renderDiceArea(view, this.layout.diceArea);
+
+    // 6. Opponent Hand (face-down) & Player Hand (face-up)
+    this.renderOpponentHand(view.opponent.handCount);
+    this.renderPlayerHand(view, snapshot, playableCardIds);
+  }
+
+  private rerenderLast(): void {
+    if (this.lastSnapshot) {
+      this.render(this.lastSnapshot);
+    }
+  }
+
+  private collectPlayableCardIds(snapshot: ClientSnapshot): Set<string> {
+    const ids = new Set<string>();
+    for (const d of snapshot.humanLegalMoves) {
+      const m = d.move;
+      if (
+        m.type === 'INVOKE_HERO' ||
+        m.type === 'REPAIR_COLUMN' ||
+        m.type === 'ACTIVATE_HERO_SKILL' ||
+        m.type === 'ACTIVATE_POWER_AREA_CARD'
+      ) {
+        ids.add(m.cardInstanceId);
+      } else if (m.type === 'DECLARE_ATTACK') {
+        ids.add(m.attackerInstanceId);
+      }
+    }
+    return ids;
+  }
+
+  private drawPerspectiveArenaMat(): void {
+    const bg = new Graphics();
+    bg.rect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+    bg.fill({ color: 0x0b1118 });
+
+    // Trapezoid 2.5D tabletop
+    const tl = project25D(150, 95);
+    const tr = project25D(1130, 95);
+    const br = project25D(1150, 565);
+    const bl = project25D(130, 565);
+
+    const mat = new Graphics();
+    mat.poly([tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y]);
+    mat.fill({ color: 0x111c28, alpha: 0.96 });
+    mat.stroke({ color: 0x2b3e54, width: 2.5 });
+
+    // Center divider line in perspective
+    const midL = project25D(140, 322);
+    const midR = project25D(1140, 322);
+    mat.moveTo(midL.x, midL.y);
+    mat.lineTo(midR.x, midR.y);
+    mat.stroke({ color: 0x28405a, width: 1.5, alpha: 0.7 });
+
+    this.boardLayer.addChild(bg, mat);
+  }
+
+  private drawSlotFrame(
+    slot: ProjectedSlot,
+    label: string,
+    borderColor: number,
+    fillAlpha: number,
+    onTap?: () => void
+  ): void {
+    const g = new Graphics();
+    g.roundRect(-slot.width / 2, -slot.height / 2, slot.width, slot.height, 8);
+    g.fill({ color: 0x162231, alpha: fillAlpha + 0.45 });
+    g.stroke({ color: borderColor, width: 2 });
+    g.position.set(slot.x, slot.y);
+
+    const txt = new Text({
+      text: label,
+      style: {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: Math.max(9, Math.round(10 * slot.scale)),
+        fontWeight: '700',
+        fill: 0x94a3b8
+      }
+    });
+    txt.anchor.set(0.5);
+    txt.position.set(slot.x, slot.y);
+
+    if (onTap) {
+      g.eventMode = 'static';
+      g.cursor = 'pointer';
+      g.on('pointertap', (e) => {
+        e.stopPropagation();
+        onTap();
+      });
+    }
+
+    this.boardLayer.addChild(g, txt);
+  }
+
+  private renderDeckPile(pid: PlayerId, count: number, slot: ProjectedSlot): void {
+    this.drawSlotFrame(slot, `DECK (${count})`, 0x475569, 0.25);
+    if (count > 0) {
+      const node = createCardNode({
+        width: slot.width - 8,
+        height: slot.height - 8,
+        faceDown: true,
+        onTextureLoaded: () => this.rerenderLast()
+      });
+      node.position.set(slot.x, slot.y - 3);
+      this.cardsLayer.addChild(node);
+    }
+    const badge = new Text({
+      text: `${pid === 'p1' ? 'YOUR' : 'AI'} DECK: ${count}`,
+      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xe2e8f0 }
+    });
+    badge.anchor.set(0.5);
+    badge.position.set(slot.x, slot.y + slot.height / 2 + 12);
+    this.cardsLayer.addChild(badge);
+  }
+
+  private renderArkPile(
+    pid: PlayerId,
+    arkIds: string[],
+    view: PlayerView,
+    slot: ProjectedSlot
+  ): void {
+    const openArk = () =>
+      this.controller.openZoneInspector(`${pid === 'p1' ? 'Your' : 'AI'} Ark (${arkIds.length})`, arkIds);
+
+    this.drawSlotFrame(slot, `ARK (${arkIds.length})`, 0x6366f1, 0.2, openArk);
+    const topId = arkIds[arkIds.length - 1];
+    if (topId && view.visibleCards[topId]) {
+      const node = createCardNode({
+        width: slot.width - 8,
+        height: slot.height - 8,
+        instance: view.visibleCards[topId],
+        onTap: openArk,
+        onTextureLoaded: () => this.rerenderLast()
+      });
+      node.position.set(slot.x, slot.y - 2);
+      this.cardsLayer.addChild(node);
+    }
+    const badge = new Text({
+      text: `ARK: ${arkIds.length}`,
+      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xc7d2fe }
+    });
+    badge.anchor.set(0.5);
+    badge.position.set(slot.x, slot.y + slot.height / 2 + 12);
+    this.cardsLayer.addChild(badge);
+  }
+
+  private renderHeroMap(pid: PlayerId, view: PlayerView, slot: ProjectedSlot): void {
+    const used = pid === 'p1' ? view.self.mapUsedPaths : view.opponent.mapUsedPaths;
+    const paths: Array<{ id: MapPathId; label: string; dx: number; dy: number }> = [
+      { id: 'WARRIOR', label: 'WAR', dx: -1, dy: -1 },
+      { id: 'MERCHANT', label: 'MER', dx: 1, dy: -1 },
+      { id: 'HERALD', label: 'HER', dx: -1, dy: 1 },
+      { id: 'MAGE', label: 'MAG', dx: 1, dy: 1 }
+    ];
+
+    const qw = slot.width / 2 - 4;
+    const qh = slot.height / 2 - 4;
+
+    const frame = new Graphics();
+    frame.roundRect(-slot.width / 2, -slot.height / 2, slot.width, slot.height, 8);
+    frame.fill({ color: 0x1a162b, alpha: 0.9 });
+    frame.stroke({ color: 0xa855f7, width: 2 });
+    frame.position.set(slot.x, slot.y);
+    this.boardLayer.addChild(frame);
+
+    for (const q of paths) {
+      const isUsed = used[q.id];
+      const canUse =
+        pid === 'p1' &&
+        (this.lastSnapshot?.humanLegalMoves.some(
+          (d) => d.move.type === 'ACTIVATE_MAP_PATH' && d.move.pathId === q.id
+        ) ??
+          false);
+
+      const qBox = new Graphics();
+      qBox.roundRect(-qw / 2, -qh / 2, qw, qh, 4);
+      qBox.fill({ color: isUsed ? 0x1f2937 : canUse ? 0x581c87 : 0x2e1065, alpha: 0.95 });
+      qBox.stroke({ color: canUse ? 0xfbbf24 : 0x7e22ce, width: canUse ? 2 : 1 });
+      qBox.position.set(slot.x + q.dx * (qw / 2 + 1), slot.y + q.dy * (qh / 2 + 1));
+
+      const txt = new Text({
+        text: isUsed ? '✓' : q.label,
+        style: {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: 9.5,
+          fontWeight: '800',
+          fill: isUsed ? 0x64748b : 0xf3e8ff
+        }
+      });
+      txt.anchor.set(0.5);
+      txt.position.copyFrom(qBox.position);
+
+      if (canUse) {
+        qBox.eventMode = 'static';
+        qBox.cursor = 'pointer';
+        qBox.on('pointertap', (e) => {
+          e.stopPropagation();
+          this.controller.selectMapPath(q.id);
+        });
+      }
+
+      this.cardsLayer.addChild(qBox, txt);
+    }
+
+    const title = new Text({
+      text: `${pid === 'p1' ? 'YOUR' : 'AI'} MAP`,
+      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xd8b4fe }
+    });
+    title.anchor.set(0.5);
+    title.position.set(slot.x, slot.y + slot.height / 2 + 12);
+    this.cardsLayer.addChild(title);
+  }
+
+  private renderDiceArea(view: PlayerView, slot: ProjectedSlot): void {
+    const box = new Graphics();
+    box.roundRect(-slot.width / 2, -slot.height / 2, slot.width, slot.height, 10);
+    box.fill({ color: 0x121d2b, alpha: 0.9 });
+    box.stroke({ color: 0x3b4d63, width: 1.5 });
+    box.position.set(slot.x, slot.y);
+    this.boardLayer.addChild(box);
+
+    const drawDie = (label: string, val: number, removed: boolean, color: number, dy: number) => {
+      const dieBox = new Graphics();
+      dieBox.roundRect(-30, -20, 60, 40, 8);
+      dieBox.fill({ color: removed ? 0x1e293b : color, alpha: removed ? 0.5 : 0.92 });
+      dieBox.stroke({ color: 0xf8fafc, width: 1.5, alpha: 0.8 });
+      dieBox.position.set(slot.x, slot.y + dy);
+
+      const txt = new Text({
+        text: !view.dice.rolledThisTurn ? `${label}: —` : removed ? `${label}: <1` : `${label}: ${val}`,
+        style: {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: 12,
+          fontWeight: '800',
+          fill: 0xffffff
+        }
+      });
+      txt.anchor.set(0.5);
+      txt.position.copyFrom(dieBox.position);
+      this.cardsLayer.addChild(dieBox, txt);
+    };
+
+    drawDie('RED', view.dice.redValue, view.dice.redRemovedFromArea, 0xb91c1c, -26);
+    drawDie('BLUE', view.dice.blueValue, view.dice.blueRemovedFromArea, 0x1d4ed8, 22);
+
+    const invRem =
+      view.dice.blueValue < 1 ? 0 : Math.max(0, view.dice.blueValue - view.dice.invocationsUsed);
+    const info = new Text({
+      text: view.dice.rolledThisTurn ? `Inv left: ${invRem}` : 'Unrolled',
+      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0x93c5fd }
+    });
+    info.anchor.set(0.5);
+    info.position.set(slot.x, slot.y + slot.height / 2 + 12);
+    this.cardsLayer.addChild(info);
+  }
+
+  private renderOpponentHand(count: number): void {
+    const visibleCount = Math.min(count, 10);
+    const spacing = 42;
+    const startX = STAGE_WIDTH / 2 - ((visibleCount - 1) * spacing) / 2;
+    for (let i = 0; i < visibleCount; i++) {
+      const node = createCardNode({
+        width: 54,
+        height: 76,
+        faceDown: true,
+        onTextureLoaded: () => this.rerenderLast()
+      });
+      node.position.set(startX + i * spacing, this.layout.p2HandY);
+      this.cardsLayer.addChild(node);
+    }
+  }
+
+  private renderPlayerHand(
+    view: PlayerView,
+    snapshot: ClientSnapshot,
+    playableIds: Set<string>
+  ): void {
+    const hand = view.self.hand;
+    if (hand.length === 0) return;
+
+    const maxSpan = 760;
+    const cardW = this.layout.handCardSize.width;
+    const cardH = this.layout.handCardSize.height;
+    const spacing = hand.length <= 1 ? 0 : Math.min(cardW + 8, maxSpan / (hand.length - 1));
+    const startX = STAGE_WIDTH / 2 - ((hand.length - 1) * spacing) / 2;
+
+    hand.forEach((cardId, i) => {
+      const inst = view.visibleCards[cardId];
+      if (!inst) return;
+      const isSelected =
+        snapshot.inspectedCardId === cardId ||
+        (snapshot.selection.kind === 'DISCARD_TO_LIMIT' &&
+          snapshot.selection.selectedIds.includes(cardId));
+      const isPlayable = playableIds.has(cardId);
+
+      const node = createCardNode({
+        width: cardW,
+        height: cardH,
+        instance: inst,
+        effectiveForce: getCardEffectiveForceFromView(view, cardId),
+        highlight: isSelected ? 'SELECTED' : isPlayable ? 'PLAYABLE' : 'NONE',
+        onTap: () => this.controller.selectHandOrArenaCard(cardId),
+        onTextureLoaded: () => this.rerenderLast()
+      });
+      node.position.set(startX + i * spacing, this.layout.p1HandY - (isSelected ? 10 : 0));
+      this.cardsLayer.addChild(node);
+    });
+  }
+
+  destroy(): void {
+    window.removeEventListener('resize', this.handleResize);
+    this.root.destroy({ children: true });
+  }
+}

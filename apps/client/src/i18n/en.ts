@@ -1,0 +1,120 @@
+import type { MapPathId, PriorityWindowKind, TurnPhase } from '@invokation/engine';
+
+export interface LocaleMessages {
+  appTitle: string;
+  subtitle: string;
+  chooseDeck: string;
+  aiDeckLabel: string;
+  startMatch: string;
+  rematch: string;
+  backToMenu: string;
+  bluffLabel: string;
+  bluffOn: string;
+  bluffOff: string;
+  rollDice: string;
+  advancePhase: string;
+  passPriority: string;
+  cancel: string;
+  confirmDiscard: string;
+  close: string;
+  aiThinking: string;
+  yourTurn: string;
+  opponentTurn: string;
+  priorityYours: string;
+  priorityOpponent: string;
+  sequenceTitle: string;
+  sequenceEmpty: string;
+  matchLogTitle: string;
+  inspectorPlaceholder: string;
+  rotateTitle: string;
+  rotateHint: string;
+  continuePortrait: string;
+  victory: string;
+  defeat: string;
+  draw: string;
+  phases: Record<TurnPhase, string>;
+  priorityKinds: Record<PriorityWindowKind, string>;
+  mapPaths: Record<MapPathId, { title: string; desc: string }>;
+  prompts: {
+    selectColumnInvoke: string;
+    selectColumnRepair: string;
+    selectPowerSlot: string;
+    selectAttackTarget: string;
+    selectEffectTarget: string;
+    chooseAction: string;
+    discardExcess: (count: number) => string;
+  };
+  winReasons: Record<string, string>;
+}
+
+export const EN_MESSAGES: LocaleMessages = {
+  appTitle: 'INVOKATION™ TCG',
+  subtitle: 'Alpha Prototype — Core Rules & 2.5D Arena',
+  chooseDeck: 'Choose Your Deck',
+  aiDeckLabel: 'AI Opponent Deck',
+  startMatch: 'Enter the Arena',
+  rematch: 'Rematch',
+  backToMenu: 'Deck Menu',
+  bluffLabel: 'Bluff',
+  bluffOn: 'ON',
+  bluffOff: 'OFF',
+  rollDice: 'Roll Dice',
+  advancePhase: 'Next Phase',
+  passPriority: 'Pass Priority',
+  cancel: 'Cancel',
+  confirmDiscard: 'Confirm Discard',
+  close: 'Close',
+  aiThinking: 'AI thinking…',
+  yourTurn: 'Your Turn',
+  opponentTurn: 'AI Turn',
+  priorityYours: 'Your Priority',
+  priorityOpponent: 'AI Priority',
+  sequenceTitle: 'Activation Sequence (LIFO)',
+  sequenceEmpty: 'No active sequence',
+  matchLogTitle: 'Match Log',
+  inspectorPlaceholder: 'Tap any visible card to inspect its artwork, Force, and English rules text.',
+  rotateTitle: 'Rotate to Landscape',
+  rotateHint: 'INVOKATION™ Arena is designed for horizontal mobile screens.',
+  continuePortrait: 'Continue anyway',
+  victory: 'Victory!',
+  defeat: 'Defeat',
+  draw: 'Draw',
+  phases: {
+    TURN_0: 'Turn 0 Setup',
+    DICE: 'Dice Phase',
+    INVOCATION: 'Invocation Phase',
+    BATTLE: 'Battle Phase',
+    RESPITE: 'Respite Phase',
+    END_OF_TURN: 'End of Turn'
+  },
+  priorityKinds: {
+    NONE: 'Open Action',
+    PRE_ROLL: 'Pre-Roll Window',
+    PHASE_TRANSITION: 'Phase Transition',
+    POST_ACTION: 'Response Window',
+    PRE_ATTACK: 'Before Attack',
+    POST_FALL: 'After Battle Fall',
+    TRIGGER_WINDOW: 'Trigger Window',
+    DISCARD_TO_LIMIT: 'Hand Limit (>11)'
+  },
+  mapPaths: {
+    WARRIOR: { title: "Warrior's Path", desc: 'Add Lv4 or lower Hero from Deck to Hand' },
+    MERCHANT: { title: 'Merchant Path', desc: 'Add Power-up or Aligner from Deck to Hand' },
+    HERALD: { title: 'Herald Path', desc: 'Add Hero from Ark to Hand' },
+    MAGE: { title: 'Mage Path', desc: 'Add any card from Ark to Hand' }
+  },
+  prompts: {
+    selectColumnInvoke: 'Tap a highlighted Column to invoke this Hero',
+    selectColumnRepair: 'Tap a highlighted Discontinuous Column to repair',
+    selectPowerSlot: 'Tap Power Area Slot 1 or Slot 2',
+    selectAttackTarget: 'Tap a highlighted Alpha Hero to attack',
+    selectEffectTarget: 'Select Target / Option',
+    chooseAction: 'Choose Card Action',
+    discardExcess: (count: number) => `End of Turn Hand Limit: Discard ${count} card(s) down to 11`
+  },
+  winReasons: {
+    LV8_COLUMN: 'Completed a continuous Lv1 → Lv8 Column of Invocation!',
+    DECK_OUT: 'A Challenger could not draw from an empty Deck.',
+    SIMULTANEOUS_DRAW: 'Both Challengers satisfied a decisive condition simultaneously.'
+  }
+};
