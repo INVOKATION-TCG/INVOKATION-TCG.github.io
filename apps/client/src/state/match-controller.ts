@@ -16,6 +16,7 @@ import type {
   ClientSnapshot,
   InteractionSelectionState,
   MatchController,
+  ScreenAnchor,
   UiLogEntry
 } from './types.js';
 
@@ -37,6 +38,7 @@ export class ClientMatchController implements MatchController {
       humanView: null,
       humanLegalMoves: [],
       inspectedCardId: null,
+      inspectedAnchor: null,
       selection: { kind: 'IDLE' },
       aiThinking: false,
       bluffEnabled: true,
@@ -100,6 +102,7 @@ export class ClientMatchController implements MatchController {
       humanView: null,
       humanLegalMoves: [],
       inspectedCardId: null,
+      inspectedAnchor: null,
       selection: { kind: 'IDLE' },
       aiThinking: false,
       log: [],
@@ -116,8 +119,11 @@ export class ClientMatchController implements MatchController {
     this.applyHumanOrSystemMove('p1', { type: 'SET_BLUFF_MODE', enabled: nextEnabled });
   }
 
-  inspectCard(cardInstanceId: string | null): void {
-    this.emit({ inspectedCardId: cardInstanceId });
+  inspectCard(cardInstanceId: string | null, anchor: ScreenAnchor | null = null): void {
+    this.emit({
+      inspectedCardId: cardInstanceId,
+      inspectedAnchor: cardInstanceId ? anchor : null
+    });
   }
 
   openZoneInspector(title: string, cardInstanceIds: string[]): void {
@@ -132,7 +138,7 @@ export class ClientMatchController implements MatchController {
     this.emit({ selection: { kind: 'IDLE' }, errorMessage: null });
   }
 
-  selectHandOrArenaCard(cardInstanceId: string): void {
+  selectHandOrArenaCard(cardInstanceId: string, anchor?: ScreenAnchor | null): void {
     if (!this.matchState || !this.snapshot.humanView) return;
     const view = this.snapshot.humanView;
 
@@ -154,9 +160,19 @@ export class ClientMatchController implements MatchController {
       }
     }
 
+    // When tapped directly on the Arena/Hand (anchor provided), zoom card in-place
+    if (anchor && view.visibleCards[cardInstanceId]) {
+      this.emit({
+        inspectedCardId: cardInstanceId,
+        inspectedAnchor: anchor,
+        errorMessage: null
+      });
+      return;
+    }
+
     // Always update Card Inspector if visible
     if (view.visibleCards[cardInstanceId]) {
-      this.emit({ inspectedCardId: cardInstanceId, errorMessage: null });
+      this.emit({ inspectedCardId: cardInstanceId, inspectedAnchor: null, errorMessage: null });
     }
 
     // Find legal moves originating from this card
@@ -377,6 +393,8 @@ export class ClientMatchController implements MatchController {
       screen: 'MATCH',
       humanView,
       humanLegalMoves,
+      inspectedCardId: null,
+      inspectedAnchor: null,
       selection,
       aiThinking,
       bluffEnabled: this.matchState.bluffMode.p1,

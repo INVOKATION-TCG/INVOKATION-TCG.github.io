@@ -15,6 +15,10 @@ export function getCardArtworkUrl(filename: string): string {
   return `/assets/cards/${encodeURIComponent(filename)}`;
 }
 
+export function getUiAssetUrl(filename: string): string {
+  return `/assets/cards/${encodeURIComponent(filename)}`;
+}
+
 export function getCachedTexture(filename: string): Texture | null {
   return LOADED_TEXTURES.get(filename) ?? null;
 }

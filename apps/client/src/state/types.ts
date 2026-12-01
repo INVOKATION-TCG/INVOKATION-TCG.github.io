@@ -24,11 +24,17 @@ export interface UiLogEntry {
   actor: 'p1' | 'p2' | 'SYSTEM';
 }
 
+export interface ScreenAnchor {
+  x: number;
+  y: number;
+}
+
 export interface ClientSnapshot {
   screen: 'MENU' | 'MATCH';
   humanView: PlayerView | null;
   humanLegalMoves: LegalMoveDescriptor[];
   inspectedCardId: string | null;
+  inspectedAnchor: ScreenAnchor | null;
   selection: InteractionSelectionState;
   aiThinking: boolean;
   bluffEnabled: boolean;
@@ -45,10 +51,10 @@ export interface MatchController {
   startMatch(seed?: number): void;
   returnToMenu(): void;
   toggleBluffMode(): void;
-  inspectCard(cardInstanceId: string | null): void;
+  inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
   openZoneInspector(title: string, cardInstanceIds: string[]): void;
   cancelSelection(): void;
-  selectHandOrArenaCard(cardInstanceId: string): void;
+  selectHandOrArenaCard(cardInstanceId: string, anchor?: ScreenAnchor | null): void;
   selectColumn(columnIndex: ColumnIndex): void;
   selectPowerSlot(slotIndex: PowerSlotIndex): void;
   selectMapPath(pathId: MapPathId): void;

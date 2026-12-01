@@ -127,15 +127,15 @@ export class ArenaScene {
                   : isPlayable
                     ? 'PLAYABLE'
                     : 'NONE',
-            onTap: () => {
+            onTap: (anchor) => {
               if (isSelectableCol) {
                 this.controller.selectColumn(colIdx);
                 return;
               }
               if (isAlpha) {
-                this.controller.selectHandOrArenaCard(cardId);
+                this.controller.selectHandOrArenaCard(cardId, anchor);
               } else {
-                this.controller.inspectCard(cardId);
+                this.controller.inspectCard(cardId, anchor);
               }
             },
             onTextureLoaded: () => this.rerenderLast()
@@ -176,11 +176,11 @@ export class ArenaScene {
           height: slot.height - 10,
           instance: inst,
           highlight: snapshot.inspectedCardId === cardId ? 'SELECTED' : 'NONE',
-          onTap: () => {
+          onTap: (anchor) => {
             if (isSelectableSlot) {
               this.controller.selectPowerSlot(slotIdx as PowerSlotIndex);
             } else {
-              this.controller.inspectCard(cardId);
+              this.controller.inspectCard(cardId, anchor);
             }
           },
           onTextureLoaded: () => this.rerenderLast()
@@ -502,7 +502,7 @@ export class ArenaScene {
         instance: inst,
         effectiveForce: getCardEffectiveForceFromView(view, cardId),
         highlight: isSelected ? 'SELECTED' : isPlayable ? 'PLAYABLE' : 'NONE',
-        onTap: () => this.controller.selectHandOrArenaCard(cardId),
+        onTap: (anchor) => this.controller.selectHandOrArenaCard(cardId, anchor),
         onTextureLoaded: () => this.rerenderLast()
       });
       node.position.set(startX + i * spacing, this.layout.p1HandY - (isSelected ? 10 : 0));

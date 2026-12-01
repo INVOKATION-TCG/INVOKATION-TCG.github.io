@@ -9,7 +9,7 @@ export interface CardRenderOptions {
   effectiveForce?: number;
   faceDown?: boolean;
   highlight?: 'NONE' | 'PLAYABLE' | 'TARGET' | 'SELECTED';
-  onTap?: () => void;
+  onTap?: (anchor: { x: number; y: number }) => void;
   onTextureLoaded?: () => void;
 }
 
@@ -78,68 +78,64 @@ export function createCardNode(opts: CardRenderOptions): Container {
     root.addChild(title);
   }
 
-  // Dynamic overlay badges for face-up cards (since PNGs are clean artwork without text)
+  // Dynamic overlay matching official layout (title on top parchment, Lv/Force tabs on right edge)
   if (def && !faceDown) {
+    const shortName = def.name.length > 14 ? `${def.name.slice(0, 13)}…` : def.name;
+    const nameTxt = new Text({
+      text: shortName,
+      style: {
+        fontFamily: '"Arial Narrow", system-ui, sans-serif',
+        fontSize: Math.max(7.5, Math.round(w * 0.095)),
+        fontWeight: '800',
+        fill: 0x0f172a,
+        align: 'center'
+      }
+    });
+    nameTxt.anchor.set(0.5);
+    nameTxt.position.set(0, -h * 0.355);
+    root.addChild(nameTxt);
+
     if (def.level !== null) {
       const lvBg = new Graphics();
-      lvBg.roundRect(-w / 2 + 4, -h / 2 + 4, 28, 17, 4);
-      lvBg.fill({ color: 0x0b121b, alpha: 0.88 });
-      lvBg.stroke({ color: 0xfbbf24, width: 1 });
+      lvBg.roundRect(w / 2 - 28, -h * 0.14, 24, 14, 3);
+      lvBg.fill({ color: 0xb45309, alpha: 0.96 });
+      lvBg.stroke({ color: 0xfde68a, width: 1 });
       root.addChild(lvBg);
 
       const lvText = new Text({
         text: `Lv${def.level}`,
         style: {
           fontFamily: 'system-ui, sans-serif',
-          fontSize: 10,
+          fontSize: 8.5,
           fontWeight: '800',
-          fill: 0xfde68a
+          fill: 0xffffff
         }
       });
       lvText.anchor.set(0.5);
-      lvText.position.set(-w / 2 + 18, -h / 2 + 12.5);
+      lvText.position.set(w / 2 - 16, -h * 0.14 + 7);
       root.addChild(lvText);
     }
 
     if (opts.effectiveForce !== undefined && def.category === 'HERO') {
       const fBg = new Graphics();
-      fBg.roundRect(w / 2 - 34, h / 2 - 21, 30, 17, 4);
-      fBg.fill({ color: 0x0b121b, alpha: 0.9 });
-      fBg.stroke({ color: 0x38bdf8, width: 1 });
+      fBg.roundRect(w / 2 - 28, -h * 0.14 + 16, 24, 14, 3);
+      fBg.fill({ color: 0x991b1b, alpha: 0.96 });
+      fBg.stroke({ color: 0xfde68a, width: 1 });
       root.addChild(fBg);
 
       const fText = new Text({
-        text: `${opts.effectiveForce}F`,
+        text: `${opts.effectiveForce}`,
         style: {
           fontFamily: 'system-ui, sans-serif',
-          fontSize: 10,
+          fontSize: 9,
           fontWeight: '800',
-          fill: 0xbae6fd
+          fill: 0xffffff
         }
       });
       fText.anchor.set(0.5);
-      fText.position.set(w / 2 - 19, h / 2 - 12.5);
+      fText.position.set(w / 2 - 16, -h * 0.14 + 23);
       root.addChild(fText);
     }
-
-    // Bottom name strip for instant legibility
-    const strip = new Graphics();
-    strip.roundRect(-w / 2 + 3, h / 2 - 18, w - 38, 14, 3);
-    strip.fill({ color: 0x070c12, alpha: 0.82 });
-    root.addChild(strip);
-
-    const shortName = def.name.length > 12 ? `${def.name.slice(0, 11)}…` : def.name;
-    const nameTxt = new Text({
-      text: shortName,
-      style: {
-        fontFamily: 'system-ui, sans-serif',
-        fontSize: 8.5,
-        fontWeight: '600',
-        fill: 0xe2e8f0
-      }
-    });
-    nameTxt.position.set(-w / 2 + 6, h / 2 - 16);
-    root.addChild(nameTxt);
   }
 
   if (onTap) {
@@ -147,7 +143,8 @@ export function createCardNode(opts: CardRenderOptions): Container {
     root.cursor = 'pointer';
     root.on('pointertap', (e) => {
       e.stopPropagation();
-      onTap();
+      const globalPos = root.getGlobalPosition();
+      onTap({ x: globalPos.x, y: globalPos.y });
     });
   }
 

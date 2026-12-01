@@ -1,0 +1,103 @@
+import { getCardDefinition, type CardInstance, type PlayerView } from '@invokation/engine';
+import { getCardArtworkUrl, getUiAssetUrl } from '../arena/assets.js';
+
+interface CardFaceProps {
+  instance: CardInstance;
+  view: PlayerView;
+  className?: string;
+}
+
+export function computeEffectiveForce(view: PlayerView, cardInstanceId: string): number {
+  const inst = view.visibleCards[cardInstanceId];
+  if (!inst) return 0;
+  const def = getCardDefinition(inst.definitionCode);
+  let force = def.force ?? 0;
+  for (const m of inst.forceModifiers) if (m.kind === 'ADD') force += m.value;
+  for (const m of inst.forceModifiers) if (m.kind === 'MULTIPLY') force = Math.floor(force * m.value);
+  for (const m of inst.forceModifiers) if (m.kind === 'SET') force = m.value;
+  return Math.max(0, force);
+}
+
+export function CardFace({ instance, view, className = '' }: CardFaceProps) {
+  const def = getCardDefinition(instance.definitionCode);
+  const effForce = def.category === 'HERO' ? computeEffectiveForce(view, instance.instanceId) : null;
+  const forceModified = effForce !== null && effForce !== def.force;
+
+  const categoryIcon =
+    def.category === 'HERO'
+      ? 'cat-hero.png'
+      : def.category === 'POWER_UP'
+        ? 'cat-powerup.png'
+        : 'cat-aligner.png';
+
+  const typeIcon = def.heroType ? `type-${def.heroType.toLowerCase()}.png` : null;
+  const civIcon = def.civilization ? `civ-${def.civilization.toLowerCase()}.png` : null;
+
+  return (
+    <div class={`composed-card ${className}`}>
+      <img
+        src={getCardArtworkUrl(def.artworkFile)}
+        alt={def.name}
+        class="composed-card-base"
+      />
+
+      {/* Top parchment: Card Name */}
+      <div class="composed-card-title">{def.name}</div>
+
+      {/* Right edge of illustration: Attribute Tabs matching example.png */}
+      <div class="composed-card-tabs">
+        <div class="card-tab">
+          <img src={getUiAssetUrl('tab-hero-blue.png')} alt="" class="tab-bg" />
+          <img src={getUiAssetUrl(categoryIcon)} alt={def.category} class="tab-medallion" />
+        </div>
+
+        {def.category === 'HERO' && def.level !== null && (
+          <div class="card-tab">
+            <img src={getUiAssetUrl('tab-level-orange.png')} alt="" class="tab-bg" />
+            <span class="tab-label">Lv{def.level}</span>
+          </div>
+        )}
+
+        {def.category === 'HERO' && effForce !== null && (
+          <div class="card-tab">
+            <img src={getUiAssetUrl('tab-force-swords.png')} alt="" class="tab-bg" />
+            <span class={`tab-label tab-force-val ${forceModified ? 'is-buffed' : ''}`}>
+              {effForce}
+            </span>
+          </div>
+        )}
+
+        {def.category === 'HERO' && def.heroType && (
+          <div class="card-tab">
+            <img src={getUiAssetUrl('tab-type-green.png')} alt="" class="tab-bg" />
+            {typeIcon && <img src={getUiAssetUrl(typeIcon)} alt="" class="tab-medallion is-bg" />}
+            <span class="tab-label tab-code">{def.heroType}</span>
+          </div>
+        )}
+
+        {def.category === 'HERO' && def.civilization && (
+          <div class="card-tab">
+            <img src={getUiAssetUrl('tab-civ-navy.png')} alt="" class="tab-bg" />
+            {civIcon && <img src={getUiAssetUrl(civIcon)} alt="" class="tab-medallion is-bg" />}
+            <span class="tab-label tab-code">{def.civilization}</span>
+          </div>
+        )}
+
+        {def.category === 'POWER_UP' && def.isPermanent && (
+          <div class="card-tab">
+            <img src={getUiAssetUrl('tab-permanent.png')} alt="Permanent" class="tab-bg" />
+          </div>
+        )}
+      </div>
+
+      {/* Bottom parchment: Card Text + Code + Copyright */}
+      <div class={`composed-card-text ${!def.hasSkill && def.category === 'HERO' ? 'is-flavor' : ''}`}>
+        {def.text}
+      </div>
+      <div class="composed-card-footer">
+        <span>{def.code}</span>
+        <span>© 2026 JUAN MANUEL RIOS</span>
+      </div>
+    </div>
+  );
+}

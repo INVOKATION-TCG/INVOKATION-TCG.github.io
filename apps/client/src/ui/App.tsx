@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
-import { CardInspector } from './CardInspector.js';
 import { DeckMenu } from './DeckMenu.js';
 import { HudOverlay } from './HudOverlay.js';
 import { MatchResultModal } from './MatchResultModal.js';
 import { SelectionModals } from './SelectionModals.js';
+import { ZoomedCardOverlay } from './ZoomedCardOverlay.js';
 
 interface AppProps {
   controller: MatchController;
@@ -51,13 +51,7 @@ export function App({ controller }: AppProps) {
       ) : (
         <>
           <HudOverlay snapshot={snapshot} controller={controller} />
-          {snapshot.humanView && (
-            <CardInspector
-              view={snapshot.humanView}
-              cardInstanceId={snapshot.inspectedCardId}
-              onClose={() => controller.inspectCard(null)}
-            />
-          )}
+          <ZoomedCardOverlay snapshot={snapshot} controller={controller} />
           <SelectionModals snapshot={snapshot} controller={controller} />
           <MatchResultModal snapshot={snapshot} controller={controller} />
         </>
