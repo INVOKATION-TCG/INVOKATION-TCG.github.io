@@ -2,6 +2,7 @@ import './styles/app.css';
 import { Application } from 'pixi.js';
 import { render } from 'preact';
 import { ArenaScene } from './arena/arena-scene.js';
+import { registerNativeListeners } from './native/capacitor-bridge.js';
 import { ClientMatchController } from './state/match-controller.js';
 import { App } from './ui/App.js';
 
@@ -20,6 +21,7 @@ async function bootstrap() {
 
   const controller = new ClientMatchController();
   const scene = new ArenaScene(app, controller);
+  void registerNativeListeners(controller);
 
   controller.subscribe((snapshot) => {
     scene.render(snapshot);

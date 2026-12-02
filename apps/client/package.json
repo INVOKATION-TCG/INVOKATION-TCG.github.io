@@ -8,15 +8,21 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "cap:sync": "pnpm build && cap sync android",
+    "open:android": "cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "7.0.0",
+    "@capacitor/app": "7.0.0",
+    "@capacitor/core": "7.0.0",
     "@invokation/engine": "workspace:*",
     "@pixi/sound": "^6.0.1",
     "pixi.js": "^8.13.2",
     "preact": "^10.26.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "7.0.0",
     "@preact/preset-vite": "^2.10.2",
     "@types/node": "^22.13.10",
     "vite": "^6.3.6",

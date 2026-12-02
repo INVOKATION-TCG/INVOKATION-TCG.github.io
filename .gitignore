@@ -20,3 +20,12 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# Capacitor Android generated/build outputs
+apps/client/android/.gradle/
+apps/client/android/build/
+apps/client/android/app/build/
+apps/client/android/capacitor-cordova-android-plugins/
+apps/client/android/app/src/main/assets/public/
+apps/client/android/local.properties
+.specify/feature.json

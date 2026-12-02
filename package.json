@@ -6,8 +6,11 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "build:cards": "pnpm --filter @invokation/engine build:cards",
-    "test": "pnpm --filter @invokation/engine test",
-    "typecheck": "pnpm -r typecheck"
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "sync:android": "pnpm --filter @invokation/client cap:sync",
+    "open:android": "pnpm --filter @invokation/client open:android",
+    "apk:debug": "pnpm sync:android && cd apps/client/android && ./gradlew assembleDebug"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
