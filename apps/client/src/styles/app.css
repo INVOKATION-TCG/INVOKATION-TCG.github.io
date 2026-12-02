@@ -604,19 +604,30 @@ button:focus-visible {
 
 .composed-card-text {
   position: absolute;
-  inset-block-start: 66.8%;
+  inset-block-start: 70.6%;
   inset-inline: 10.5%;
-  block-size: 23.2%;
-  display: grid;
-  place-items: center;
+  block-size: 20%;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
   text-align: center;
-  font-size: clamp(10.5px, 5.6cqi, 16.5px);
-  line-height: 1.24;
+  font-size: clamp(10.5px, 5.4cqi, 16px);
+  line-height: 1.22;
   color: #111827;
   font-weight: 600;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-inline: 2%;
+}
+
+.composed-card-text.is-medium {
+  font-size: clamp(9.5px, 4.7cqi, 13.5px);
+  line-height: 1.18;
+}
+
+.composed-card-text.is-long {
+  font-size: clamp(8.5px, 4.1cqi, 12px);
+  line-height: 1.14;
 }
 
 .composed-card-text.is-flavor {

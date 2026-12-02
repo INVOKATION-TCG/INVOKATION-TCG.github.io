@@ -33,6 +33,9 @@ export function CardFace({ instance, view, className = '' }: CardFaceProps) {
   const typeIcon = def.heroType ? `type-${def.heroType.toLowerCase()}.png` : null;
   const civIcon = def.civilization ? `civ-${def.civilization.toLowerCase()}.png` : null;
 
+  const len = def.text.length;
+  const lengthClass = len > 115 ? 'is-long' : len > 72 ? 'is-medium' : '';
+
   return (
     <div class={`composed-card ${className}`}>
       <img
@@ -91,7 +94,9 @@ export function CardFace({ instance, view, className = '' }: CardFaceProps) {
       </div>
 
       {/* Bottom parchment: Card Text + Code + Copyright */}
-      <div class={`composed-card-text ${!def.hasSkill && def.category === 'HERO' ? 'is-flavor' : ''}`}>
+      <div
+        class={`composed-card-text ${!def.hasSkill && def.category === 'HERO' ? 'is-flavor' : ''} ${lengthClass}`}
+      >
         {def.text}
       </div>
       <div class="composed-card-footer">
