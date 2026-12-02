@@ -10,6 +10,7 @@ import { Container, Graphics, Sprite, Text, type Application } from 'pixi.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { ARENA_BG_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
 import { createCardNode } from './card-sprite.js';
+import { createDie25DNode } from './dice-sprite.js';
 import {
   computeArenaLayout,
   project25D,
@@ -34,8 +35,13 @@ export class ArenaScene {
   private readonly root = new Container();
   private readonly boardLayer = new Container();
   private readonly cardsLayer = new Container();
+  private readonly diceLayer = new Container();
   private readonly layout = computeArenaLayout();
   private lastSnapshot: ClientSnapshot | null = null;
+  private lastRolledSignature = '';
+  private diceAnimElapsedMs = 0;
+  private diceAnimActive = false;
+  private readonly diceAnimDurationMs = 600;
 
   constructor(
     private readonly app: Application,
@@ -43,11 +49,13 @@ export class ArenaScene {
   ) {
     this.root.addChild(this.boardLayer);
     this.root.addChild(this.cardsLayer);
+    this.root.addChild(this.diceLayer);
     this.app.stage.addChild(this.bgLayer);
     this.app.stage.addChild(this.root);
 
     this.resize();
     this.app.renderer.on('resize', this.handleResize);
+    this.app.ticker.add(this.handleTick);
     window.addEventListener('resize', this.handleResize);
   }
 
@@ -74,10 +82,19 @@ export class ArenaScene {
     this.drawPerspectiveArenaMat();
 
     if (snapshot.screen !== 'MATCH' || !snapshot.humanView) {
+      this.diceLayer.removeChildren();
+      this.lastRolledSignature = '';
+      this.diceAnimActive = false;
       return;
     }
 
     const view = snapshot.humanView;
+    const rollSig = `${view.turnNumber}-${view.turnPlayer}-${view.dice.rolledThisTurn}`;
+    if (view.dice.rolledThisTurn && this.lastRolledSignature !== '' && this.lastRolledSignature !== rollSig) {
+      this.diceAnimActive = true;
+      this.diceAnimElapsedMs = 0;
+    }
+    this.lastRolledSignature = rollSig;
     const playableCardIds = this.collectPlayableCardIds(snapshot);
 
     // 1. Columns (p2 top, p1 bottom)
@@ -462,50 +479,105 @@ export class ArenaScene {
     this.cardsLayer.addChild(title);
   }
 
+  private handleTick = (): void => {
+    if (!this.diceAnimActive || !this.lastSnapshot?.humanView) return;
+    this.diceAnimElapsedMs += this.app.ticker.deltaMS;
+    if (this.diceAnimElapsedMs >= this.diceAnimDurationMs) {
+      this.diceAnimActive = false;
+      this.diceAnimElapsedMs = 0;
+    }
+    this.renderDiceArea(this.lastSnapshot.humanView, this.layout.diceArea);
+  };
+
   private renderDiceArea(view: PlayerView, slot: ProjectedSlot): void {
-    const boxW = 240;
-    const boxH = 56;
+    this.diceLayer.removeChildren();
+
+    const canRoll =
+      this.lastSnapshot?.humanLegalMoves.some((d) => d.move.type === 'ROLL_DICE') ?? false;
+
+    const boxW = 210;
+    const boxH = 66;
     const box = new Graphics();
-    box.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 10);
-    box.fill({ color: 0x1c160e, alpha: 0.88 });
-    box.stroke({ color: 0x926a35, width: 1.8 });
+    box.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 12);
+    box.fill({ color: 0x1a1209, alpha: 0.78 });
+    box.stroke({ color: canRoll ? 0xfbbf24 : 0x926a35, width: canRoll ? 2.5 : 1.8 });
     box.position.set(slot.x, slot.y);
-    this.boardLayer.addChild(box);
-
-    const drawDie = (label: string, val: number, removed: boolean, color: number, dx: number) => {
-      const dieBox = new Graphics();
-      dieBox.roundRect(-42, -17, 84, 34, 8);
-      dieBox.fill({ color: removed ? 0x1e293b : color, alpha: removed ? 0.5 : 0.94 });
-      dieBox.stroke({ color: 0xfef3c7, width: 1.5, alpha: 0.85 });
-      dieBox.position.set(slot.x + dx, slot.y);
-
-      const txt = new Text({
-        text: !view.dice.rolledThisTurn ? `${label}: —` : removed ? `${label}: <1` : `${label}: ${val}`,
-        style: {
-          fontFamily: 'system-ui, sans-serif',
-          fontSize: 12,
-          fontWeight: '800',
-          fill: 0xffffff
-        }
+    if (canRoll) {
+      box.eventMode = 'static';
+      box.cursor = 'pointer';
+      box.on('pointertap', (e) => {
+        e.stopPropagation();
+        this.controller.rollDice();
       });
-      txt.anchor.set(0.5);
-      txt.position.copyFrom(dieBox.position);
-      this.cardsLayer.addChild(dieBox, txt);
-    };
+    }
+    this.diceLayer.addChild(box);
 
-    // Match Colosseum layout: Blue Die on left, Red Die on right
-    drawDie('BLUE', view.dice.blueValue, view.dice.blueRemovedFromArea, 0x1d4ed8, -56);
-    drawDie('RED', view.dice.redValue, view.dice.redRemovedFromArea, 0xb91c1c, 56);
+    let blueDisplay = view.dice.blueValue;
+    let redDisplay = view.dice.redValue;
+    let bounceY = 0;
+    let tiltAngle = 0;
+    let scaleMod = 1;
+
+    if (this.diceAnimActive) {
+      const p = Math.min(1, this.diceAnimElapsedMs / this.diceAnimDurationMs);
+      const tumblePhase = p < 0.78;
+      if (tumblePhase) {
+        const step = Math.floor(this.diceAnimElapsedMs / 65);
+        blueDisplay = ((step * 3 + view.dice.blueValue) % 6) + 1;
+        redDisplay = ((step * 5 + view.dice.redValue + 2) % 6) + 1;
+        bounceY = -Math.abs(Math.sin(p * Math.PI * 3)) * 22 * (1 - p);
+        tiltAngle = Math.sin(p * Math.PI * 8) * 0.28;
+        scaleMod = 1 + Math.sin(p * Math.PI) * 0.14;
+      } else {
+        // Settle bounce on real values
+        const settleP = (p - 0.78) / 0.22;
+        bounceY = -Math.sin(settleP * Math.PI) * 6;
+      }
+    }
+
+    const blueDie = createDie25DNode({
+      color: 'BLUE',
+      value: blueDisplay,
+      rolled: view.dice.rolledThisTurn,
+      removed: !this.diceAnimActive && view.dice.blueRemovedFromArea,
+      size: 42
+    });
+    blueDie.position.set(slot.x - 42, slot.y + bounceY + 3);
+    blueDie.rotation = tiltAngle;
+    blueDie.scale.set(scaleMod);
+
+    const redDie = createDie25DNode({
+      color: 'RED',
+      value: redDisplay,
+      rolled: view.dice.rolledThisTurn,
+      removed: !this.diceAnimActive && view.dice.redRemovedFromArea,
+      size: 42
+    });
+    redDie.position.set(slot.x + 36, slot.y + bounceY + 3);
+    redDie.rotation = -tiltAngle;
+    redDie.scale.set(scaleMod);
+
+    this.diceLayer.addChild(blueDie, redDie);
 
     const invRem =
       view.dice.blueValue < 1 ? 0 : Math.max(0, view.dice.blueValue - view.dice.invocationsUsed);
+    const infoText = canRoll
+      ? 'TAP DICE TO ROLL'
+      : view.dice.rolledThisTurn
+        ? `Invocations left: ${invRem}`
+        : 'Waiting for Dice Roll';
     const info = new Text({
-      text: view.dice.rolledThisTurn ? `DICE AREA · Inv left: ${invRem}` : 'DICE AREA · Unrolled',
-      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xfde68a }
+      text: infoText,
+      style: {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: 10,
+        fontWeight: '700',
+        fill: canRoll ? 0xfbbf24 : 0xfde68a
+      }
     });
     info.anchor.set(0.5);
-    info.position.set(slot.x, slot.y + boxH / 2 + 10);
-    this.cardsLayer.addChild(info);
+    info.position.set(slot.x, slot.y + boxH / 2 + 11);
+    this.diceLayer.addChild(info);
   }
 
   private renderOpponentHand(count: number): void {
@@ -562,6 +634,7 @@ export class ArenaScene {
   }
 
   destroy(): void {
+    this.app.ticker.remove(this.handleTick);
     this.app.renderer.off('resize', this.handleResize);
     window.removeEventListener('resize', this.handleResize);
     this.bgLayer.destroy({ children: true });
