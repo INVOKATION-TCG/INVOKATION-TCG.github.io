@@ -127,7 +127,7 @@ description: "Actionable, dependency-ordered task list for 2.5D Arena UI & 1v1 v
 **Purpose**: Final build, typecheck, Vitest verification, and live Chrome DevTools inspection.
 
 - [X] T024 Run `pnpm.cmd --filter @invokation/client typecheck`, `pnpm.cmd --filter @invokation/client test`, and `pnpm.cmd --filter @invokation/client build`
-- [ ] T025 [P] Verify running app in Chrome DevTools Mobile Landscape mode and update `docs/memory/PROGRESS.md` & `docs/memory/ACTIVE_MEMORY.md`
+- [X] T025 [P] Verify running app in Chrome DevTools Mobile Landscape mode and update `docs/memory/PROGRESS.md` & `docs/memory/ACTIVE_MEMORY.md`
 
 ---
 
