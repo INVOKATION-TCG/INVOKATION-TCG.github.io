@@ -90,12 +90,12 @@ export function computeArenaLayout(): ArenaZoneLayout {
       p2: makeSlot(1035, 145, 0.94)
     },
     arks: {
-      p2: makeSlot(245, 136, 0.9),
-      p1: makeSlot(1035, 492, 0.9)
+      p2: makeSlot(235, 126, 0.86),
+      p1: makeSlot(1055, 504, 0.86)
     },
     maps: {
-      p2: makeSlot(260, 268, 0.92),
-      p1: makeSlot(1015, 342, 0.94)
+      p2: makeSlot(278, 294, 1.32),
+      p1: makeSlot(982, 326, 1.38)
     },
     diceArea: makeSlot(640, 532, 0.95),
     handCardSize: { width: 78, height: 108 },
