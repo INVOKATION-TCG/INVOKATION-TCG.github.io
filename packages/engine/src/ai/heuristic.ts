@@ -28,6 +28,79 @@ function getColumnTopLevel(view: PlayerView, col: readonly string[]): number {
   return getCardDefinition(inst.definitionCode).level ?? 0;
 }
 
+function appendAlignerMovesForView(view: PlayerView, moves: LegalMoveDescriptor[]): void {
+  if (view.phase === 'END_OF_TURN' || view.sequence.active || !view.dice.rolledThisTurn) return;
+  for (const cardId of view.self.hand) {
+    const inst = view.visibleCards[cardId];
+    if (!inst) continue;
+    const def = getCardDefinition(inst.definitionCode);
+    if (def.code === 'MAWIEN0031') {
+      moves.push({
+        move: {
+          type: 'ACTIVATE_POWER_AREA_CARD',
+          cardInstanceId: cardId,
+          slotIndex: 0,
+          targets: { dieTarget: 'RED', powerSlotIndex: 0 }
+        },
+        label: `Activate ${def.name}`
+      });
+    } else if (def.code === 'MAWIIT0036') {
+      for (const dir of [
+        { dieTarget: 'RED' as const, dieDelta: -2 },
+        { dieTarget: 'RED' as const, dieDelta: 2 },
+        { dieTarget: 'BLUE' as const, dieDelta: 2 },
+        { dieTarget: 'BLUE' as const, dieDelta: -2 }
+      ]) {
+        moves.push({
+          move: {
+            type: 'ACTIVATE_POWER_AREA_CARD',
+            cardInstanceId: cardId,
+            slotIndex: 0,
+            targets: { ...dir, powerSlotIndex: 0 }
+          },
+          label: `Activate ${def.name} (${dir.dieTarget === 'RED' ? 'Red' : 'Blue'} ${dir.dieDelta > 0 ? `+${dir.dieDelta}` : dir.dieDelta})`
+        });
+      }
+    } else if (def.code === 'MAWIEN0032') {
+      const otherIds = view.self.hand.filter((id) => id !== cardId);
+      if (otherIds.length === 0) continue;
+      const discardId = otherIds[0]!;
+      for (const dir of [
+        { dieTarget: 'RED' as const, dieDelta: -3 },
+        { dieTarget: 'RED' as const, dieDelta: 3 },
+        { dieTarget: 'BLUE' as const, dieDelta: -3 },
+        { dieTarget: 'BLUE' as const, dieDelta: 3 }
+      ]) {
+        moves.push({
+          move: {
+            type: 'ACTIVATE_POWER_AREA_CARD',
+            cardInstanceId: cardId,
+            slotIndex: 0,
+            targets: { ...dir, discardInstanceIds: [discardId], powerSlotIndex: 0 }
+          },
+          label: `Activate ${def.name} (${dir.dieTarget === 'RED' ? 'Red' : 'Blue'} ${dir.dieDelta > 0 ? `+${dir.dieDelta}` : dir.dieDelta})`
+        });
+      }
+    } else if (
+      def.code === 'GLHEIT0018' &&
+      view.dice.redValue >= 1 &&
+      view.dice.redValue <= 6 &&
+      view.dice.blueValue >= 1 &&
+      view.dice.blueValue <= 6
+    ) {
+      moves.push({
+        move: {
+          type: 'ACTIVATE_POWER_AREA_CARD',
+          cardInstanceId: cardId,
+          slotIndex: 0,
+          targets: { powerSlotIndex: 0 }
+        },
+        label: `Activate ${def.name}`
+      });
+    }
+  }
+}
+
 /**
  * Generates legal moves strictly from a sanitized PlayerView.
  */
@@ -106,7 +179,7 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
               type: 'ACTIVATE_POWER_AREA_CARD',
               cardInstanceId: cardId,
               slotIndex: 0,
-              targets: { dieTarget: 'RED' }
+              targets: { dieTarget: 'RED', powerSlotIndex: 0 }
             },
             label: `Pre-roll ${def.name}`
           });
@@ -150,6 +223,7 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
       moves.push({ move: { type: 'ROLL_DICE' }, label: 'Roll Red & Blue Dice' });
       return moves;
     }
+    appendAlignerMovesForView(view, moves);
     moves.push({ move: { type: 'ADVANCE_PHASE' }, label: 'Proceed to Invocation Phase' });
     return moves;
   }
@@ -179,50 +253,13 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
       }
     }
 
-    // Aligners if stuck or adjusting
+    // Aligners & Non-targeted Power-ups (Rulebook 2.3 & 3.3 Table 1)
+    appendAlignerMovesForView(view, moves);
     for (const cardId of view.self.hand) {
       const inst = view.visibleCards[cardId];
       if (!inst) continue;
       const def = getCardDefinition(inst.definitionCode);
-      if (def.code === 'MAWIEN0031') {
-        moves.push({
-          move: {
-            type: 'ACTIVATE_POWER_AREA_CARD',
-            cardInstanceId: cardId,
-            slotIndex: 0,
-            targets: { dieTarget: 'RED' }
-          },
-          label: `Activate ${def.name}`
-        });
-      } else if (def.code === 'MAWIIT0036') {
-        moves.push({
-          move: {
-            type: 'ACTIVATE_POWER_AREA_CARD',
-            cardInstanceId: cardId,
-            slotIndex: 0,
-            targets: { dieTarget: 'RED', dieDelta: -2 }
-          },
-          label: `Activate ${def.name} (Red -2)`
-        });
-        moves.push({
-          move: {
-            type: 'ACTIVATE_POWER_AREA_CARD',
-            cardInstanceId: cardId,
-            slotIndex: 0,
-            targets: { dieTarget: 'BLUE', dieDelta: 2 }
-          },
-          label: `Activate ${def.name} (Blue +2)`
-        });
-      } else if (def.code === 'GLHEIT0018' && view.dice.redValue >= 1 && view.dice.redValue <= 6 && view.dice.blueValue >= 1 && view.dice.blueValue <= 6) {
-        moves.push({
-          move: {
-            type: 'ACTIVATE_POWER_AREA_CARD',
-            cardInstanceId: cardId,
-            slotIndex: 0
-          },
-          label: `Activate ${def.name}`
-        });
-      } else if (def.code === 'MAWIEN0029') {
+      if (def.code === 'MAWIEN0029') {
         moves.push({
           move: {
             type: 'ACTIVATE_POWER_AREA_CARD',
@@ -234,21 +271,59 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
       }
     }
 
-    // Hero's Map Paths
+    // Hero's Map Paths (q1 Warrior, q2 Merchant, q3 Herald, q4 Mage — Rulebook 2.4)
     const emptyCols = view.self.columns.every((c) => c.cards.length === 0);
     const maxMap = emptyCols ? 2 : 1;
     if (view.self.mapPathsUsedThisTurn < maxMap) {
       if (!view.self.mapUsedPaths.WARRIOR) {
-        moves.push({
-          move: { type: 'ACTIVATE_MAP_PATH', pathId: 'WARRIOR' as MapPathId },
-          label: "Map: Warrior's Path"
-        });
+        for (const id of view.self.deck) {
+          const inst = view.searchableDeckCards[id];
+          if (!inst) continue;
+          const def = getCardDefinition(inst.definitionCode);
+          if (def.category === 'HERO' && def.level !== null && def.level <= 4) {
+            moves.push({
+              move: { type: 'ACTIVATE_MAP_PATH', pathId: 'WARRIOR' as MapPathId, targetInstanceId: id },
+              label: `Map (q1): Warrior's Path → ${def.name}`
+            });
+          }
+        }
       }
-      if (!view.self.mapUsedPaths.HERALD && view.self.ark.some((id) => getCardDefinition(view.visibleCards[id]!.definitionCode).category === 'HERO')) {
-        moves.push({
-          move: { type: 'ACTIVATE_MAP_PATH', pathId: 'HERALD' as MapPathId },
-          label: "Map: Herald's Path"
-        });
+      if (!view.self.mapUsedPaths.MERCHANT) {
+        for (const id of view.self.deck) {
+          const inst = view.searchableDeckCards[id];
+          if (!inst) continue;
+          const def = getCardDefinition(inst.definitionCode);
+          if (def.category === 'POWER_UP' || def.category === 'ALIGNER') {
+            moves.push({
+              move: { type: 'ACTIVATE_MAP_PATH', pathId: 'MERCHANT' as MapPathId, targetInstanceId: id },
+              label: `Map (q2): Merchant Path → ${def.name}`
+            });
+          }
+        }
+      }
+      if (!view.self.mapUsedPaths.HERALD) {
+        for (const id of view.self.ark) {
+          const inst = view.visibleCards[id];
+          if (!inst) continue;
+          const def = getCardDefinition(inst.definitionCode);
+          if (def.category === 'HERO') {
+            moves.push({
+              move: { type: 'ACTIVATE_MAP_PATH', pathId: 'HERALD' as MapPathId, targetInstanceId: id },
+              label: `Map (q3): Herald Path → ${def.name}`
+            });
+          }
+        }
+      }
+      if (!view.self.mapUsedPaths.MAGE) {
+        for (const id of view.self.ark) {
+          const inst = view.visibleCards[id];
+          if (!inst) continue;
+          const def = getCardDefinition(inst.definitionCode);
+          moves.push({
+            move: { type: 'ACTIVATE_MAP_PATH', pathId: 'MAGE' as MapPathId, targetInstanceId: id },
+            label: `Map (q4): Mage Path → ${def.name}`
+          });
+        }
       }
     }
 
@@ -290,6 +365,7 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
       }
     }
 
+    appendAlignerMovesForView(view, moves);
     moves.push({ move: { type: 'ADVANCE_PHASE' }, label: 'Enter Respite Phase' });
     return moves;
   }

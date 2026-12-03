@@ -6,13 +6,17 @@ import {
   getDeckRecipe,
   getLegalMoves,
   getPlayerView,
+  type CardInstance,
   type ColumnIndex,
+  type LegalMoveDescriptor,
   type MapPathId,
   type MatchState,
   type Move,
+  type PlayerView,
   type PowerSlotIndex
 } from '@invokation/engine';
 import { soundManager } from '../audio/sound-manager.js';
+import { EN_MESSAGES } from '../i18n/en.js';
 import type {
   ClientSnapshot,
   InteractionSelectionState,
@@ -213,67 +217,339 @@ export class ClientMatchController implements MatchController {
       ).length > 1;
 
     if (hasMultipleKinds) {
+      const cardInst = view.visibleCards[cardInstanceId];
+      const cardName = cardInst ? getCardDefinition(cardInst.definitionCode).name : 'Card';
+      const actionKinds: Array<{ kind: 'INVOKE' | 'REPAIR' | 'ATTACK' | 'OTHER'; label: string }> = [];
+      if (invokeMoves.length > 0) actionKinds.push({ kind: 'INVOKE', label: `Invoke ${cardName}` });
+      if (repairMoves.length > 0) actionKinds.push({ kind: 'REPAIR', label: `Repair Column with ${cardName}` });
+      if (attackMoves.length > 0) actionKinds.push({ kind: 'ATTACK', label: `Attack with ${cardName}` });
+      if (otherMoves.length > 0) actionKinds.push({ kind: 'OTHER', label: `Activate ${cardName} Effect` });
       this.emit({
-        selection: { kind: 'CHOOSE_CARD_ACTION', cardInstanceId, options: matching }
+        selection: { kind: 'CHOOSE_CARD_ACTION', cardInstanceId, options: matching, actionKinds }
       });
       return;
     }
 
     if (invokeMoves.length > 0) {
-      const validColumns = invokeMoves.map(
-        (d) => (d.move as Extract<Move, { type: 'INVOKE_HERO' }>).columnIndex
-      );
-      this.emit({
-        selection: { kind: 'SELECT_COLUMN', cardInstanceId, validColumns, mode: 'INVOKE' }
-      });
+      this.openInvokeSelection(cardInstanceId, invokeMoves);
       return;
     }
 
     if (repairMoves.length > 0) {
-      const validColumns = repairMoves.map(
-        (d) => (d.move as Extract<Move, { type: 'REPAIR_COLUMN' }>).columnIndex
-      );
-      this.emit({
-        selection: { kind: 'SELECT_COLUMN', cardInstanceId, validColumns, mode: 'REPAIR' }
-      });
+      this.openRepairSelection(cardInstanceId, repairMoves);
       return;
     }
 
     if (attackMoves.length > 0) {
-      const validTargetIds = attackMoves.map(
-        (d) => (d.move as Extract<Move, { type: 'DECLARE_ATTACK' }>).targetInstanceId
+      this.openAttackSelection(cardInstanceId, attackMoves);
+      return;
+    }
+
+    this.openOtherCardEffectSelection(cardInstanceId, otherMoves);
+  }
+
+  selectCardActionKind(
+    cardInstanceId: string,
+    kind: 'INVOKE' | 'REPAIR' | 'ATTACK' | 'OTHER'
+  ): void {
+    const view = this.snapshot.humanView;
+    if (!view) return;
+    const matching = this.snapshot.humanLegalMoves.filter((d) => {
+      const m = d.move;
+      if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') return m.cardInstanceId === cardInstanceId;
+      if (m.type === 'ACTIVATE_HERO_SKILL' || m.type === 'ACTIVATE_POWER_AREA_CARD') {
+        return m.cardInstanceId === cardInstanceId;
+      }
+      if (m.type === 'DECLARE_ATTACK') return m.attackerInstanceId === cardInstanceId;
+      return false;
+    });
+    if (kind === 'INVOKE') {
+      this.openInvokeSelection(cardInstanceId, matching.filter((d) => d.move.type === 'INVOKE_HERO'));
+    } else if (kind === 'REPAIR') {
+      this.openRepairSelection(cardInstanceId, matching.filter((d) => d.move.type === 'REPAIR_COLUMN'));
+    } else if (kind === 'ATTACK') {
+      this.openAttackSelection(cardInstanceId, matching.filter((d) => d.move.type === 'DECLARE_ATTACK'));
+    } else {
+      const others = matching.filter(
+        (d) =>
+          d.move.type !== 'INVOKE_HERO' &&
+          d.move.type !== 'REPAIR_COLUMN' &&
+          d.move.type !== 'DECLARE_ATTACK'
       );
-      this.emit({
-        selection: { kind: 'SELECT_ATTACK_TARGET', attackerInstanceId: cardInstanceId, validTargetIds }
-      });
+      this.openOtherCardEffectSelection(cardInstanceId, others);
+    }
+  }
+
+  private openInvokeSelection(cardInstanceId: string, invokeMoves: LegalMoveDescriptor[]): void {
+    const validColumns = invokeMoves.map(
+      (d) => (d.move as Extract<Move, { type: 'INVOKE_HERO' }>).columnIndex
+    );
+    this.emit({
+      selection: { kind: 'SELECT_COLUMN', cardInstanceId, validColumns, mode: 'INVOKE' }
+    });
+  }
+
+  private openRepairSelection(cardInstanceId: string, repairMoves: LegalMoveDescriptor[]): void {
+    const validColumns = repairMoves.map(
+      (d) => (d.move as Extract<Move, { type: 'REPAIR_COLUMN' }>).columnIndex
+    );
+    this.emit({
+      selection: { kind: 'SELECT_COLUMN', cardInstanceId, validColumns, mode: 'REPAIR' }
+    });
+  }
+
+  private openAttackSelection(cardInstanceId: string, attackMoves: LegalMoveDescriptor[]): void {
+    const validTargetIds = attackMoves.map(
+      (d) => (d.move as Extract<Move, { type: 'DECLARE_ATTACK' }>).targetInstanceId
+    );
+    this.emit({
+      selection: { kind: 'SELECT_ATTACK_TARGET', attackerInstanceId: cardInstanceId, validTargetIds }
+    });
+  }
+
+  private openOtherCardEffectSelection(
+    cardInstanceId: string,
+    otherMoves: LegalMoveDescriptor[]
+  ): void {
+    const view = this.snapshot.humanView;
+    if (!view || otherMoves.length === 0) return;
+
+    const grouped = this.tryBuildCardPoolSelection(cardInstanceId, otherMoves, view);
+    if (grouped) {
+      this.emit({ selection: grouped, errorMessage: null });
       return;
     }
 
     if (otherMoves.length === 1) {
-      const only = otherMoves[0]!.move;
-      if (only.type === 'ACTIVATE_POWER_AREA_CARD' && !this.matchState.sequence.active) {
-        const inst = view.visibleCards[cardInstanceId];
-        const def = inst ? getCardDefinition(inst.definitionCode) : null;
-        // Let user pick Slot 0 or Slot 1 if non-permanent or no active permanent
-        if (def && !def.isPermanent) {
-          this.emit({
-            selection: {
-              kind: 'SELECT_POWER_SLOT',
-              cardInstanceId,
-              validSlots: [0, 1],
-              options: otherMoves
-            }
-          });
-          return;
-        }
-      }
-      this.dispatchExplicitMove(only);
+      this.commitOrPickPowerSlot(otherMoves[0]!);
       return;
     }
 
+    const sourceInst = this.getCardFromView(view, cardInstanceId);
+    const sourceDef = sourceInst ? getCardDefinition(sourceInst.definitionCode) : null;
     this.emit({
-      selection: { kind: 'SELECT_EFFECT_TARGET', cardInstanceId, options: otherMoves }
+      selection: {
+        kind: 'SELECT_EFFECT_TARGET',
+        cardInstanceId,
+        title: sourceDef?.name ?? EN_MESSAGES.prompts.selectEffectTarget,
+        options: otherMoves.map((opt) => ({
+          move: opt.move,
+          label: this.formatSecondaryOptionLabel(opt)
+        }))
+      },
+      errorMessage: null
     });
+  }
+
+  private getCardFromView(view: PlayerView, cardInstanceId: string): CardInstance | undefined {
+    return view.visibleCards[cardInstanceId] ?? view.searchableDeckCards[cardInstanceId];
+  }
+
+  private sortPickerIds(view: PlayerView, ids: string[]): string[] {
+    return Array.from(new Set(ids)).sort((a, b) => {
+      const instA = this.getCardFromView(view, a);
+      const instB = this.getCardFromView(view, b);
+      const defA = instA ? getCardDefinition(instA.definitionCode) : null;
+      const defB = instB ? getCardDefinition(instB.definitionCode) : null;
+      const lvDiff = (defA?.level ?? 99) - (defB?.level ?? 99);
+      if (lvDiff !== 0) return lvDiff;
+      const nameCmp = (defA?.name ?? a).localeCompare(defB?.name ?? b);
+      if (nameCmp !== 0) return nameCmp;
+      return a.localeCompare(b);
+    });
+  }
+
+  private extractPrimaryTargetCardId(move: Move): string | null {
+    if (move.type === 'ACTIVATE_MAP_PATH') {
+      return move.targetInstanceId ?? null;
+    }
+    if (move.type === 'ACTIVATE_HERO_SKILL' || move.type === 'ACTIVATE_POWER_AREA_CARD') {
+      return move.targets?.targetCardInstanceId ?? move.targets?.discardInstanceIds?.[0] ?? null;
+    }
+    return null;
+  }
+
+  private detectTargetZone(
+    view: PlayerView,
+    sampleCardId: string,
+    sampleMove: Move
+  ): 'DECK' | 'ARK' | 'HAND' | 'ARENA' {
+    if (view.searchableDeckCards[sampleCardId]) return 'DECK';
+    if (
+      sampleMove.type === 'ACTIVATE_POWER_AREA_CARD' &&
+      !sampleMove.targets?.targetCardInstanceId &&
+      sampleMove.targets?.discardInstanceIds?.[0]
+    ) {
+      return 'HAND';
+    }
+    if (view.self.ark.includes(sampleCardId) || view.opponent.ark.includes(sampleCardId)) {
+      return 'ARK';
+    }
+    if (view.self.hand.includes(sampleCardId)) {
+      return 'HAND';
+    }
+    return 'ARENA';
+  }
+
+  private tryBuildCardPoolSelection(
+    sourceCardId: string,
+    moves: LegalMoveDescriptor[],
+    view: PlayerView
+  ): Extract<InteractionSelectionState, { kind: 'SELECT_CARD_POOL' }> | null {
+    const optionsByCardId: Record<string, LegalMoveDescriptor[]> = {};
+    for (const d of moves) {
+      const targetId = this.extractPrimaryTargetCardId(d.move);
+      if (!targetId || !this.getCardFromView(view, targetId)) {
+        return null;
+      }
+      if (!optionsByCardId[targetId]) {
+        optionsByCardId[targetId] = [];
+      }
+      optionsByCardId[targetId]!.push(d);
+    }
+
+    const sortedIds = this.sortPickerIds(view, Object.keys(optionsByCardId));
+    if (sortedIds.length === 0) return null;
+
+    const sampleId = sortedIds[0]!;
+    const sourceZone = this.detectTargetZone(view, sampleId, optionsByCardId[sampleId]![0]!.move);
+    if (sourceZone === 'ARENA' && sortedIds.length <= 1) {
+      return null;
+    }
+
+    const sourceInst = this.getCardFromView(view, sourceCardId);
+    const sourceDef = sourceInst ? getCardDefinition(sourceInst.definitionCode) : null;
+    const isDiscard =
+      optionsByCardId[sampleId]![0]!.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+      !optionsByCardId[sampleId]![0]!.move.targets?.targetCardInstanceId &&
+      Boolean(optionsByCardId[sampleId]![0]!.move.targets?.discardInstanceIds?.length);
+
+    const subtitle =
+      sourceZone === 'DECK'
+        ? EN_MESSAGES.prompts.selectFromDeck
+        : sourceZone === 'ARK'
+          ? EN_MESSAGES.prompts.selectFromArk
+          : isDiscard || sourceZone === 'HAND'
+            ? EN_MESSAGES.prompts.selectDiscardCard
+            : EN_MESSAGES.prompts.selectArenaTarget;
+
+    return {
+      kind: 'SELECT_CARD_POOL',
+      title: sourceDef?.name ?? EN_MESSAGES.prompts.chooseAction,
+      subtitle,
+      sourceZone,
+      cardInstanceIds: sortedIds,
+      optionsByCardId
+    };
+  }
+
+  private formatSecondaryOptionLabel(opt: LegalMoveDescriptor): string {
+    const m = opt.move;
+    if (m.type !== 'ACTIVATE_HERO_SKILL' && m.type !== 'ACTIVATE_POWER_AREA_CARD') {
+      return opt.label;
+    }
+    const t = m.targets;
+    if (!t) return opt.label;
+    const parts: string[] = [];
+    if (t.columnIndex !== undefined) {
+      parts.push(`Column ${t.columnIndex + 1}`);
+    }
+    if (t.dieTarget) {
+      const dieName = t.dieTarget === 'RED' ? 'Red Die' : 'Blue Die';
+      if (t.dieDelta !== undefined) {
+        parts.push(`${dieName} ${t.dieDelta > 0 ? `+${t.dieDelta}` : t.dieDelta}`);
+      } else {
+        parts.push(dieName);
+      }
+    }
+    if (parts.length === 0 && t.targetCardInstanceId && !t.dieTarget && t.columnIndex === undefined) {
+      if (this.matchState && m.type === 'ACTIVATE_HERO_SKILL') {
+        const src = this.matchState.cards[m.cardInstanceId];
+        if (src && getCardDefinition(src.definitionCode).code === 'MAWIEN0001') {
+          return 'Add Hero Only (No Die Alignment)';
+        }
+      }
+    }
+    return parts.length > 0 ? parts.join(' · ') : opt.label;
+  }
+
+  private commitOrPickPowerSlot(
+    descriptor: LegalMoveDescriptor,
+    stepBackState?: InteractionSelectionState
+  ): void {
+    const move = descriptor.move;
+    const view = this.snapshot.humanView;
+    if (
+      move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+      this.matchState &&
+      !this.matchState.sequence.active &&
+      view
+    ) {
+      const inst = this.getCardFromView(view, move.cardInstanceId);
+      const def = inst ? getCardDefinition(inst.definitionCode) : null;
+      if (def && !def.isPermanent) {
+        this.emit({
+          selection: {
+            kind: 'SELECT_POWER_SLOT',
+            cardInstanceId: move.cardInstanceId,
+            validSlots: [0, 1],
+            options: [descriptor],
+            stepBackState
+          },
+          errorMessage: null
+        });
+        return;
+      }
+    }
+    this.dispatchExplicitMove(move);
+  }
+
+  pickCardFromPool(cardInstanceId: string): void {
+    const sel = this.snapshot.selection;
+    const view = this.snapshot.humanView;
+    if (sel.kind !== 'SELECT_CARD_POOL' || !view) return;
+    const opts = sel.optionsByCardId[cardInstanceId];
+    if (!opts || opts.length === 0) return;
+
+    if (opts.length === 1) {
+      this.commitOrPickPowerSlot(opts[0]!, sel);
+      return;
+    }
+
+    const pickedInst = this.getCardFromView(view, cardInstanceId);
+    const pickedName = pickedInst ? getCardDefinition(pickedInst.definitionCode).name : 'Selected Card';
+    this.emit({
+      selection: {
+        kind: 'SELECT_EFFECT_TARGET',
+        cardInstanceId,
+        title: `${sel.title} — ${pickedName}`,
+        subtitle: EN_MESSAGES.prompts.selectSecondaryOption,
+        options: opts.map((d) => ({ move: d.move, label: this.formatSecondaryOptionLabel(d) })),
+        stepBackState: sel
+      },
+      errorMessage: null
+    });
+  }
+
+  chooseEffectOption(option: LegalMoveDescriptor): void {
+    const sel = this.snapshot.selection;
+    const stepBack =
+      sel.kind === 'SELECT_EFFECT_TARGET' ? sel : undefined;
+    this.commitOrPickPowerSlot(option, stepBack);
+  }
+
+  stepBackSelection(): void {
+    const sel = this.snapshot.selection;
+    if (
+      (sel.kind === 'SELECT_EFFECT_TARGET' ||
+        sel.kind === 'SELECT_CARD_POOL' ||
+        sel.kind === 'SELECT_POWER_SLOT') &&
+      sel.stepBackState
+    ) {
+      this.emit({ selection: sel.stepBackState, errorMessage: null });
+      return;
+    }
+    this.cancelSelection();
   }
 
   selectColumn(columnIndex: ColumnIndex): void {
@@ -300,17 +576,39 @@ export class ClientMatchController implements MatchController {
   }
 
   selectMapPath(pathId: MapPathId): void {
+    const view = this.snapshot.humanView;
+    if (!view) return;
     const mapMoves = this.snapshot.humanLegalMoves.filter(
       (d) => d.move.type === 'ACTIVATE_MAP_PATH' && d.move.pathId === pathId
     );
     if (mapMoves.length === 0) return;
-    if (mapMoves.length === 1) {
-      this.dispatchExplicitMove(mapMoves[0]!.move);
-    } else {
-      this.emit({
-        selection: { kind: 'SELECT_EFFECT_TARGET', cardInstanceId: 'MAP', options: mapMoves }
-      });
+
+    const optionsByCardId: Record<string, LegalMoveDescriptor[]> = {};
+    for (const d of mapMoves) {
+      if (d.move.type === 'ACTIVATE_MAP_PATH' && d.move.targetInstanceId) {
+        (optionsByCardId[d.move.targetInstanceId] ??= []).push(d);
+      }
     }
+    const cardIds = this.sortPickerIds(view, Object.keys(optionsByCardId));
+    if (cardIds.length > 0) {
+      const sourceZone: 'DECK' | 'ARK' =
+        pathId === 'WARRIOR' || pathId === 'MERCHANT' ? 'DECK' : 'ARK';
+      const meta = EN_MESSAGES.mapPaths[pathId];
+      this.emit({
+        selection: {
+          kind: 'SELECT_CARD_POOL',
+          title: meta.title,
+          subtitle: meta.desc,
+          sourceZone,
+          cardInstanceIds: cardIds,
+          optionsByCardId
+        },
+        errorMessage: null
+      });
+      return;
+    }
+
+    this.dispatchExplicitMove(mapMoves[0]!.move);
   }
 
   toggleDiscardCard(cardInstanceId: string): void {

@@ -196,6 +196,7 @@ export interface PlayerView {
     handCount: number;
   };
   visibleCards: Record<string, CardInstance>;
+  searchableDeckCards: Record<string, CardInstance>;
   powerArea: [PowerAreaSlot, PowerAreaSlot];
   dice: DiceState;
   sequence: SequenceState;

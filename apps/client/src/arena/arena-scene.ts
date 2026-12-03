@@ -390,13 +390,13 @@ export class ArenaScene {
 
   private renderHeroMap(pid: PlayerId, view: PlayerView, slot: ProjectedSlot): void {
     const used = pid === 'p1' ? view.self.mapUsedPaths : view.opponent.mapUsedPaths;
-    // Quadrants matching MAWIIT0035.png:
-    // Top-left: Herald (ship), Top-right: Mage (tree), Bottom-left: Merchant (scales), Bottom-right: Warrior (sword/shield)
-    const paths: Array<{ id: MapPathId; label: string; dx: number; dy: number }> = [
-      { id: 'HERALD', label: 'HER', dx: -1, dy: -1 },
-      { id: 'MAGE', label: 'MAG', dx: 1, dy: -1 },
-      { id: 'MERCHANT', label: 'MER', dx: -1, dy: 1 },
-      { id: 'WARRIOR', label: 'WAR', dx: 1, dy: 1 }
+    // Quadrants matching MAWIIT0035.png & Rulebook 2.4 diagram:
+    // q3 Top-left: Herald (ship), q4 Top-right: Mage (tree), q2 Bottom-left: Merchant (scales), q1 Bottom-right: Warrior (sword/shield)
+    const paths: Array<{ id: MapPathId; code: string; label: string; dx: number; dy: number }> = [
+      { id: 'HERALD', code: 'q3', label: 'HER', dx: -1, dy: -1 },
+      { id: 'MAGE', code: 'q4', label: 'MAG', dx: 1, dy: -1 },
+      { id: 'MERCHANT', code: 'q2', label: 'MER', dx: -1, dy: 1 },
+      { id: 'WARRIOR', code: 'q1', label: 'WAR', dx: 1, dy: 1 }
     ];
 
     const frame = new Graphics();
@@ -445,7 +445,7 @@ export class ArenaScene {
 
       if (isUsed || !mapTex) {
         const txt = new Text({
-          text: isUsed ? '✓' : q.label,
+          text: isUsed ? '✓' : `${q.code.toUpperCase()} ${q.label}`,
           style: {
             fontFamily: 'system-ui, sans-serif',
             fontSize: 10,
@@ -456,6 +456,23 @@ export class ArenaScene {
         txt.anchor.set(0.5);
         txt.position.copyFrom(qBox.position);
         this.cardsLayer.addChild(txt);
+      } else {
+        const codeTag = new Text({
+          text: q.code,
+          style: {
+            fontFamily: 'system-ui, sans-serif',
+            fontSize: 8,
+            fontWeight: '800',
+            fill: canUse ? 0xfbbf24 : 0xe2e8f0
+          }
+        });
+        codeTag.anchor.set(q.dx < 0 ? 0 : 1, q.dy < 0 ? 0 : 1);
+        codeTag.position.set(
+          qBox.position.x + q.dx * (qw / 2 - 3),
+          qBox.position.y + q.dy * (qh / 2 - 2)
+        );
+        codeTag.alpha = canUse ? 0.95 : 0.55;
+        this.cardsLayer.addChild(codeTag);
       }
 
       if (canUse) {

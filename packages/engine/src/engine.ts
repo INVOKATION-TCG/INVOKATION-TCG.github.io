@@ -13,7 +13,13 @@ import {
 } from './core/columns.js';
 import { canDeclareAttack, resolvePendingAttack } from './core/combat.js';
 import { rollTurnDice } from './core/dice.js';
-import { resolveMapPath } from './core/map.js';
+import {
+  ALL_MAP_PATHS,
+  canActivateMapPath,
+  getMapEligibleTargets,
+  MAP_QUADRANT_META,
+  resolveMapPath
+} from './core/map.js';
 import { sendToOwnerArk } from './core/ownership.js';
 import {
   discardCardsForHandLimit,
@@ -665,7 +671,7 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
       : state.priority.holder === playerId;
   if (!isHolder || state.priority.kind === 'DISCARD_TO_LIMIT') return base;
 
-  const existingKeys = new Set(base.map((d) => JSON.stringify(d.move)));
+  const existingKeys = new Set(base.map((d) => canonicalMoveKey(d.move)));
 
   // Check Hand & Arena Skills if no Sequence is active
   if (!state.sequence.active && (state.phase === 'INVOCATION' || state.phase === 'BATTLE' || state.phase === 'RESPITE')) {
@@ -684,7 +690,7 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
       if (!handler || !handler.canActivate(state, playerId, id)) continue;
       for (const targets of handler.enumerateTargets(state, playerId, id)) {
         const move: Move = { type: 'ACTIVATE_HERO_SKILL', cardInstanceId: id, targets };
-        const key = JSON.stringify(move);
+        const key = canonicalMoveKey(move);
         if (!existingKeys.has(key)) {
           existingKeys.add(key);
           base.push({
@@ -696,18 +702,24 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
     }
   }
 
-  // Check Hand Power-ups
+  // Check Hand Power-ups & Aligners (Aligners allowed in DICE, INVOCATION, BATTLE, RESPITE; forbidden in END_OF_TURN or active Sequence)
   for (const id of state.players[playerId].hand) {
     const inst = state.cards[id]!;
     const def = getCardDefinition(inst.definitionCode);
-    if (def.category !== 'POWER_UP' || !def.alphaImplemented) continue;
+    if ((def.category !== 'POWER_UP' && def.category !== 'ALIGNER') || !def.alphaImplemented) continue;
+    if (def.category === 'ALIGNER' && (state.phase === 'END_OF_TURN' || state.sequence.active)) continue;
     if (state.sequence.active && def.isPermanent) continue;
     const handler = getCardEffectHandler(def.code);
     if (!handler || !handler.canActivate(state, playerId, id)) continue;
-    const slotIndex =
+    const requiredSlot =
       state.sequence.active && state.sequence.entries[state.sequence.entries.length - 1]?.targets.powerSlotIndex !== undefined
         ? state.sequence.entries[state.sequence.entries.length - 1]!.targets.powerSlotIndex!
-        : 0;
+        : undefined;
+    const slotIndex =
+      requiredSlot !== undefined
+        ? requiredSlot
+        : ([0, 1] as const).find((s) => canPlaceInPowerAreaSlot(state, playerId, id, s).ok);
+    if (slotIndex === undefined || !canPlaceInPowerAreaSlot(state, playerId, id, slotIndex).ok) continue;
     for (const targets of handler.enumerateTargets(state, playerId, id)) {
       const move: Move = {
         type: 'ACTIVATE_POWER_AREA_CARD',
@@ -715,7 +727,7 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
         slotIndex,
         targets: { ...targets, powerSlotIndex: slotIndex }
       };
-      const key = JSON.stringify(move);
+      const key = canonicalMoveKey(move);
       if (!existingKeys.has(key)) {
         existingKeys.add(key);
         base.push({
@@ -726,10 +738,43 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
     }
   }
 
+  // Enumerate all eligible Hero's Map targets (q1-q4) during Invocation / Respite open priority
+  if (state.turnPlayer === playerId && state.priority.kind === 'NONE' && !state.sequence.active) {
+    for (const pathId of ALL_MAP_PATHS) {
+      if (!canActivateMapPath(state, playerId, pathId).ok) continue;
+      const meta = MAP_QUADRANT_META[pathId];
+      for (const targetId of getMapEligibleTargets(state, playerId, pathId)) {
+        const targetDef = getCardDefinition(state.cards[targetId]!.definitionCode);
+        const move: Move = { type: 'ACTIVATE_MAP_PATH', pathId, targetInstanceId: targetId };
+        const key = canonicalMoveKey(move);
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          base.push({
+            move,
+            label: `Map (${meta.quadrantCode}): ${meta.title} → ${targetDef.name}`
+          });
+        }
+      }
+    }
+  }
+
   return base;
 }
 
 export { chooseAIMove, getEffectiveForce, getLegalMovesForView, getPlayerView };
+
+function canonicalMoveKey(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => canonicalMoveKey(v)).join(',')}]`;
+  }
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalMoveKey(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
 
 function describeMoveTargets(state: MatchState, baseLabel: string, targets?: EffectTargets): string {
   if (!targets) return baseLabel;
@@ -737,6 +782,12 @@ function describeMoveTargets(state: MatchState, baseLabel: string, targets?: Eff
   if (targets.targetCardInstanceId && state.cards[targets.targetCardInstanceId]) {
     const tDef = getCardDefinition(state.cards[targets.targetCardInstanceId]!.definitionCode);
     parts.push(tDef.name);
+  }
+  if (targets.discardInstanceIds && targets.discardInstanceIds.length > 0) {
+    const names = targets.discardInstanceIds
+      .map((did) => state.cards[did] && getCardDefinition(state.cards[did]!.definitionCode).name)
+      .filter(Boolean);
+    if (names.length > 0) parts.push(`Discard ${names.join(' + ')}`);
   }
   if (targets.columnIndex !== undefined) {
     parts.push(`Col ${targets.columnIndex + 1}`);

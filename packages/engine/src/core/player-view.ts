@@ -26,6 +26,13 @@ export function getPlayerView(state: MatchState, viewerId: PlayerId): PlayerView
     if (inst) visibleCards[id] = inst;
   }
 
+  // Own deck cards exposed strictly for lawful Deck ADD / INVOKE searches, sorted by instanceId so raw draw order stays hidden
+  const searchableDeckCards: Record<string, CardInstance> = {};
+  for (const id of [...self.deck].sort()) {
+    const inst = state.cards[id];
+    if (inst) searchableDeckCards[id] = inst;
+  }
+
   return {
     viewerId,
     turnNumber: state.turnNumber,
@@ -54,6 +61,7 @@ export function getPlayerView(state: MatchState, viewerId: PlayerId): PlayerView
       cannotAttackRestOfTurn: opp.cannotAttackRestOfTurn
     },
     visibleCards,
+    searchableDeckCards,
     powerArea: state.powerArea,
     dice: state.dice,
     sequence: state.sequence,

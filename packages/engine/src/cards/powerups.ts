@@ -224,7 +224,7 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
         const def = getCardDefinition(state.cards[id]!.definitionCode);
         return def.category === 'HERO' && def.level === 1;
       });
-      return lv1s.slice(0, 3).map((id) => ({ targetCardInstanceId: id }));
+      return lv1s.map((id) => ({ targetCardInstanceId: id }));
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;

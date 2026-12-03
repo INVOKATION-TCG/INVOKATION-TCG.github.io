@@ -15,6 +15,7 @@ export interface LocaleMessages {
   advancePhase: string;
   passPriority: string;
   cancel: string;
+  back: string;
   confirmDiscard: string;
   close: string;
   aiThinking: string;
@@ -41,6 +42,11 @@ export interface LocaleMessages {
     selectPowerSlot: string;
     selectAttackTarget: string;
     selectEffectTarget: string;
+    selectFromDeck: string;
+    selectFromArk: string;
+    selectDiscardCard: string;
+    selectArenaTarget: string;
+    selectSecondaryOption: string;
     chooseAction: string;
     discardExcess: (count: number) => string;
   };
@@ -62,6 +68,7 @@ export const EN_MESSAGES: LocaleMessages = {
   advancePhase: 'Next Phase',
   passPriority: 'Pass Priority',
   cancel: 'Cancel',
+  back: 'Back',
   confirmDiscard: 'Confirm Discard',
   close: 'Close',
   aiThinking: 'AI thinking…',
@@ -109,6 +116,11 @@ export const EN_MESSAGES: LocaleMessages = {
     selectPowerSlot: 'Tap Power Area Slot 1 or Slot 2',
     selectAttackTarget: 'Tap a highlighted Alpha Hero to attack',
     selectEffectTarget: 'Select Target / Option',
+    selectFromDeck: 'Choose an eligible card from your Deck',
+    selectFromArk: 'Choose an eligible card from the Ark',
+    selectDiscardCard: 'Choose a card from your hand to discard',
+    selectArenaTarget: 'Choose a target card on the Arena',
+    selectSecondaryOption: 'Choose how to apply this effect',
     chooseAction: 'Choose Card Action',
     discardExcess: (count: number) => `End of Turn Hand Limit: Discard ${count} card(s) down to 11`
   },

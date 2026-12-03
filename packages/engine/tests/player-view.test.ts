@@ -29,5 +29,18 @@ describe('US5: PlayerView Hidden-Information Sanitization', () => {
     for (const ownHandId of p1View.self.hand) {
       expect(p1View.visibleCards[ownHandId]).toBeDefined();
     }
+
+    // Own deck cards are exposed strictly via searchableDeckCards sorted by instanceId
+    const searchKeys = Object.keys(p1View.searchableDeckCards);
+    expect(searchKeys).toHaveLength(state.players.p1.deck.length);
+    expect(searchKeys).toEqual([...state.players.p1.deck].sort());
+    for (const ownDeckId of state.players.p1.deck) {
+      expect(p1View.searchableDeckCards[ownDeckId]?.definitionCode).toBe(
+        state.cards[ownDeckId]?.definitionCode
+      );
+    }
+    for (const hiddenOppId of [...state.players.p2.hand, ...state.players.p2.deck]) {
+      expect(p1View.searchableDeckCards[hiddenOppId]).toBeUndefined();
+    }
   });
 });

@@ -13,23 +13,35 @@ import { drawCardsWithDeckOutCheck } from '../core/phases.js';
 import type { ColumnIndex, EffectTargets, MatchState, PlayerId } from '../types.js';
 import type { CardEffectHandler } from './registry.js';
 
-function getLegalColumnForHero(
+function getLegalColumnsForHero(
   state: MatchState,
   playerId: PlayerId,
   heroId: string,
-  subjectToDice: boolean
-): ColumnIndex | null {
+  subjectToDice: boolean,
+  sourceZone: 'ARK' | 'DECK' = 'ARK'
+): ColumnIndex[] {
+  const cols: ColumnIndex[] = [];
   for (const colIdx of [0, 1, 2] as const) {
     if (
       canInvokeIntoColumn(state, playerId, heroId, colIdx, {
         subjectToDice,
-        sourceZone: 'ARK'
+        sourceZone
       }).ok
     ) {
-      return colIdx;
+      cols.push(colIdx);
     }
   }
-  return null;
+  return cols;
+}
+
+function getLegalColumnForHero(
+  state: MatchState,
+  playerId: PlayerId,
+  heroId: string,
+  subjectToDice: boolean,
+  sourceZone: 'ARK' | 'DECK' = 'ARK'
+): ColumnIndex | null {
+  return getLegalColumnsForHero(state, playerId, heroId, subjectToDice, sourceZone)[0] ?? null;
 }
 
 export const HERO_HANDLERS: CardEffectHandler[] = [
@@ -117,8 +129,9 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
       const out: EffectTargets[] = [];
       for (const id of state.players[playerId].ark) {
         if (getCardDefinition(state.cards[id]!.definitionCode).category !== 'HERO') continue;
-        const colIdx = getLegalColumnForHero(state, playerId, id, subjectToDice);
-        if (colIdx !== null) out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        for (const colIdx of getLegalColumnsForHero(state, playerId, id, subjectToDice, 'ARK')) {
+          out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        }
       }
       return out;
     },
@@ -184,7 +197,7 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
           def.category === 'HERO' &&
           def.civilization === 'ROM' &&
           (def.heroType === 'BST' || def.heroType === 'WAR') &&
-          getLegalColumnForHero(state, playerId, id, false) !== null
+          getLegalColumnForHero(state, playerId, id, false, 'DECK') !== null
         );
       });
     },
@@ -197,10 +210,8 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
           def.civilization === 'ROM' &&
           (def.heroType === 'BST' || def.heroType === 'WAR')
         ) {
-          const col = getLegalColumnForHero(state, playerId, id, false);
-          if (col !== null) {
+          for (const col of getLegalColumnsForHero(state, playerId, id, false, 'DECK')) {
             out.push({ targetCardInstanceId: id, columnIndex: col });
-            break;
           }
         }
       }
@@ -336,15 +347,22 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
       });
     },
     enumerateTargets(state, playerId) {
-      const lv1 = state.players[playerId].deck.find((id) => {
+      const out: EffectTargets[] = [];
+      for (const id of state.players[playerId].deck) {
         const def = getCardDefinition(state.cards[id]!.definitionCode);
-        return def.category === 'HERO' && def.level === 1 && def.civilization === 'CELT';
-      });
-      if (!lv1) return [];
-      return [
-        { targetCardInstanceId: lv1, dieTarget: 'RED', dieDelta: -1 },
-        { targetCardInstanceId: lv1, dieTarget: 'BLUE', dieDelta: 1 }
-      ];
+        if (def.category !== 'HERO' || def.level !== 1 || def.civilization !== 'CELT') continue;
+        // "If you do, you can Align one of your dice by ±1" -> optional alignment + all 4 rolled directions
+        out.push({ targetCardInstanceId: id });
+        if (state.dice.rolledThisTurn) {
+          out.push(
+            { targetCardInstanceId: id, dieTarget: 'RED', dieDelta: -1 },
+            { targetCardInstanceId: id, dieTarget: 'RED', dieDelta: 1 },
+            { targetCardInstanceId: id, dieTarget: 'BLUE', dieDelta: -1 },
+            { targetCardInstanceId: id, dieTarget: 'BLUE', dieDelta: 1 }
+          );
+        }
+      }
+      return out;
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;
@@ -383,8 +401,9 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
       const out: EffectTargets[] = [];
       for (const id of state.players[playerId].ark) {
         if (getCardDefinition(state.cards[id]!.definitionCode).category !== 'HERO') continue;
-        const colIdx = getLegalColumnForHero(state, playerId, id, subjectToDice);
-        if (colIdx !== null) out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        for (const colIdx of getLegalColumnsForHero(state, playerId, id, subjectToDice, 'ARK')) {
+          out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        }
       }
       return out;
     },
@@ -435,8 +454,9 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
       const out: EffectTargets[] = [];
       for (const id of state.players[opp].ark) {
         if (getCardDefinition(state.cards[id]!.definitionCode).category !== 'HERO') continue;
-        const colIdx = getLegalColumnForHero(state, playerId, id, subjectToDice);
-        if (colIdx !== null) out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        for (const colIdx of getLegalColumnsForHero(state, playerId, id, subjectToDice, 'ARK')) {
+          out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        }
       }
       return out;
     },

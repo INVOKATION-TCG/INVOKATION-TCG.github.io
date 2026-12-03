@@ -8,7 +8,7 @@ interface CardFaceProps {
 }
 
 export function computeEffectiveForce(view: PlayerView, cardInstanceId: string): number {
-  const inst = view.visibleCards[cardInstanceId];
+  const inst = view.visibleCards[cardInstanceId] ?? view.searchableDeckCards[cardInstanceId];
   if (!inst) return 0;
   const def = getCardDefinition(inst.definitionCode);
   let force = def.force ?? 0;

@@ -15,10 +15,12 @@ function isDiceOrMainPhase(state: MatchState): boolean {
 export const ALIGNER_HANDLERS: CardEffectHandler[] = [
   {
     code: 'MAWIEN0031', // Unicorn's Gift: Change the result of a red die to 1
-    canActivate(state) {
-      if (!isDiceOrMainPhase(state)) return false;
-      if (state.sequence.active) return false;
-      return state.dice.rolledThisTurn || state.priority.kind === 'PRE_ROLL';
+    canActivate(state, playerId) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      return (
+        (state.turnPlayer === playerId && state.dice.rolledThisTurn) ||
+        state.priority.kind === 'PRE_ROLL'
+      );
     },
     enumerateTargets() {
       return [{ dieTarget: 'RED' }];
@@ -35,9 +37,9 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
   },
   {
     code: 'MAWIIT0036', // Between Two Rivers: Align a die by ±2
-    canActivate(state, _playerId, _id, targets) {
+    canActivate(state, playerId, _id, targets) {
       if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
-      if (!state.dice.rolledThisTurn) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn) return false;
       if (targets?.dieDelta !== undefined && targets.dieDelta !== 2 && targets.dieDelta !== -2) {
         return false;
       }
@@ -61,7 +63,7 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
     code: 'MAWIEN0032', // Trident of Alignment: Discard 1 card. Align a die by ±3
     canActivate(state, playerId, cardInstanceId, targets) {
       if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
-      if (!state.dice.rolledThisTurn) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn) return false;
       const otherHandCards = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
       if (otherHandCards.length === 0) return false;
       if (targets?.discardInstanceIds) {
@@ -73,13 +75,16 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
     enumerateTargets(state, playerId, cardInstanceId) {
       const otherHandCards = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
       if (otherHandCards.length === 0) return [];
-      const discardId = otherHandCards[0]!;
-      return [
-        { dieTarget: 'RED', dieDelta: -3, discardInstanceIds: [discardId] },
-        { dieTarget: 'BLUE', dieDelta: 3, discardInstanceIds: [discardId] },
-        { dieTarget: 'RED', dieDelta: 3, discardInstanceIds: [discardId] },
-        { dieTarget: 'BLUE', dieDelta: -3, discardInstanceIds: [discardId] }
-      ];
+      const out = [];
+      for (const discardId of otherHandCards) {
+        out.push(
+          { dieTarget: 'RED' as const, dieDelta: -3, discardInstanceIds: [discardId] },
+          { dieTarget: 'RED' as const, dieDelta: 3, discardInstanceIds: [discardId] },
+          { dieTarget: 'BLUE' as const, dieDelta: -3, discardInstanceIds: [discardId] },
+          { dieTarget: 'BLUE' as const, dieDelta: 3, discardInstanceIds: [discardId] }
+        );
+      }
+      return out;
     },
     resolve(state, entry) {
       const p = state.players[entry.activatingPlayerId];
@@ -97,9 +102,9 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
   },
   {
     code: 'GLHEIT0018', // Flipped Destiny: Flip red and blue dice onto their opposite faces
-    canActivate(state) {
+    canActivate(state, playerId) {
       if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
-      if (!state.dice.rolledThisTurn) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn) return false;
       return canFlipDie(state.dice.redValue) && canFlipDie(state.dice.blueValue);
     },
     enumerateTargets() {

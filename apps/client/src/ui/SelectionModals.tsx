@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { getCardArtworkUrl } from '../arena/assets.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
+import { CardFace } from './CardFace.js';
 
 interface SelectionModalsProps {
   snapshot: ClientSnapshot;
@@ -16,6 +17,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
 
   const isModalOpen =
     sel.kind === 'CHOOSE_CARD_ACTION' ||
+    sel.kind === 'SELECT_CARD_POOL' ||
     sel.kind === 'SELECT_EFFECT_TARGET' ||
     sel.kind === 'DISCARD_TO_LIMIT' ||
     sel.kind === 'INSPECT_ZONE';
@@ -35,11 +37,13 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
   }
 
   const isBlocking = sel.kind === 'DISCARD_TO_LIMIT';
+  const dialogClass =
+    sel.kind === 'SELECT_CARD_POOL' ? 'game-dialog is-card-picker' : 'game-dialog';
 
   return (
     <dialog
       ref={dialogRef}
-      class="game-dialog"
+      class={dialogClass}
       aria-labelledby="modal-title"
       {...({ closedby: isBlocking ? 'none' : 'any' } as Record<string, unknown>)}
       onCancel={(e) => {
@@ -55,19 +59,93 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
           <h1 id="modal-title">{EN_MESSAGES.prompts.chooseAction}</h1>
           {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
           <div class="dialog-options">
-            {sel.options.map((opt, idx) => (
-              <button
-                key={idx}
-                type="button"
-                class="primary-btn"
-                onClick={() => controller.dispatchExplicitMove(opt.move)}
-              >
-                {opt.label}
-              </button>
-            ))}
+            {sel.actionKinds && sel.actionKinds.length > 0
+              ? sel.actionKinds.map((ak) => (
+                  <button
+                    key={ak.kind}
+                    type="button"
+                    class="primary-btn"
+                    onClick={() => controller.selectCardActionKind(sel.cardInstanceId, ak.kind)}
+                  >
+                    {ak.label}
+                  </button>
+                ))
+              : sel.options.map((opt, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    class="primary-btn"
+                    onClick={() => controller.chooseEffectOption(opt)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
           </div>
           <div class="dialog-actions">
-            <button type="button" class="ghost-btn" onClick={() => controller.cancelSelection()}>
+            <button
+              type="button"
+              class="ghost-btn"
+              autofocus
+              onClick={() => controller.cancelSelection()}
+            >
+              {EN_MESSAGES.cancel}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {sel.kind === 'SELECT_CARD_POOL' && (
+        <div class="dialog-content">
+          <div class="dialog-header-row">
+            <div>
+              <h1 id="modal-title">{sel.title}</h1>
+              <p class="dialog-sub">
+                {sel.subtitle} · <strong>{sel.cardInstanceIds.length}</strong> eligible card(s)
+              </p>
+            </div>
+            <span class="zone-badge">{sel.sourceZone}</span>
+          </div>
+          {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
+          <div class="card-pool-grid">
+            {sel.cardInstanceIds.map((id) => {
+              const inst = view.visibleCards[id] ?? view.searchableDeckCards[id];
+              if (!inst) return null;
+              const def = getCardDefinition(inst.definitionCode);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  class="card-pool-tile"
+                  onClick={() => controller.pickCardFromPool(id)}
+                  aria-label={`${def.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
+                >
+                  <div class="card-pool-face">
+                    <CardFace instance={inst} view={view} />
+                  </div>
+                  <span class="card-pool-caption">
+                    {def.name}
+                    {def.level !== null ? ` · Lv${def.level}` : ''}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div class="dialog-actions">
+            {sel.stepBackState && (
+              <button
+                type="button"
+                class="ghost-btn"
+                onClick={() => controller.stepBackSelection()}
+              >
+                {EN_MESSAGES.back}
+              </button>
+            )}
+            <button
+              type="button"
+              class="ghost-btn"
+              autofocus
+              onClick={() => controller.cancelSelection()}
+            >
               {EN_MESSAGES.cancel}
             </button>
           </div>
@@ -76,7 +154,8 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
 
       {sel.kind === 'SELECT_EFFECT_TARGET' && (
         <div class="dialog-content">
-          <h1 id="modal-title">{EN_MESSAGES.prompts.selectEffectTarget}</h1>
+          <h1 id="modal-title">{sel.title ?? EN_MESSAGES.prompts.selectEffectTarget}</h1>
+          {sel.subtitle && <p class="dialog-sub">{sel.subtitle}</p>}
           {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
           <div class="dialog-options">
             {sel.options.map((opt, idx) => (
@@ -84,14 +163,28 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                 key={idx}
                 type="button"
                 class="primary-btn"
-                onClick={() => controller.dispatchExplicitMove(opt.move)}
+                onClick={() => controller.chooseEffectOption(opt)}
               >
                 {opt.label}
               </button>
             ))}
           </div>
           <div class="dialog-actions">
-            <button type="button" class="ghost-btn" onClick={() => controller.cancelSelection()}>
+            {sel.stepBackState && (
+              <button
+                type="button"
+                class="ghost-btn"
+                onClick={() => controller.stepBackSelection()}
+              >
+                {EN_MESSAGES.back}
+              </button>
+            )}
+            <button
+              type="button"
+              class="ghost-btn"
+              autofocus
+              onClick={() => controller.cancelSelection()}
+            >
               {EN_MESSAGES.cancel}
             </button>
           </div>
@@ -164,7 +257,12 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
             })}
           </div>
           <div class="dialog-actions">
-            <button type="button" class="ghost-btn" autofocus onClick={() => controller.cancelSelection()}>
+            <button
+              type="button"
+              class="ghost-btn"
+              autofocus
+              onClick={() => controller.cancelSelection()}
+            >
               {EN_MESSAGES.close}
             </button>
           </div>

@@ -1,7 +1,22 @@
 import { getCardDefinition } from '../data/catalog.js';
 import type { MapPathId, MatchState, PlayerId } from '../types.js';
-import { pushTop, removeById } from './collections.js';
-import { shuffleSeeded } from './collections.js';
+import { pushTop, removeById, shuffleSeeded } from './collections.js';
+
+export const ALL_MAP_PATHS: readonly MapPathId[] = ['WARRIOR', 'MERCHANT', 'HERALD', 'MAGE'];
+
+export const MAP_QUADRANT_META: Record<
+  MapPathId,
+  {
+    quadrantCode: 'q1' | 'q2' | 'q3' | 'q4';
+    sourceZone: 'DECK' | 'ARK';
+    title: string;
+  }
+> = {
+  WARRIOR: { quadrantCode: 'q1', sourceZone: 'DECK', title: "Warrior's Path" },
+  MERCHANT: { quadrantCode: 'q2', sourceZone: 'DECK', title: 'Merchant Path' },
+  HERALD: { quadrantCode: 'q3', sourceZone: 'ARK', title: 'Herald Path' },
+  MAGE: { quadrantCode: 'q4', sourceZone: 'ARK', title: 'Mage Path' }
+};
 
 export function canActivateMapPath(
   state: MatchState,

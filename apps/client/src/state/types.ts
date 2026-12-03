@@ -9,11 +9,38 @@ import type {
 
 export type InteractionSelectionState =
   | { kind: 'IDLE' }
-  | { kind: 'CHOOSE_CARD_ACTION'; cardInstanceId: string; options: LegalMoveDescriptor[] }
+  | {
+      kind: 'CHOOSE_CARD_ACTION';
+      cardInstanceId: string;
+      options: LegalMoveDescriptor[];
+      actionKinds?: Array<{ kind: 'INVOKE' | 'REPAIR' | 'ATTACK' | 'OTHER'; label: string }>;
+    }
   | { kind: 'SELECT_COLUMN'; cardInstanceId: string; validColumns: ColumnIndex[]; mode: 'INVOKE' | 'REPAIR' }
-  | { kind: 'SELECT_POWER_SLOT'; cardInstanceId: string; validSlots: PowerSlotIndex[]; options: LegalMoveDescriptor[] }
+  | {
+      kind: 'SELECT_POWER_SLOT';
+      cardInstanceId: string;
+      validSlots: PowerSlotIndex[];
+      options: LegalMoveDescriptor[];
+      stepBackState?: InteractionSelectionState;
+    }
   | { kind: 'SELECT_ATTACK_TARGET'; attackerInstanceId: string; validTargetIds: string[] }
-  | { kind: 'SELECT_EFFECT_TARGET'; cardInstanceId: string; options: LegalMoveDescriptor[] }
+  | {
+      kind: 'SELECT_CARD_POOL';
+      title: string;
+      subtitle: string;
+      sourceZone: 'DECK' | 'ARK' | 'HAND' | 'ARENA';
+      cardInstanceIds: string[];
+      optionsByCardId: Record<string, LegalMoveDescriptor[]>;
+      stepBackState?: InteractionSelectionState;
+    }
+  | {
+      kind: 'SELECT_EFFECT_TARGET';
+      cardInstanceId: string;
+      title?: string;
+      subtitle?: string;
+      options: LegalMoveDescriptor[];
+      stepBackState?: InteractionSelectionState;
+    }
   | { kind: 'DISCARD_TO_LIMIT'; requiredCount: number; selectedIds: string[] }
   | { kind: 'INSPECT_ZONE'; title: string; cardInstanceIds: string[] };
 
@@ -53,6 +80,10 @@ export interface MatchController {
   toggleBluffMode(): void;
   inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
   openZoneInspector(title: string, cardInstanceIds: string[]): void;
+  pickCardFromPool(cardInstanceId: string): void;
+  chooseEffectOption(option: LegalMoveDescriptor): void;
+  selectCardActionKind(cardInstanceId: string, kind: 'INVOKE' | 'REPAIR' | 'ATTACK' | 'OTHER'): void;
+  stepBackSelection(): void;
   cancelSelection(): void;
   selectHandOrArenaCard(cardInstanceId: string, anchor?: ScreenAnchor | null): void;
   selectColumn(columnIndex: ColumnIndex): void;

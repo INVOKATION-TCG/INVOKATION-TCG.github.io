@@ -139,4 +139,218 @@ describe('ClientMatchController', () => {
 
     controller.dispose();
   });
+
+  it('opens SELECT_CARD_POOL for Apprentice Mage deck search with two-step die alignment & step-back', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setDeckSelection('mages-wisdom-alpha', 'gladiators-heart-alpha');
+    let found = false;
+
+    for (let seed = 10; seed <= 40; seed++) {
+      controller.startMatch(seed);
+      controller.toggleBluffMode();
+      let snap = controller.getSnapshot();
+      let guard = 0;
+      while (snap.humanView!.winner === null && snap.aiThinking && guard < 100) {
+        controller.stepAiOnce();
+        snap = controller.getSnapshot();
+        guard++;
+      }
+      if (snap.humanView!.phase === 'DICE' && !snap.humanView!.dice.rolledThisTurn) {
+        controller.rollDice();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.priority.kind !== 'NONE') {
+        controller.passPriority();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.phase === 'DICE') {
+        controller.advancePhase();
+        snap = controller.getSnapshot();
+        while (snap.aiThinking) {
+          controller.stepAiOnce();
+          snap = controller.getSnapshot();
+        }
+      }
+
+      const appMove = snap.humanLegalMoves.find(
+        (d) => d.move.type === 'ACTIVATE_HERO_SKILL' && d.move.cardInstanceId && snap.humanView!.self.hand.includes(d.move.cardInstanceId)
+      );
+      if (!appMove || appMove.move.type !== 'ACTIVATE_HERO_SKILL') continue;
+
+      const cardId = appMove.move.cardInstanceId;
+      controller.selectHandOrArenaCard(cardId);
+      snap = controller.getSnapshot();
+      if (snap.selection.kind !== 'SELECT_CARD_POOL') {
+        controller.cancelSelection();
+        continue;
+      }
+
+      found = true;
+      expect(snap.selection.sourceZone).toBe('DECK');
+      expect(snap.selection.cardInstanceIds.length).toBeGreaterThanOrEqual(2);
+      const pickedId = snap.selection.cardInstanceIds[snap.selection.cardInstanceIds.length - 1]!;
+      expect(snap.humanView!.searchableDeckCards[pickedId]).toBeDefined();
+
+      controller.pickCardFromPool(pickedId);
+      snap = controller.getSnapshot();
+      expect(snap.selection.kind).toBe('SELECT_EFFECT_TARGET');
+      if (snap.selection.kind === 'SELECT_EFFECT_TARGET') {
+        expect(snap.selection.options.length).toBeGreaterThanOrEqual(4);
+        controller.stepBackSelection();
+        expect(controller.getSnapshot().selection.kind).toBe('SELECT_CARD_POOL');
+
+        controller.pickCardFromPool(pickedId);
+        const targetSnap = controller.getSnapshot();
+        if (targetSnap.selection.kind === 'SELECT_EFFECT_TARGET') {
+          controller.chooseEffectOption(targetSnap.selection.options[0]!);
+          if (controller.getSnapshot().humanView!.priority.kind !== 'NONE') {
+            // PASS if needed
+          }
+          expect(controller.getSnapshot().errorMessage).toBeNull();
+        }
+      }
+      break;
+    }
+
+    expect(found).toBe(true);
+    controller.dispose();
+  });
+
+  it("opens SELECT_CARD_POOL for both Turn 1 Map Paths (q1 Warrior & q2 Merchant) and adds the picked card", () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setDeckSelection('mages-wisdom-alpha', 'gladiators-heart-alpha');
+    controller.startMatch(415);
+    controller.toggleBluffMode();
+
+    let snap = controller.getSnapshot();
+    let guard = 0;
+    while (snap.humanView!.winner === null && snap.aiThinking && guard < 100) {
+      controller.stepAiOnce();
+      snap = controller.getSnapshot();
+      guard++;
+    }
+    if (snap.humanView!.phase === 'DICE' && !snap.humanView!.dice.rolledThisTurn) {
+      controller.rollDice();
+      snap = controller.getSnapshot();
+    }
+    if (snap.humanView!.priority.kind !== 'NONE') {
+      controller.passPriority();
+      snap = controller.getSnapshot();
+    }
+    if (snap.humanView!.phase === 'DICE') {
+      controller.advancePhase();
+      snap = controller.getSnapshot();
+      while (snap.aiThinking) {
+        controller.stepAiOnce();
+        snap = controller.getSnapshot();
+      }
+    }
+
+    // Merchant Path (q2) opens visual Deck pool
+    controller.selectMapPath('MERCHANT');
+    snap = controller.getSnapshot();
+    expect(snap.selection.kind).toBe('SELECT_CARD_POOL');
+    if (snap.selection.kind === 'SELECT_CARD_POOL') {
+      expect(snap.selection.sourceZone).toBe('DECK');
+      expect(snap.selection.cardInstanceIds.length).toBeGreaterThan(1);
+      const pickedMerchant = snap.selection.cardInstanceIds[0]!;
+      expect(snap.humanView!.searchableDeckCards[pickedMerchant]).toBeDefined();
+      controller.pickCardFromPool(pickedMerchant);
+      while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+      expect(controller.getSnapshot().humanView!.self.hand).toContain(pickedMerchant);
+    }
+
+    // Warrior's Path (q1) MUST still be available while all 3 Columns are empty
+    controller.selectMapPath('WARRIOR');
+    snap = controller.getSnapshot();
+    expect(snap.selection.kind).toBe('SELECT_CARD_POOL');
+    if (snap.selection.kind === 'SELECT_CARD_POOL') {
+      expect(snap.selection.sourceZone).toBe('DECK');
+      expect(snap.selection.cardInstanceIds.length).toBeGreaterThan(1);
+      const pickedWarrior = snap.selection.cardInstanceIds[snap.selection.cardInstanceIds.length - 1]!;
+      controller.pickCardFromPool(pickedWarrior);
+      while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+      expect(controller.getSnapshot().humanView!.self.hand).toContain(pickedWarrior);
+    }
+
+    controller.dispose();
+  });
+
+  it('activates Trident of Alignment in Invocation Phase with visual discard selection -> ±3 -> Power Slot', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setDeckSelection('mages-wisdom-alpha', 'gladiators-heart-alpha');
+    let tested = false;
+
+    for (let seed = 1; seed <= 40; seed++) {
+      controller.startMatch(seed);
+      controller.toggleBluffMode();
+      let snap = controller.getSnapshot();
+      let guard = 0;
+      while (snap.humanView!.winner === null && snap.aiThinking && guard < 100) {
+        controller.stepAiOnce();
+        snap = controller.getSnapshot();
+        guard++;
+      }
+      if (snap.humanView!.phase === 'DICE' && !snap.humanView!.dice.rolledThisTurn) {
+        controller.rollDice();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.priority.kind !== 'NONE') {
+        controller.passPriority();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.phase === 'DICE') {
+        controller.advancePhase();
+        snap = controller.getSnapshot();
+        while (snap.aiThinking) {
+          controller.stepAiOnce();
+          snap = controller.getSnapshot();
+        }
+      }
+
+      const tridentMove = snap.humanLegalMoves.find(
+        (d) => d.move.type === 'ACTIVATE_POWER_AREA_CARD' && d.label.includes('Trident of Alignment')
+      );
+      if (!tridentMove || tridentMove.move.type !== 'ACTIVATE_POWER_AREA_CARD') continue;
+
+      tested = true;
+      const tridentId = tridentMove.move.cardInstanceId;
+      controller.selectHandOrArenaCard(tridentId);
+      snap = controller.getSnapshot();
+      expect(snap.selection.kind).toBe('SELECT_CARD_POOL');
+      if (snap.selection.kind === 'SELECT_CARD_POOL') {
+        expect(snap.selection.sourceZone).toBe('HAND');
+        const discardId = snap.selection.cardInstanceIds[0]!;
+        controller.pickCardFromPool(discardId);
+        snap = controller.getSnapshot();
+        expect(snap.selection.kind).toBe('SELECT_EFFECT_TARGET');
+        if (snap.selection.kind === 'SELECT_EFFECT_TARGET') {
+          expect(snap.selection.options).toHaveLength(4);
+          controller.chooseEffectOption(snap.selection.options[0]!);
+          snap = controller.getSnapshot();
+          expect(snap.selection.kind).toBe('SELECT_POWER_SLOT');
+          controller.selectPowerSlot(0);
+          let seqGuard = 0;
+          while (
+            (controller.getSnapshot().aiThinking ||
+              controller.getSnapshot().humanView!.sequence.active) &&
+            seqGuard < 20
+          ) {
+            if (controller.getSnapshot().aiThinking) {
+              controller.stepAiOnce();
+            } else {
+              controller.passPriority();
+            }
+            seqGuard++;
+          }
+          expect(controller.getSnapshot().errorMessage).toBeNull();
+          expect(controller.getSnapshot().humanView!.self.ark).toContain(discardId);
+        }
+      }
+      break;
+    }
+
+    expect(tested).toBe(true);
+    controller.dispose();
+  });
 });
