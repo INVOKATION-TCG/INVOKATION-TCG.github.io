@@ -522,13 +522,17 @@ export class ArenaScene {
       text: "The Hero's Map",
       style: {
         fontFamily: '"Arial Narrow", system-ui, sans-serif',
-        fontSize: Math.max(10, Math.round(slot.width * 0.112)),
+        fontSize: Math.max(9.5, Math.round(slot.width * 0.095)),
         fontWeight: '800',
         fill: 0x0f172a,
         align: 'center'
       }
     });
     mapTitleTxt.anchor.set(0.5);
+    const maxMapTitleW = slot.width * 0.72;
+    if (mapTitleTxt.width > maxMapTitleW) {
+      mapTitleTxt.scale.set(maxMapTitleW / mapTitleTxt.width);
+    }
     mapTitleTxt.position.set(slot.x, slot.y - slot.height * 0.375);
     this.boardLayer.addChild(mapTitleTxt);
 
