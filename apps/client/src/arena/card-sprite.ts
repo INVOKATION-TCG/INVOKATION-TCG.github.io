@@ -106,18 +106,15 @@ export function createCardNode(opts: CardRenderOptions): Container {
 
   // Dynamic overlay matching cropped layout (title on top parchment, Lv/Force tabs on right edge)
   if (def && !faceDown) {
-    const titleFontSize = Math.max(
-      7.2,
-      Math.round(w * (def.name.length > 20 ? 0.072 : 0.08) * 10) / 10
-    );
-    const maxTitleW = Math.round(w * 0.72);
-    const maxTitleH = Math.round(h * 0.19);
+    const maxTitleW = Math.round(w * 0.78);
+    const maxTitleH = Math.round(h * 0.185);
+    let titleFontSize = Math.max(10, Math.round(w * 0.125));
     const nameTxt = new Text({
       text: def.name,
       style: {
         fontFamily: '"Arial Narrow", system-ui, sans-serif',
         fontSize: titleFontSize,
-        lineHeight: Math.round(titleFontSize * 1.08),
+        lineHeight: Math.round(titleFontSize * 1.05),
         fontWeight: '800',
         fill: 0x0f172a,
         align: 'center',
@@ -126,6 +123,11 @@ export function createCardNode(opts: CardRenderOptions): Container {
         breakWords: false
       }
     });
+    while ((nameTxt.height > maxTitleH || nameTxt.width > maxTitleW) && titleFontSize > 8) {
+      titleFontSize = Math.max(8, titleFontSize - 0.8);
+      nameTxt.style.fontSize = titleFontSize;
+      nameTxt.style.lineHeight = Math.round(titleFontSize * 1.05);
+    }
     nameTxt.anchor.set(0.5);
     const fitScale = Math.min(
       1,

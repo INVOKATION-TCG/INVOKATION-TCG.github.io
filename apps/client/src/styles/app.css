@@ -789,10 +789,10 @@ button:focus-visible {
 
 .composed-card.is-compact .composed-card-title {
   inset-block-start: 6.2%;
-  inset-inline: 12%;
+  inset-inline: 11%;
   block-size: 18.5%;
-  font-size: clamp(8.5px, 6.2cqi, 15px);
-  line-height: 1.06;
+  font-size: clamp(10px, 8.2cqi, 19px);
+  line-height: 1.02;
 }
 
 .composed-card.is-compact .composed-card-tabs {

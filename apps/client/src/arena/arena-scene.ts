@@ -522,7 +522,7 @@ export class ArenaScene {
       text: "The Hero's Map",
       style: {
         fontFamily: '"Arial Narrow", system-ui, sans-serif',
-        fontSize: Math.max(8, Math.round(slot.width * 0.082)),
+        fontSize: Math.max(10, Math.round(slot.width * 0.112)),
         fontWeight: '800',
         fill: 0x0f172a,
         align: 'center'
