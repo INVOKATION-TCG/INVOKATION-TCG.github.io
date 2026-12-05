@@ -193,7 +193,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
           }}
         >
           {isMap ? (
-            <div class="composed-card">
+            <div class="composed-card is-map-card">
               <img
                 src={getCardArtworkUrl(HERO_MAP_FILENAME)}
                 alt={EN_MESSAGES.heroMapTitle}
