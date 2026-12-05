@@ -8,9 +8,15 @@ export interface LocaleMessages {
   startMatch: string;
   rematch: string;
   backToMenu: string;
+  optionsTitle: string;
+  accessibilityLabel: string;
+  accessibilityHint: string;
   bluffLabel: string;
-  bluffOn: string;
-  bluffOff: string;
+  bluffHint: string;
+  musicVolumeLabel: string;
+  sfxVolumeLabel: string;
+  holdHint: string;
+  holdToAdvanceHint: string;
   rollDice: string;
   advancePhase: string;
   passPriority: string;
@@ -23,7 +29,7 @@ export interface LocaleMessages {
   viewDeckCards: string;
   viewColumnStack: string;
   devAiHand: string;
-  confirmAdvanceBtn: string;
+  devAiHandHint: string;
   declinePrompt: string;
   confirmMultiShuffle: string;
   close: string;
@@ -57,8 +63,6 @@ export interface LocaleMessages {
     selectArenaTarget: string;
     selectSecondaryOption: string;
     chooseAction: string;
-    confirmPhaseAdvance: (phaseLabel: string) => string;
-    confirmPhaseHint: string;
     selectMultiShuffle: string;
     discardExcess: (count: number) => string;
   };
@@ -73,9 +77,15 @@ export const EN_MESSAGES: LocaleMessages = {
   startMatch: 'Enter the Arena',
   rematch: 'Rematch',
   backToMenu: 'Deck Menu',
-  bluffLabel: 'Bluff',
-  bluffOn: 'ON',
-  bluffOff: 'OFF',
+  optionsTitle: 'Options',
+  accessibilityLabel: 'Accessibility',
+  accessibilityHint: 'Highlight playable cards & dim locked ones',
+  bluffLabel: 'Bluff Mode',
+  bluffHint: 'Pause at empty priority windows',
+  musicVolumeLabel: 'Music',
+  sfxVolumeLabel: 'Sound Effects',
+  holdHint: 'Hold',
+  holdToAdvanceHint: 'Hold to confirm',
   rollDice: 'Roll Dice',
   advancePhase: 'Next Phase',
   passPriority: 'Pass Priority',
@@ -88,7 +98,7 @@ export const EN_MESSAGES: LocaleMessages = {
   viewDeckCards: 'View Deck Cards',
   viewColumnStack: 'View Column Stack',
   devAiHand: 'Dev: AI Hand',
-  confirmAdvanceBtn: 'Confirm',
+  devAiHandHint: 'Reveal AI hand locally',
   declinePrompt: 'Decline / Skip',
   confirmMultiShuffle: 'Shuffle Selected & Draw',
   close: 'Close',
@@ -143,8 +153,6 @@ export const EN_MESSAGES: LocaleMessages = {
     selectArenaTarget: 'Choose a target card on the Arena',
     selectSecondaryOption: 'Choose how to apply this effect',
     chooseAction: 'Choose Card Action',
-    confirmPhaseAdvance: (phaseLabel: string) => `Confirm ${phaseLabel}?`,
-    confirmPhaseHint: 'Proceeding will pass Phase Transition priority to the challenger.',
     selectMultiShuffle: 'Select 1 or more cards from your hand to shuffle into your Deck and draw the same amount',
     discardExcess: (count: number) => `End of Turn Hand Limit: Discard ${count} card(s) down to 11`
   },

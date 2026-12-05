@@ -9,6 +9,7 @@ export interface CardRenderOptions {
   effectiveForce?: number;
   faceDown?: boolean;
   highlight?: 'NONE' | 'PLAYABLE' | 'TARGET' | 'SELECTED';
+  disabled?: boolean;
   onTap?: (anchor: { x: number; y: number }) => void;
   onTextureLoaded?: () => void;
 }
@@ -22,7 +23,7 @@ const CATEGORY_COLORS: Record<string, number> = {
 
 export function createCardNode(opts: CardRenderOptions): Container {
   const root = new Container();
-  const { width: w, height: h, instance, faceDown, highlight = 'NONE', onTap, onTextureLoaded } = opts;
+  const { width: w, height: h, instance, faceDown, highlight = 'NONE', disabled = false, onTap, onTextureLoaded } = opts;
 
   const def = instance ? getCardDefinition(instance.definitionCode) : null;
   const accentColor = def ? (CATEGORY_COLORS[def.category] ?? 0x64748b) : 0x475569;
@@ -35,11 +36,17 @@ export function createCardNode(opts: CardRenderOptions): Container {
 
   // Highlight halo
   if (highlight !== 'NONE') {
-    const haloColor =
-      highlight === 'TARGET' ? 0xef4444 : highlight === 'SELECTED' ? 0xfbbf24 : 0x38bdf8;
     const halo = new Graphics();
-    halo.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 10);
-    halo.stroke({ color: haloColor, width: 3, alpha: 0.95 });
+    if (highlight === 'PLAYABLE') {
+      halo.roundRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 12);
+      halo.stroke({ color: 0x38bdf8, width: 5, alpha: 0.35 });
+      halo.roundRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 9);
+      halo.stroke({ color: 0x7dd3fc, width: 2.8, alpha: 0.98 });
+    } else {
+      const haloColor = highlight === 'TARGET' ? 0xef4444 : 0xfbbf24;
+      halo.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 10);
+      halo.stroke({ color: haloColor, width: 3, alpha: 0.95 });
+    }
     root.addChild(halo);
   }
 
@@ -58,6 +65,9 @@ export function createCardNode(opts: CardRenderOptions): Container {
     sprite.anchor.set(0.5);
     sprite.width = w - 6;
     sprite.height = h - 6;
+    if (disabled) {
+      sprite.tint = 0x8f9bb3;
+    }
     root.addChild(sprite);
   } else if (def && !faceDown) {
     // Clean vector fallback while PNG streams or if missing
@@ -136,6 +146,15 @@ export function createCardNode(opts: CardRenderOptions): Container {
       fText.position.set(w / 2 - 16, -h * 0.14 + 23);
       root.addChild(fText);
     }
+  }
+
+  if (disabled) {
+    const veil = new Graphics();
+    veil.roundRect(-w / 2, -h / 2, w, h, 7);
+    veil.fill({ color: 0x090d16, alpha: 0.52 });
+    veil.stroke({ color: 0x334155, width: 1.5, alpha: 0.85 });
+    root.addChild(veil);
+    root.alpha = 0.78;
   }
 
   if (onTap) {

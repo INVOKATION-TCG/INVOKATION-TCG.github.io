@@ -20,7 +20,6 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
     sel.kind === 'SELECT_CARD_POOL' ||
     sel.kind === 'SELECT_MULTI_CARDS' ||
     sel.kind === 'SELECT_EFFECT_TARGET' ||
-    sel.kind === 'CONFIRM_PHASE_ADVANCE' ||
     sel.kind === 'DISCARD_TO_LIMIT' ||
     sel.kind === 'INSPECT_ZONE' ||
     sel.kind === 'DEV_AI_HAND';
@@ -261,30 +260,6 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               onClick={() => controller.confirmMultiCards()}
             >
               {EN_MESSAGES.confirmMultiShuffle} ({sel.selectedIds.length})
-            </button>
-          </div>
-        </div>
-      )}
-
-      {sel.kind === 'CONFIRM_PHASE_ADVANCE' && (
-        <div class="dialog-content">
-          <h1 id="modal-title">{sel.promptText}</h1>
-          <p class="dialog-sub">{EN_MESSAGES.prompts.confirmPhaseHint}</p>
-          <div class="dialog-actions">
-            <button
-              type="button"
-              class="ghost-btn"
-              autofocus
-              onClick={() => controller.cancelSelection()}
-            >
-              {EN_MESSAGES.cancel}
-            </button>
-            <button
-              type="button"
-              class="primary-btn"
-              onClick={() => controller.confirmPhaseAdvance()}
-            >
-              {EN_MESSAGES.confirmAdvanceBtn}
             </button>
           </div>
         </div>

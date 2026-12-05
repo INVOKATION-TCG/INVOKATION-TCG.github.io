@@ -354,10 +354,16 @@ describe('ClientMatchController', () => {
     controller.dispose();
   });
 
-  it('US2 & US3: enlarges SELECT_CARD_POOL cards via previewPoolCard before confirming and gates Next Phase behind CONFIRM_PHASE_ADVANCE', () => {
+  it('US2 & Accessibility: enlarges SELECT_CARD_POOL cards via previewPoolCard and toggles accessibilityEnabled across menu & match', () => {
     const controller = new ClientMatchController({ aiDelayMs: 0 });
     expect(controller.getSnapshot().selectedPlayerDeckId).toBe('gladiators-heart');
     expect(controller.getSnapshot().selectedAiDeckId).toBe('mages-wisdom');
+    expect(controller.getSnapshot().accessibilityEnabled).toBe(true);
+
+    controller.toggleAccessibilityMode();
+    expect(controller.getSnapshot().accessibilityEnabled).toBe(false);
+    controller.toggleAccessibilityMode();
+    expect(controller.getSnapshot().accessibilityEnabled).toBe(true);
 
     controller.startMatch(601);
     controller.toggleBluffMode();
@@ -377,19 +383,12 @@ describe('ClientMatchController', () => {
       snap = controller.getSnapshot();
     }
 
-    // US3: requestPhaseAdvance opens confirmation modal without mutating phase until confirmed
-    expect(snap.humanView!.phase).toBe('DICE');
-    controller.requestPhaseAdvance();
-    snap = controller.getSnapshot();
-    expect(snap.selection.kind).toBe('CONFIRM_PHASE_ADVANCE');
-    if (snap.selection.kind === 'CONFIRM_PHASE_ADVANCE') {
-      expect(snap.selection.nextPhase).toBe('INVOCATION');
-    }
-    controller.cancelSelection();
+    // Accessibility state persists inside active match & across returnToMenu()
+    controller.toggleAccessibilityMode();
+    expect(controller.getSnapshot().accessibilityEnabled).toBe(false);
     expect(controller.getSnapshot().humanView!.phase).toBe('DICE');
 
-    controller.requestPhaseAdvance();
-    controller.confirmPhaseAdvance();
+    controller.advancePhase();
     while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
     expect(controller.getSnapshot().humanView!.phase).toBe('INVOCATION');
 
@@ -419,8 +418,14 @@ describe('ClientMatchController', () => {
       controller.previewPoolCard(targetId);
       controller.confirmPoolCardPreview();
       while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+      expect(snap.humanView!.self.hand).not.toContain(targetId);
       expect(controller.getSnapshot().humanView!.self.hand).toContain(targetId);
     }
+
+    controller.returnToMenu();
+    expect(controller.getSnapshot().accessibilityEnabled).toBe(false);
+    controller.toggleAccessibilityMode();
+    expect(controller.getSnapshot().accessibilityEnabled).toBe(true);
 
     controller.dispose();
   });

@@ -1,8 +1,9 @@
 import { getCardDefinition, type TurnPhase } from '@invokation/engine';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
+import { HoldToConfirmButton } from './HoldToConfirmButton.js';
 
 const PHASE_RAIL_ORDER: Array<{ id: TurnPhase; shortLabel: string }> = [
   { id: 'DICE', shortLabel: 'Dice' },
@@ -28,9 +29,16 @@ interface HudOverlayProps {
 
 export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const [logOpen, setLogOpen] = useState(false);
-  const [muted, setMuted] = useState(() => soundManager.isMuted());
+  const [musicVolume, setMusicVolume] = useState(() => Math.round(soundManager.getMusicVolume() * 100));
+  const [sfxVolume, setSfxVolume] = useState(() => Math.round(soundManager.getSfxVolume() * 100));
+  const settingsPopoverRef = useRef<HTMLDivElement>(null);
   const view = snapshot.humanView;
   if (!view) return null;
+
+  const hideSettingsPopover = () => {
+    const el = settingsPopoverRef.current as (HTMLDivElement & { hidePopover?: () => void }) | null;
+    el?.hidePopover?.();
+  };
 
   const canRoll = snapshot.humanLegalMoves.some((d) => d.move.type === 'ROLL_DICE');
   const canAdvance = snapshot.humanLegalMoves.some((d) => d.move.type === 'ADVANCE_PHASE');
@@ -38,6 +46,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
   const priorityActive = view.priority.kind !== 'NONE';
   const promptBanner = getSelectionBanner(snapshot);
+  const nextPhase = NEXT_RAIL_PHASE[view.phase];
 
   return (
     <>
@@ -59,44 +68,163 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
         </div>
 
         <div class="hud-controls">
-          <label class="bluff-switch" title="Toggle explicit empty priority pauses (Bluff Mode)">
-            <input
-              type="checkbox"
-              {...({ switch: '' } as Record<string, unknown>)}
-              checked={snapshot.bluffEnabled}
-              onChange={() => controller.toggleBluffMode()}
-            />
-            <span>
-              {EN_MESSAGES.bluffLabel}: {snapshot.bluffEnabled ? EN_MESSAGES.bluffOn : EN_MESSAGES.bluffOff}
-            </span>
-          </label>
-
-          <button
-            type="button"
-            class="ghost-btn"
-            onClick={() => setMuted(soundManager.toggleMute())}
-            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-          >
-            {muted ? '🔇' : '🔊'}
-          </button>
-
-          <button type="button" class="ghost-btn" onClick={() => controller.toggleDevRevealAiHand()}>
-            {EN_MESSAGES.devAiHand}: {snapshot.devRevealAiHand ? 'ON' : 'OFF'}
-          </button>
-
-          {snapshot.devRevealAiHand && (
-            <button type="button" class="ghost-btn" onClick={() => controller.openDevAiHandModal()}>
-              AI Cards ({snapshot.devAiHandIds.length})
-            </button>
-          )}
-
           <button type="button" class="ghost-btn" onClick={() => setLogOpen((v) => !v)}>
             Log ({snapshot.log.length})
           </button>
 
-          <button type="button" class="ghost-btn" onClick={() => controller.returnToMenu()}>
-            {EN_MESSAGES.backToMenu}
+          <button
+            type="button"
+            class="icon-btn settings-gear-btn"
+            {...({ popovertarget: 'hud-settings-panel' } as Record<string, unknown>)}
+            aria-label={EN_MESSAGES.optionsTitle}
+            title={EN_MESSAGES.optionsTitle}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
           </button>
+
+          <div
+            ref={settingsPopoverRef}
+            id="hud-settings-panel"
+            {...({ popover: 'auto' } as Record<string, unknown>)}
+            class="settings-popover"
+            aria-label={EN_MESSAGES.optionsTitle}
+          >
+            <div class="settings-popover-header">
+              <strong>{EN_MESSAGES.optionsTitle}</strong>
+            </div>
+
+            <label class="settings-switch-row">
+              <span class="settings-switch-copy">
+                <strong>{EN_MESSAGES.accessibilityLabel}</strong>
+                <small>{EN_MESSAGES.accessibilityHint}</small>
+              </span>
+              <input
+                type="checkbox"
+                {...({ switch: '' } as Record<string, unknown>)}
+                class="ui-switch"
+                checked={snapshot.accessibilityEnabled}
+                onChange={() => controller.toggleAccessibilityMode()}
+              />
+            </label>
+
+            <label class="settings-switch-row">
+              <span class="settings-switch-copy">
+                <strong>{EN_MESSAGES.bluffLabel}</strong>
+                <small>{EN_MESSAGES.bluffHint}</small>
+              </span>
+              <input
+                type="checkbox"
+                {...({ switch: '' } as Record<string, unknown>)}
+                class="ui-switch"
+                checked={snapshot.bluffEnabled}
+                onChange={() => controller.toggleBluffMode()}
+              />
+            </label>
+
+            <div class="settings-range-group">
+              <div class="settings-range-row">
+                <div class="settings-range-head">
+                  <label for="hud-music-volume">{EN_MESSAGES.musicVolumeLabel}</label>
+                  <output for="hud-music-volume" class="settings-range-value">{musicVolume}%</output>
+                </div>
+                <input
+                  id="hud-music-volume"
+                  type="range"
+                  class="ui-range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={musicVolume}
+                  aria-valuetext={`${musicVolume}%`}
+                  style={{
+                    '--attr-min': '0',
+                    '--attr-max': '100',
+                    '--control-value': String(musicVolume)
+                  } as Record<string, string>}
+                  onInput={(event) => {
+                    const nextPct = Number((event.currentTarget as HTMLInputElement).value);
+                    setMusicVolume(nextPct);
+                    soundManager.setMusicVolume(nextPct / 100);
+                  }}
+                />
+              </div>
+
+              <div class="settings-range-row">
+                <div class="settings-range-head">
+                  <label for="hud-sfx-volume">{EN_MESSAGES.sfxVolumeLabel}</label>
+                  <output for="hud-sfx-volume" class="settings-range-value">{sfxVolume}%</output>
+                </div>
+                <input
+                  id="hud-sfx-volume"
+                  type="range"
+                  class="ui-range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={sfxVolume}
+                  aria-valuetext={`${sfxVolume}%`}
+                  style={{
+                    '--attr-min': '0',
+                    '--attr-max': '100',
+                    '--control-value': String(sfxVolume)
+                  } as Record<string, string>}
+                  onInput={(event) => {
+                    const nextPct = Number((event.currentTarget as HTMLInputElement).value);
+                    setSfxVolume(nextPct);
+                    soundManager.setSfxVolume(nextPct / 100);
+                  }}
+                  onChange={() => {
+                    if (soundManager.getSfxVolume() > 0) {
+                      soundManager.play('sfx-card-tap');
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            <label class="settings-switch-row">
+              <span class="settings-switch-copy">
+                <strong>{EN_MESSAGES.devAiHand}</strong>
+                <small>{EN_MESSAGES.devAiHandHint}</small>
+              </span>
+              <input
+                type="checkbox"
+                {...({ switch: '' } as Record<string, unknown>)}
+                class="ui-switch"
+                checked={snapshot.devRevealAiHand}
+                onChange={() => controller.toggleDevRevealAiHand()}
+              />
+            </label>
+
+            {snapshot.devRevealAiHand && (
+              <button
+                type="button"
+                class="ghost-btn settings-action-btn"
+                onClick={() => {
+                  hideSettingsPopover();
+                  controller.openDevAiHandModal();
+                }}
+              >
+                Inspect AI Cards ({snapshot.devAiHandIds.length})
+              </button>
+            )}
+
+            <hr class="settings-divider" />
+
+            <button
+              type="button"
+              class="ghost-btn settings-action-btn"
+              onClick={() => {
+                hideSettingsPopover();
+                controller.returnToMenu();
+              }}
+            >
+              {EN_MESSAGES.backToMenu}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -113,16 +241,17 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                 aria-current={isCurrent ? 'step' : undefined}
               >
                 {isNextLegal ? (
-                  <button
-                    type="button"
-                    class="phase-rail-btn"
-                    title={`Advance to ${EN_MESSAGES.phases[step.id]}`}
-                    onClick={() => controller.requestPhaseAdvance()}
+                  <HoldToConfirmButton
+                    className="phase-rail-btn"
+                    holdMs={550}
+                    title={`Hold to advance to ${EN_MESSAGES.phases[step.id]}`}
+                    ariaLabel={`Hold to advance to ${EN_MESSAGES.phases[step.id]}`}
+                    onConfirm={() => controller.advancePhase()}
                   >
                     <span class="phase-dot" aria-hidden="true" />
                     <span>{step.shortLabel}</span>
-                    <small>Next ›</small>
-                  </button>
+                    <small>{EN_MESSAGES.holdHint} ›</small>
+                  </HoldToConfirmButton>
                 ) : (
                   <span class="phase-rail-label">
                     <span class="phase-dot" aria-hidden="true" />
@@ -205,9 +334,15 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
           </button>
         )}
         {canAdvance && (
-          <button type="button" class="primary-btn" onClick={() => controller.requestPhaseAdvance()}>
-            {EN_MESSAGES.advancePhase}
-          </button>
+          <HoldToConfirmButton
+            className="primary-btn dock-hold-btn"
+            holdMs={550}
+            ariaLabel={`Hold to advance to ${EN_MESSAGES.phases[nextPhase]}`}
+            onConfirm={() => controller.advancePhase()}
+          >
+            <span>{EN_MESSAGES.advancePhase}</span>
+            <small class="hold-sub-hint">{EN_MESSAGES.holdHint}</small>
+          </HoldToConfirmButton>
         )}
       </div>
     </>

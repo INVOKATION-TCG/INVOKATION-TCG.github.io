@@ -21,11 +21,58 @@ const SOUND_FILES: Record<SoundId, { url: string; volume: number; loop?: boolean
   'sfx-victory': { url: '/assets/audio/sfx-victory.wav', volume: 0.6 }
 };
 
-class SoundManager {
+export const DEFAULT_MUSIC_VOLUME = 0.7;
+export const DEFAULT_SFX_VOLUME = 0.8;
+
+const STORAGE_KEY_MUSIC = 'invokation.audio.musicVolume';
+const STORAGE_KEY_SFX = 'invokation.audio.sfxVolume';
+
+function clampVolume(value: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(1, Math.max(0, value));
+}
+
+function readStoredVolume(key: string, fallback: number): number {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    if (typeof window.localStorage === 'undefined') return fallback;
+    const raw = window.localStorage.getItem(key);
+    if (raw === null || raw.trim() === '') return fallback;
+    return clampVolume(Number(raw), fallback);
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStoredVolume(key: string, volume: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (typeof window.localStorage === 'undefined') return;
+    window.localStorage.setItem(key, String(volume));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+export class SoundManager {
   private soundApi: PixiSoundInstance | null = null;
   private loadingPromise: Promise<PixiSoundInstance | null> | null = null;
-  private muted = false;
+  private musicVolume: number;
+  private sfxVolume: number;
   private bgmRequested = false;
+
+  constructor() {
+    this.musicVolume = readStoredVolume(STORAGE_KEY_MUSIC, DEFAULT_MUSIC_VOLUME);
+    this.sfxVolume = readStoredVolume(STORAGE_KEY_SFX, DEFAULT_SFX_VOLUME);
+  }
+
+  private isMusicId(id: SoundId): boolean {
+    return id === 'bgm-arena';
+  }
+
+  private getEffectiveVolume(id: SoundId): number {
+    return SOUND_FILES[id].volume * (this.isMusicId(id) ? this.musicVolume : this.sfxVolume);
+  }
 
   private async ensureLoaded(): Promise<PixiSoundInstance | null> {
     if (typeof window === 'undefined' || typeof document === 'undefined') {
@@ -37,20 +84,19 @@ class SoundManager {
         .then(({ sound }) => {
           this.soundApi = sound;
           for (const [alias, cfg] of Object.entries(SOUND_FILES)) {
-            if (!sound.exists(alias)) {
-              sound.add(alias, {
+            const soundId = alias as SoundId;
+            if (!sound.exists(soundId)) {
+              sound.add(soundId, {
                 url: cfg.url,
                 preload: true,
-                volume: cfg.volume,
+                volume: this.getEffectiveVolume(soundId),
                 loop: Boolean(cfg.loop)
               });
             }
           }
-          if (this.muted) {
-            sound.muteAll();
-          }
-          if (this.bgmRequested && !this.muted) {
-            sound.play('bgm-arena', { loop: true, volume: SOUND_FILES['bgm-arena'].volume });
+          if (this.bgmRequested && this.musicVolume > 0) {
+            sound.volume('bgm-arena', this.getEffectiveVolume('bgm-arena'));
+            sound.play('bgm-arena', { loop: true });
           }
           return sound;
         })
@@ -67,10 +113,13 @@ class SoundManager {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     this.bgmRequested = true;
     void this.ensureLoaded().then((api) => {
-      if (!api || this.muted || !this.bgmRequested) return;
+      if (!api || !this.bgmRequested || this.musicVolume <= 0) return;
       try {
+        if (api.exists('bgm-arena')) {
+          api.volume('bgm-arena', this.getEffectiveVolume('bgm-arena'));
+        }
         if (!api.find('bgm-arena')?.isPlaying) {
-          api.play('bgm-arena', { loop: true, volume: SOUND_FILES['bgm-arena'].volume });
+          api.play('bgm-arena', { loop: true });
         }
       } catch {
         // Ignore browser autoplay restrictions until user gesture
@@ -88,34 +137,62 @@ class SoundManager {
   }
 
   play(id: SoundId): void {
-    if (typeof window === 'undefined' || typeof document === 'undefined' || this.muted) return;
+    const channelVol = this.isMusicId(id) ? this.musicVolume : this.sfxVolume;
+    if (typeof window === 'undefined' || typeof document === 'undefined' || channelVol <= 0) return;
     void this.ensureLoaded().then((api) => {
-      if (!api || this.muted) return;
+      const liveChannelVol = this.isMusicId(id) ? this.musicVolume : this.sfxVolume;
+      if (!api || liveChannelVol <= 0) return;
       try {
-        api.play(id, { volume: SOUND_FILES[id].volume, loop: Boolean(SOUND_FILES[id].loop) });
+        if (api.exists(id)) {
+          api.volume(id, this.getEffectiveVolume(id));
+        }
+        api.play(id, { loop: Boolean(SOUND_FILES[id].loop) });
       } catch {
         // Ignore playback errors
       }
     });
   }
 
-  isMuted(): boolean {
-    return this.muted;
+  getMusicVolume(): number {
+    return this.musicVolume;
   }
 
-  toggleMute(): boolean {
-    this.muted = !this.muted;
-    if (this.soundApi) {
-      if (this.muted) {
-        this.soundApi.muteAll();
-      } else {
-        this.soundApi.unmuteAll();
-        this.startAmbientBgm();
+  setMusicVolume(volume: number): number {
+    this.musicVolume = clampVolume(volume, this.musicVolume);
+    writeStoredVolume(STORAGE_KEY_MUSIC, this.musicVolume);
+    try {
+      if (this.soundApi?.exists('bgm-arena')) {
+        this.soundApi.volume('bgm-arena', this.getEffectiveVolume('bgm-arena'));
       }
-    } else if (!this.muted && this.bgmRequested) {
+    } catch {
+      // Ignore audio backend errors
+    }
+    if (this.bgmRequested && this.musicVolume > 0) {
       this.startAmbientBgm();
     }
-    return this.muted;
+    return this.musicVolume;
+  }
+
+  getSfxVolume(): number {
+    return this.sfxVolume;
+  }
+
+  setSfxVolume(volume: number): number {
+    this.sfxVolume = clampVolume(volume, this.sfxVolume);
+    writeStoredVolume(STORAGE_KEY_SFX, this.sfxVolume);
+    if (this.soundApi) {
+      for (const alias of Object.keys(SOUND_FILES) as SoundId[]) {
+        if (this.isMusicId(alias)) continue;
+        try {
+          if (this.soundApi.exists(alias)) {
+            this.soundApi.volume(alias, this.getEffectiveVolume(alias));
+          }
+        } catch {
+          // Ignore audio backend errors
+        }
+      }
+    }
+    return this.sfxVolume;
   }
 }
 

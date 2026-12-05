@@ -133,17 +133,29 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
         </div>
 
         <footer class="menu-footer">
-          <label class="bluff-switch">
-            <input
-              type="checkbox"
-              {...({ switch: '' } as Record<string, unknown>)}
-              checked={snapshot.bluffEnabled}
-              onChange={() => controller.toggleBluffMode()}
-            />
-            <span>
-              {EN_MESSAGES.bluffLabel}: {snapshot.bluffEnabled ? EN_MESSAGES.bluffOn : EN_MESSAGES.bluffOff}
-            </span>
-          </label>
+          <div class="menu-toggles">
+            <label class="bluff-switch" title={EN_MESSAGES.accessibilityHint}>
+              <input
+                type="checkbox"
+                {...({ switch: '' } as Record<string, unknown>)}
+                class="ui-switch"
+                checked={snapshot.accessibilityEnabled}
+                onChange={() => controller.toggleAccessibilityMode()}
+              />
+              <span>{EN_MESSAGES.accessibilityLabel}</span>
+            </label>
+
+            <label class="bluff-switch" title={EN_MESSAGES.bluffHint}>
+              <input
+                type="checkbox"
+                {...({ switch: '' } as Record<string, unknown>)}
+                class="ui-switch"
+                checked={snapshot.bluffEnabled}
+                onChange={() => controller.toggleBluffMode()}
+              />
+              <span>{EN_MESSAGES.bluffLabel}</span>
+            </label>
+          </div>
 
           <button
             type="button"

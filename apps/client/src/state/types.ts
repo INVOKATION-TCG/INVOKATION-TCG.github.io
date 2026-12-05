@@ -6,8 +6,7 @@ import type {
   Move,
   PlayerId,
   PlayerView,
-  PowerSlotIndex,
-  TurnPhase
+  PowerSlotIndex
 } from '@invokation/engine';
 
 export type InteractionSelectionState =
@@ -58,7 +57,6 @@ export type InteractionSelectionState =
       promptDeclineAllowed?: boolean;
       stepBackState?: InteractionSelectionState;
     }
-  | { kind: 'CONFIRM_PHASE_ADVANCE'; nextPhase: TurnPhase; promptText: string }
   | { kind: 'DISCARD_TO_LIMIT'; requiredCount: number; selectedIds: string[] }
   | { kind: 'INSPECT_ZONE'; title: string; cardInstanceIds: string[] }
   | { kind: 'DEV_AI_HAND' };
@@ -93,6 +91,7 @@ export interface ClientSnapshot {
   selection: InteractionSelectionState;
   aiThinking: boolean;
   bluffEnabled: boolean;
+  accessibilityEnabled: boolean;
   selectedPlayerDeckId: string;
   selectedAiDeckId: string;
   log: UiLogEntry[];
@@ -110,6 +109,7 @@ export interface MatchController {
   startMatch(seed?: number): void;
   returnToMenu(): void;
   toggleBluffMode(): void;
+  toggleAccessibilityMode(): void;
   inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
   openZoneInspector(title: string, cardInstanceIds: string[]): void;
   previewPoolCard(cardInstanceId: string | null): void;
@@ -129,8 +129,6 @@ export interface MatchController {
   confirmMultiCards(): void;
   dispatchExplicitMove(move: Move): void;
   rollDice(): void;
-  requestPhaseAdvance(): void;
-  confirmPhaseAdvance(): void;
   advancePhase(): void;
   passPriority(): void;
   toggleDevRevealAiHand(): void;

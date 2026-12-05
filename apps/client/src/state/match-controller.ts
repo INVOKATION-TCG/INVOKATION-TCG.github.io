@@ -14,8 +14,7 @@ import {
   type Move,
   type PlayerId,
   type PlayerView,
-  type PowerSlotIndex,
-  type TurnPhase
+  type PowerSlotIndex
 } from '@invokation/engine';
 import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
@@ -31,15 +30,6 @@ import type {
 export type { ClientSnapshot, InteractionSelectionState, MatchController, PendingExplosionEvent, UiLogEntry };
 
 const AI_STEP_DELAY_MS = 420;
-
-const NEXT_PHASE_MAP: Record<TurnPhase, TurnPhase> = {
-  TURN_0: 'DICE',
-  DICE: 'INVOCATION',
-  INVOCATION: 'BATTLE',
-  BATTLE: 'RESPITE',
-  RESPITE: 'END_OF_TURN',
-  END_OF_TURN: 'DICE'
-};
 
 export class ClientMatchController implements MatchController {
   private matchState: MatchState | null = null;
@@ -64,6 +54,7 @@ export class ClientMatchController implements MatchController {
       selection: { kind: 'IDLE' },
       aiThinking: false,
       bluffEnabled: true,
+      accessibilityEnabled: true,
       selectedPlayerDeckId: 'gladiators-heart',
       selectedAiDeckId: 'mages-wisdom',
       log: [],
@@ -187,6 +178,10 @@ export class ClientMatchController implements MatchController {
       return;
     }
     this.applyHumanOrSystemMove('p1', { type: 'SET_BLUFF_MODE', enabled: nextEnabled });
+  }
+
+  toggleAccessibilityMode(): void {
+    this.emit({ accessibilityEnabled: !this.snapshot.accessibilityEnabled });
   }
 
   inspectCard(cardInstanceId: string | null, anchor: ScreenAnchor | null = null): void {
@@ -801,29 +796,6 @@ export class ClientMatchController implements MatchController {
 
   rollDice(): void {
     this.dispatchExplicitMove({ type: 'ROLL_DICE' });
-  }
-
-  requestPhaseAdvance(): void {
-    const view = this.snapshot.humanView;
-    if (!view || this.snapshot.aiThinking) return;
-    const canAdv = this.snapshot.humanLegalMoves.some((d) => d.move.type === 'ADVANCE_PHASE');
-    if (!canAdv) return;
-    const nextPhase = NEXT_PHASE_MAP[view.phase];
-    this.emit({
-      inspectedCardId: null,
-      inspectedAnchor: null,
-      selection: {
-        kind: 'CONFIRM_PHASE_ADVANCE',
-        nextPhase,
-        promptText: EN_MESSAGES.prompts.confirmPhaseAdvance(EN_MESSAGES.phases[nextPhase])
-      },
-      errorMessage: null
-    });
-  }
-
-  confirmPhaseAdvance(): void {
-    if (this.snapshot.selection.kind !== 'CONFIRM_PHASE_ADVANCE') return;
-    this.advancePhase();
   }
 
   advancePhase(): void {

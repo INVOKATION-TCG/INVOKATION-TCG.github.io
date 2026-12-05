@@ -112,6 +112,7 @@ export class ArenaScene {
     }
     this.lastRolledSignature = rollSig;
     const playableCardIds = this.collectPlayableCardIds(snapshot);
+    const a11y = snapshot.accessibilityEnabled;
 
     // 1. Columns (p2 top, p1 bottom)
     for (const pid of ['p2', 'p1'] as const) {
@@ -153,20 +154,43 @@ export class ArenaScene {
             snapshot.selection.kind === 'SELECT_ATTACK_TARGET' &&
             snapshot.selection.validTargetIds.includes(cardId);
           const isPlayable = isAlpha && playableCardIds.has(cardId);
+          const isActivelySelected =
+            snapshot.inspectedCardId === cardId ||
+            (snapshot.selection.kind === 'SELECT_ATTACK_TARGET' &&
+              snapshot.selection.attackerInstanceId === cardId);
+
+          let highlight: 'NONE' | 'PLAYABLE' | 'TARGET' | 'SELECTED' = 'NONE';
+          let disabled = false;
+
+          if (isAlpha) {
+            if (pid === 'p1') {
+              if (a11y) {
+                if (snapshot.selection.kind === 'SELECT_ATTACK_TARGET') {
+                  highlight = isActivelySelected ? 'SELECTED' : 'NONE';
+                  disabled = !isActivelySelected;
+                } else if (snapshot.selection.kind === 'SELECT_COLUMN') {
+                  highlight = isActivelySelected ? 'SELECTED' : 'NONE';
+                  disabled = !isSelectableCol;
+                } else {
+                  highlight = isActivelySelected ? 'SELECTED' : isPlayable ? 'PLAYABLE' : 'NONE';
+                  disabled = !isPlayable && !isActivelySelected;
+                }
+              } else {
+                highlight = isActivelySelected ? 'SELECTED' : 'NONE';
+              }
+            } else {
+              highlight = snapshot.inspectedCardId === cardId ? 'SELECTED' : isTarget ? 'TARGET' : 'NONE';
+              disabled = a11y && snapshot.selection.kind === 'SELECT_ATTACK_TARGET' && !isTarget;
+            }
+          }
 
           const node = createCardNode({
             width: slot.width - 8,
             height: slot.height - 8,
             instance: inst,
             effectiveForce: isAlpha ? getCardEffectiveForceFromView(view, cardId) : undefined,
-            highlight:
-              snapshot.inspectedCardId === cardId
-                ? 'SELECTED'
-                : isTarget
-                  ? 'TARGET'
-                  : isPlayable
-                    ? 'PLAYABLE'
-                    : 'NONE',
+            highlight,
+            disabled,
             onTap: (anchor) => {
               if (isSelectableCol) {
                 this.controller.selectColumn(colIdx);
@@ -271,7 +295,7 @@ export class ArenaScene {
     // 3. Decks & Arks
     this.renderDeckPile('p1', view.self.deck.length, this.layout.decks.p1);
     this.renderDeckPile('p2', view.opponent.deckCount, this.layout.decks.p2);
-    this.renderArkPile('p1', view.self.ark, view, this.layout.arks.p1);
+    this.renderArkPile('p1', view.self.ark, view, this.layout.arks.p1, a11y ? playableCardIds : undefined);
     this.renderArkPile('p2', view.opponent.ark, view, this.layout.arks.p2);
 
     // 4. Hero's Maps
@@ -301,7 +325,8 @@ export class ArenaScene {
         m.type === 'INVOKE_HERO' ||
         m.type === 'REPAIR_COLUMN' ||
         m.type === 'ACTIVATE_HERO_SKILL' ||
-        m.type === 'ACTIVATE_POWER_AREA_CARD'
+        m.type === 'ACTIVATE_POWER_AREA_CARD' ||
+        m.type === 'ACTIVATE_ARK_ALIGNER'
       ) {
         ids.add(m.cardInstanceId);
       } else if (m.type === 'DECLARE_ATTACK') {
@@ -416,7 +441,8 @@ export class ArenaScene {
     pid: PlayerId,
     arkIds: string[],
     view: PlayerView,
-    slot: ProjectedSlot
+    slot: ProjectedSlot,
+    playableIds?: Set<string>
   ): void {
     const openArk = () =>
       this.controller.openZoneInspector(`${pid === 'p1' ? 'Your' : 'AI'} Ark (${arkIds.length})`, arkIds);
@@ -424,10 +450,12 @@ export class ArenaScene {
     this.drawSlotFrame(slot, `ARK (${arkIds.length})`, 0x6366f1, 0.2, openArk);
     const topId = arkIds[arkIds.length - 1];
     if (topId && view.visibleCards[topId]) {
+      const canActivateTopArk = pid === 'p1' && playableIds?.has(topId);
       const node = createCardNode({
         width: slot.width - 8,
         height: slot.height - 8,
         instance: view.visibleCards[topId],
+        highlight: canActivateTopArk ? 'PLAYABLE' : 'NONE',
         onTap: openArk,
         onTextureLoaded: () => this.rerenderLast()
       });
@@ -485,16 +513,18 @@ export class ArenaScene {
         ) ??
           false);
 
+      const isDimmedMap =
+        pid === 'p1' && !isUsed && !canUse && Boolean(this.lastSnapshot?.accessibilityEnabled);
       const qBox = new Graphics();
       qBox.roundRect(-qw / 2, -qh / 2, qw, qh, 4);
       qBox.fill({
-        color: isUsed ? 0x090d14 : canUse ? 0xfbbf24 : 0x000000,
-        alpha: isUsed ? 0.65 : canUse ? 0.22 : 0.04
+        color: isUsed || isDimmedMap ? 0x090d14 : canUse ? 0xfbbf24 : 0x000000,
+        alpha: isUsed ? 0.65 : canUse ? 0.28 : isDimmedMap ? 0.44 : 0.04
       });
       qBox.stroke({
         color: canUse ? 0xfbbf24 : isUsed ? 0x64748b : 0xfde68a,
-        width: canUse ? 2 : 0.75,
-        alpha: canUse ? 0.95 : 0.35
+        width: canUse ? 2.4 : 0.75,
+        alpha: canUse ? 0.98 : isDimmedMap ? 0.2 : 0.35
       });
       qBox.position.set(slot.x + q.dx * (qw / 2 + 1), wheelCenterY + q.dy * (qh / 2 + 1));
 
@@ -779,26 +809,55 @@ export class ArenaScene {
     const cardH = this.layout.handCardSize.height;
     const spacing = hand.length <= 1 ? 0 : Math.min(cardW + 8, maxSpan / (hand.length - 1));
     const startX = STAGE_WIDTH / 2 - ((hand.length - 1) * spacing) / 2;
+    const a11y = snapshot.accessibilityEnabled;
+    const sel = snapshot.selection;
 
     hand.forEach((cardId, i) => {
       const inst = view.visibleCards[cardId];
       if (!inst) return;
       const isSelected =
         snapshot.inspectedCardId === cardId ||
-        (snapshot.selection.kind === 'DISCARD_TO_LIMIT' &&
-          snapshot.selection.selectedIds.includes(cardId));
+        (sel.kind === 'DISCARD_TO_LIMIT' && sel.selectedIds.includes(cardId)) ||
+        (sel.kind === 'SELECT_MULTI_CARDS' && sel.selectedIds.includes(cardId));
       const isPlayable = playableIds.has(cardId);
+
+      let highlight: 'NONE' | 'PLAYABLE' | 'TARGET' | 'SELECTED' = 'NONE';
+      let disabled = false;
+      let yLift = isSelected ? 10 : 0;
+
+      if (a11y) {
+        if (sel.kind === 'DISCARD_TO_LIMIT' || sel.kind === 'SELECT_MULTI_CARDS') {
+          highlight = isSelected ? 'SELECTED' : 'PLAYABLE';
+          yLift = isSelected ? 12 : 4;
+        } else if (
+          sel.kind === 'SELECT_COLUMN' ||
+          sel.kind === 'SELECT_POWER_SLOT' ||
+          sel.kind === 'SELECT_ATTACK_TARGET'
+        ) {
+          const isSourceCard = 'cardInstanceId' in sel && sel.cardInstanceId === cardId;
+          highlight = isSourceCard ? 'SELECTED' : 'NONE';
+          disabled = !isSourceCard;
+          yLift = isSourceCard ? 12 : 0;
+        } else {
+          highlight = isSelected ? 'SELECTED' : isPlayable ? 'PLAYABLE' : 'NONE';
+          disabled = !isPlayable && !isSelected;
+          yLift = isSelected ? 12 : isPlayable ? 6 : 0;
+        }
+      } else {
+        highlight = isSelected ? 'SELECTED' : 'NONE';
+      }
 
       const node = createCardNode({
         width: cardW,
         height: cardH,
         instance: inst,
         effectiveForce: getCardEffectiveForceFromView(view, cardId),
-        highlight: isSelected ? 'SELECTED' : isPlayable ? 'PLAYABLE' : 'NONE',
+        highlight,
+        disabled,
         onTap: (anchor) => this.controller.selectHandOrArenaCard(cardId, anchor),
         onTextureLoaded: () => this.rerenderLast()
       });
-      node.position.set(startX + i * spacing, this.layout.p1HandY - (isSelected ? 10 : 0));
+      node.position.set(startX + i * spacing, this.layout.p1HandY - yLift);
       this.cardsLayer.addChild(node);
     });
   }
