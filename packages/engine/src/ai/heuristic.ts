@@ -2,6 +2,7 @@ import { getCardDefinition } from '../data/catalog.js';
 import type {
   CardInstance,
   ColumnIndex,
+  EffectTargets,
   LegalMoveDescriptor,
   MapPathId,
   Move,
@@ -26,6 +27,367 @@ function getColumnTopLevel(view: PlayerView, col: readonly string[]): number {
   const inst = view.visibleCards[topId];
   if (!inst) return 0;
   return getCardDefinition(inst.definitionCode).level ?? 0;
+}
+
+function getColumnTopLevels(view: PlayerView): Set<number> {
+  return new Set(view.self.columns.map((c) => getColumnTopLevel(view, c.cards)));
+}
+
+function evaluateKeepPriority(view: PlayerView, cardId: string, byEffect = false): number {
+  const inst = view.visibleCards[cardId];
+  if (!inst) return 0;
+  const def = getCardDefinition(inst.definitionCode);
+  if (byEffect && def.code === 'MAWIEN0027') return -1000;
+
+  const emptyCols = view.self.columns.every((c) => c.cards.length === 0);
+  const colTopLevels = getColumnTopLevels(view);
+  const dupCount = view.self.hand.filter(
+    (id) => id !== cardId && view.visibleCards[id]?.definitionCode === def.code
+  ).length;
+
+  let score = 100 - dupCount * 60;
+  if (def.category === 'HERO' && def.level !== null) {
+    if (def.level === 1) {
+      score += emptyCols ? 500 : 320;
+    } else if (colTopLevels.has(def.level - 1)) {
+      score += 420;
+    } else if (def.level >= 5) {
+      score -= 80 + def.level * 8;
+    } else {
+      score += 40 - def.level * 10;
+    }
+    if (def.code === 'MAWIEN0001') score += 260;
+  } else if (def.category === 'ALIGNER') {
+    score += def.code === 'MAWIEN0031' || def.code === 'MAWIEN0034' ? 350 : 280;
+  } else if (def.code === 'MAWIEN0025' || def.code === 'GLHEIT0035' || def.code === 'MAWIEN0029') {
+    score += 290;
+  } else {
+    score += 120;
+  }
+  return score;
+}
+
+function computeResultingDice(
+  view: PlayerView,
+  defCode: string,
+  targets?: EffectTargets
+): { red: number; blue: number } | null {
+  const r = view.dice.redValue;
+  const b = view.dice.blueValue;
+  if (defCode === 'MAWIEN0031') return { red: 1, blue: b };
+  if (defCode === 'MAWIIT0036' || defCode === 'MAWIEN0032' || defCode === 'MAWIEN0001') {
+    const dt = targets?.dieTarget ?? 'RED';
+    const delta = targets?.dieDelta ?? 0;
+    return { red: dt === 'RED' ? r + delta : r, blue: dt === 'BLUE' ? b + delta : b };
+  }
+  if (defCode === 'GLHEIT0018') {
+    if (r < 1 || r > 6 || b < 1 || b > 6) return null;
+    return { red: 7 - r, blue: 7 - b };
+  }
+  if (defCode === 'GLHEIT0014') {
+    if (Math.abs(r) % 2 === 0 && Math.abs(b) % 2 === 0) {
+      return { red: Math.trunc(r / 2), blue: Math.trunc(b / 2) };
+    }
+    return { red: 1, blue: 1 };
+  }
+  if (defCode === 'MAWIEN0034') {
+    if (targets?.setValue === undefined || !targets.dieTarget) return null;
+    return {
+      red: targets.dieTarget === 'RED' ? targets.setValue : r,
+      blue: targets.dieTarget === 'BLUE' ? targets.setValue : b
+    };
+  }
+  return null;
+}
+
+function scoreRedFixMove(view: PlayerView, d: LegalMoveDescriptor): number {
+  let code = '';
+  let targets: EffectTargets | undefined;
+  if (d.move.type === 'ACTIVATE_POWER_AREA_CARD') {
+    const inst = view.visibleCards[d.move.cardInstanceId];
+    if (!inst) return 0;
+    code = getCardDefinition(inst.definitionCode).code;
+    targets = d.move.targets;
+  } else if (d.move.type === 'ACTIVATE_HERO_SKILL') {
+    const inst = view.visibleCards[d.move.cardInstanceId];
+    if (!inst) return 0;
+    code = getCardDefinition(inst.definitionCode).code;
+    targets = d.move.targets;
+  } else {
+    return 0;
+  }
+  const res = computeResultingDice(view, code, targets);
+  if (!res || res.blue < 1) return 0;
+  const curEff = Math.max(1, view.dice.redValue);
+  const newEff = Math.max(1, res.red);
+  if (res.red >= view.dice.redValue && newEff >= curEff) return 0;
+  if (res.red > view.dice.redValue) return 0;
+
+  const colNextLevels = new Set(
+    view.self.columns
+      .filter((c) => !c.lockedForInvocationsThisTurn)
+      .map((c) => getColumnTopLevel(view, c.cards) + 1)
+  );
+  const matchingHandLevels = view.self.hand
+    .map((id) => view.visibleCards[id] && getCardDefinition(view.visibleCards[id]!.definitionCode))
+    .filter((def) => def && def.category === 'HERO' && def.level !== null && colNextLevels.has(def.level))
+    .map((def) => def!.level!);
+  const unlocksHero = matchingHandLevels.some((lv) => lv >= newEff && lv < curEff);
+
+  let bonus = (curEff - newEff) * 20;
+  if (unlocksHero) bonus += 200;
+  if (newEff === 1) bonus += 30;
+  if (code === 'MAWIEN0001') bonus += 25;
+  return bonus;
+}
+
+function appendMapMovesForView(view: PlayerView, moves: LegalMoveDescriptor[]): void {
+  if (view.phase !== 'INVOCATION' && view.phase !== 'RESPITE') return;
+  if (view.sequence.active) return;
+  const emptyCols = view.self.columns.every((c) => c.cards.length === 0);
+  const maxMap = emptyCols ? 2 : 1;
+  if (view.self.mapPathsUsedThisTurn >= maxMap) return;
+
+  if (!view.self.mapUsedPaths.WARRIOR) {
+    for (const id of view.self.deck) {
+      const inst = view.searchableDeckCards[id];
+      if (!inst) continue;
+      const def = getCardDefinition(inst.definitionCode);
+      if (def.category === 'HERO' && def.level !== null && def.level <= 4) {
+        moves.push({
+          move: { type: 'ACTIVATE_MAP_PATH', pathId: 'WARRIOR' as MapPathId, targetInstanceId: id },
+          label: `Map (q1): Warrior's Path → ${def.name}`
+        });
+      }
+    }
+  }
+  if (!view.self.mapUsedPaths.MERCHANT) {
+    for (const id of view.self.deck) {
+      const inst = view.searchableDeckCards[id];
+      if (!inst) continue;
+      const def = getCardDefinition(inst.definitionCode);
+      if (def.category === 'POWER_UP' || def.category === 'ALIGNER') {
+        moves.push({
+          move: { type: 'ACTIVATE_MAP_PATH', pathId: 'MERCHANT' as MapPathId, targetInstanceId: id },
+          label: `Map (q2): Merchant Path → ${def.name}`
+        });
+      }
+    }
+  }
+  if (!view.self.mapUsedPaths.HERALD) {
+    for (const id of view.self.ark) {
+      const inst = view.visibleCards[id];
+      if (!inst) continue;
+      const def = getCardDefinition(inst.definitionCode);
+      if (def.category === 'HERO') {
+        moves.push({
+          move: { type: 'ACTIVATE_MAP_PATH', pathId: 'HERALD' as MapPathId, targetInstanceId: id },
+          label: `Map (q3): Herald Path → ${def.name}`
+        });
+      }
+    }
+  }
+  if (!view.self.mapUsedPaths.MAGE) {
+    for (const id of view.self.ark) {
+      if (!view.visibleCards[id]) continue;
+      const def = getCardDefinition(view.visibleCards[id]!.definitionCode);
+      moves.push({
+        move: { type: 'ACTIVATE_MAP_PATH', pathId: 'MAGE' as MapPathId, targetInstanceId: id },
+        label: `Map (q4): Mage Path → ${def.name}`
+      });
+    }
+  }
+}
+
+function pickBestMapRecoveryMove(view: PlayerView, legal: LegalMoveDescriptor[]): LegalMoveDescriptor | null {
+  const mapMoves = legal.filter((d) => d.move.type === 'ACTIVATE_MAP_PATH');
+  if (mapMoves.length === 0) return null;
+  const colNextLevels = new Set(
+    view.self.columns
+      .filter((c) => !c.lockedForInvocationsThisTurn)
+      .map((c) => getColumnTopLevel(view, c.cards) + 1)
+  );
+  const redLimit = view.dice.redLimitCleared ? 1 : Math.max(1, view.dice.redValue);
+  const warriorGood = mapMoves.find((d) => {
+    if (d.move.type !== 'ACTIVATE_MAP_PATH' || d.move.pathId !== 'WARRIOR' || !d.move.targetInstanceId) return false;
+    const inst = view.searchableDeckCards[d.move.targetInstanceId];
+    if (!inst) return false;
+    const def = getCardDefinition(inst.definitionCode);
+    return def.level !== null && colNextLevels.has(def.level) && def.level >= redLimit;
+  });
+  if (warriorGood) return warriorGood;
+
+  const merchantRedFix = mapMoves.find((d) => {
+    if (d.move.type !== 'ACTIVATE_MAP_PATH' || d.move.pathId !== 'MERCHANT' || !d.move.targetInstanceId) return false;
+    const code = view.searchableDeckCards[d.move.targetInstanceId]?.definitionCode;
+    return !view.dice.redLimitCleared && view.dice.redValue > 1 && (code === 'MAWIEN0031' || code === 'MAWIEN0034' || code === 'GLHEIT0014' || code === 'MAWIIT0036');
+  });
+  if (merchantRedFix) return merchantRedFix;
+
+  const warriorLv1 = mapMoves.find((d) => {
+    if (d.move.type !== 'ACTIVATE_MAP_PATH' || d.move.pathId !== 'WARRIOR' || !d.move.targetInstanceId) return false;
+    return getCardDefinition(view.searchableDeckCards[d.move.targetInstanceId]!.definitionCode).level === 1;
+  });
+  if (warriorLv1) return warriorLv1;
+
+  const merchantStarter = mapMoves.find((d) => {
+    if (d.move.type !== 'ACTIVATE_MAP_PATH' || d.move.pathId !== 'MERCHANT' || !d.move.targetInstanceId) return false;
+    const code = view.searchableDeckCards[d.move.targetInstanceId]?.definitionCode;
+    return code === 'MAWIEN0025' || code === 'GLHEIT0035';
+  });
+  if (merchantStarter) return merchantStarter;
+
+  const heraldLv1 = mapMoves.find((d) => {
+    if (d.move.type !== 'ACTIVATE_MAP_PATH' || d.move.pathId !== 'HERALD' || !d.move.targetInstanceId) return false;
+    const inst = view.visibleCards[d.move.targetInstanceId];
+    if (!inst) return false;
+    const lv = getCardDefinition(inst.definitionCode).level;
+    return lv !== null && colNextLevels.has(lv);
+  });
+  return heraldLv1 ?? null;
+}
+
+function getOpenPowerSlotForView(view: PlayerView, isPermanent: boolean): PowerSlotIndex {
+  const pid = view.viewerId;
+  for (const s of [0, 1] as const) {
+    const stack = view.powerArea[s].stack;
+    const topId = stack[stack.length - 1];
+    if (!topId) continue;
+    const inst = view.visibleCards[topId];
+    if (inst && inst.commanderId === pid && getCardDefinition(inst.definitionCode).isPermanent) {
+      return isPermanent ? s : (s === 0 ? 1 : 0);
+    }
+  }
+  return 0;
+}
+
+function appendRecoveryMovesForView(view: PlayerView, moves: LegalMoveDescriptor[]): void {
+  if (view.phase !== 'INVOCATION' && view.phase !== 'RESPITE') return;
+  if (view.sequence.active) return;
+
+  for (const cardId of view.self.hand) {
+    const inst = view.visibleCards[cardId];
+    if (!inst) continue;
+    const def = getCardDefinition(inst.definitionCode);
+
+    if (def.code === 'MAWIEN0001' && !inst.skillUsedThisTurn && !inst.skillsNegatedUntilTurnEnd) {
+      const lv1Celts = view.self.deck.filter((did) => {
+        const dInst = view.searchableDeckCards[did];
+        if (!dInst) return false;
+        const dd = getCardDefinition(dInst.definitionCode);
+        return dd.category === 'HERO' && dd.level === 1 && dd.civilization === 'CELT';
+      });
+      if (lv1Celts.length > 0) {
+        const picked = lv1Celts[0]!;
+        const pDef = getCardDefinition(view.searchableDeckCards[picked]!.definitionCode);
+        moves.push({
+          move: {
+            type: 'ACTIVATE_HERO_SKILL',
+            cardInstanceId: cardId,
+            targets: { targetCardInstanceId: picked }
+          },
+          label: `Activate ${def.name} → ${pDef.name}`
+        });
+        if (view.dice.rolledThisTurn) {
+          moves.push({
+            move: {
+              type: 'ACTIVATE_HERO_SKILL',
+              cardInstanceId: cardId,
+              targets: { targetCardInstanceId: picked, dieTarget: 'RED', dieDelta: -1 }
+            },
+            label: `Activate ${def.name} → ${pDef.name} (Red -1)`
+          });
+        }
+      }
+      continue;
+    }
+
+    if (def.category !== 'POWER_UP' || !def.alphaImplemented) continue;
+    const slot = getOpenPowerSlotForView(view, def.isPermanent);
+
+    if (def.code === 'MAWIEN0029') {
+      moves.push({
+        move: { type: 'ACTIVATE_POWER_AREA_CARD', cardInstanceId: cardId, slotIndex: slot, targets: { powerSlotIndex: slot } },
+        label: `Activate ${def.name}`
+      });
+    } else if (def.code === 'MAWIEN0025') {
+      const lv1 = view.self.deck.find((did) => {
+        const dd = view.searchableDeckCards[did] && getCardDefinition(view.searchableDeckCards[did]!.definitionCode);
+        return dd && dd.category === 'HERO' && dd.level === 1;
+      });
+      if (lv1) {
+        moves.push({
+          move: {
+            type: 'ACTIVATE_POWER_AREA_CARD',
+            cardInstanceId: cardId,
+            slotIndex: slot,
+            targets: { targetCardInstanceId: lv1, powerSlotIndex: slot }
+          },
+          label: `Activate ${def.name}`
+        });
+      }
+    } else if (def.code === 'MAWIEN0026') {
+      const merch = view.self.deck.find((did) => {
+        const dd = view.searchableDeckCards[did] && getCardDefinition(view.searchableDeckCards[did]!.definitionCode);
+        return dd && dd.name.includes('Merchant') && dd.code !== 'MAWIEN0026';
+      });
+      if (merch) {
+        moves.push({
+          move: {
+            type: 'ACTIVATE_POWER_AREA_CARD',
+            cardInstanceId: cardId,
+            slotIndex: slot,
+            targets: { targetCardInstanceId: merch, powerSlotIndex: slot }
+          },
+          label: `Activate ${def.name}`
+        });
+      }
+    } else if (def.code === 'MAWIEN0028' && view.self.deck.length >= 1) {
+      moves.push({
+        move: { type: 'ACTIVATE_POWER_AREA_CARD', cardInstanceId: cardId, slotIndex: slot, targets: { powerSlotIndex: slot } },
+        label: `Activate ${def.name}`
+      });
+    } else if (def.code === 'GLHEIT0035') {
+      for (const did of view.self.deck) {
+        const dInst = view.searchableDeckCards[did];
+        if (!dInst) continue;
+        const dd = getCardDefinition(dInst.definitionCode);
+        if (dd.category !== 'HERO' || dd.civilization !== 'ROM' || dd.level === null || dd.level > 3) continue;
+        const colIdx = ([0, 1, 2] as const).find(
+          (c) => !view.self.columns[c].lockedForInvocationsThisTurn && dd.level === getColumnTopLevel(view, view.self.columns[c].cards) + 1
+        );
+        if (colIdx !== undefined) {
+          moves.push({
+            move: {
+              type: 'ACTIVATE_POWER_AREA_CARD',
+              cardInstanceId: cardId,
+              slotIndex: slot,
+              targets: { targetCardInstanceId: did, columnIndex: colIdx, powerSlotIndex: slot }
+            },
+            label: `Activate ${def.name}`
+          });
+          break;
+        }
+      }
+    } else if (def.code === 'GLHEIT0038') {
+      const bricks = view.self.hand.filter((hid) => {
+        if (hid === cardId) return false;
+        const hDef = view.visibleCards[hid] && getCardDefinition(view.visibleCards[hid]!.definitionCode);
+        return hDef && hDef.category === 'HERO' && (hDef.level ?? 0) >= 4 && !getColumnTopLevels(view).has((hDef.level ?? 0) - 1);
+      });
+      if (bricks.length >= 1) {
+        moves.push({
+          move: {
+            type: 'ACTIVATE_POWER_AREA_CARD',
+            cardInstanceId: cardId,
+            slotIndex: slot,
+            targets: { selectedInstanceIds: bricks, powerSlotIndex: slot }
+          },
+          label: `Activate ${def.name}`
+        });
+      }
+    }
+  }
 }
 
 function appendAlignerMovesForView(view: PlayerView, moves: LegalMoveDescriptor[]): void {
@@ -64,7 +426,9 @@ function appendAlignerMovesForView(view: PlayerView, moves: LegalMoveDescriptor[
     } else if (def.code === 'MAWIEN0032') {
       const otherIds = view.self.hand.filter((id) => id !== cardId);
       if (otherIds.length === 0) continue;
-      const discardId = otherIds[0]!;
+      const discardId = [...otherIds].sort(
+        (a, b) => evaluateKeepPriority(view, a, true) - evaluateKeepPriority(view, b, true)
+      )[0]!;
       for (const dir of [
         { dieTarget: 'RED' as const, dieDelta: -3 },
         { dieTarget: 'RED' as const, dieDelta: 3 },
@@ -97,6 +461,53 @@ function appendAlignerMovesForView(view: PlayerView, moves: LegalMoveDescriptor[
         },
         label: `Activate ${def.name}`
       });
+    } else if (def.code === 'GLHEIT0014') {
+      moves.push({
+        move: {
+          type: 'ACTIVATE_POWER_AREA_CARD',
+          cardInstanceId: cardId,
+          slotIndex: 0,
+          targets: { powerSlotIndex: 0 }
+        },
+        label: `Activate ${def.name}`
+      });
+    } else if (def.code === 'MAWIEN0033' && view.phase === 'DICE') {
+      moves.push({
+        move: {
+          type: 'ACTIVATE_POWER_AREA_CARD',
+          cardInstanceId: cardId,
+          slotIndex: 0,
+          targets: { powerSlotIndex: 0 }
+        },
+        label: `Activate ${def.name}`
+      });
+    } else if (def.code === 'MAWIEN0034' && view.dice.redValue + view.dice.blueValue > 7) {
+      const r = view.dice.redValue;
+      const b = view.dice.blueValue;
+      for (const v of [1, 2, 3, 4, 5, 6]) {
+        if (v !== r && v + b <= 7) {
+          moves.push({
+            move: {
+              type: 'ACTIVATE_POWER_AREA_CARD',
+              cardInstanceId: cardId,
+              slotIndex: 0,
+              targets: { dieTarget: 'RED', setValue: v, powerSlotIndex: 0 }
+            },
+            label: `Activate ${def.name} (Red=${v})`
+          });
+        }
+        if (v !== b && r + v <= 7) {
+          moves.push({
+            move: {
+              type: 'ACTIVATE_POWER_AREA_CARD',
+              cardInstanceId: cardId,
+              slotIndex: 0,
+              targets: { dieTarget: 'BLUE', setValue: v, powerSlotIndex: 0 }
+            },
+            label: `Activate ${def.name} (Blue=${v})`
+          });
+        }
+      }
     }
   }
 }
@@ -113,10 +524,71 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
   if (view.priority.kind === 'DISCARD_TO_LIMIT' && view.priority.holder === pid) {
     const excess = view.self.hand.length - 11;
     if (excess > 0) {
+      const sortedDiscards = [...view.self.hand]
+        .sort((a, b) => evaluateKeepPriority(view, a, false) - evaluateKeepPriority(view, b, false))
+        .slice(0, excess);
       moves.push({
-        move: { type: 'DISCARD_CARDS', cardInstanceIds: view.self.hand.slice(0, excess) },
+        move: { type: 'DISCARD_CARDS', cardInstanceIds: sortedDiscards },
         label: `Discard ${excess} excess card(s)`
       });
+    }
+    return moves;
+  }
+
+  // Trigger window prompt resolution
+  if (view.priority.kind === 'TRIGGER_WINDOW' && view.priority.holder === pid) {
+    const prompt = view.pendingPrompt;
+    if (prompt && prompt.playerId === pid) {
+      if (prompt.kind === 'OPTIONAL_DRAW') {
+        if (view.self.deck.length >= 1) {
+          moves.push({ move: { type: 'RESOLVE_PENDING_PROMPT' }, label: prompt.promptLabel });
+        }
+      } else if (prompt.kind === 'DISCARD_FROM_HAND') {
+        const sorted = [...view.self.hand].sort(
+          (a, b) => evaluateKeepPriority(view, a, true) - evaluateKeepPriority(view, b, true)
+        );
+        for (const id of sorted) {
+          const def = getCardDefinition(view.visibleCards[id]!.definitionCode);
+          moves.push({
+            move: { type: 'RESOLVE_PENDING_PROMPT', cardInstanceId: id },
+            label: `${prompt.promptLabel} → ${def.name}`
+          });
+        }
+      } else if (prompt.kind === 'ADD_FROM_DECK') {
+        for (const id of view.self.deck) {
+          const inst = view.searchableDeckCards[id];
+          if (!inst) continue;
+          const def = getCardDefinition(inst.definitionCode);
+          if (prompt.filterHeroOnly && def.category !== 'HERO') continue;
+          if (prompt.filterGladiatorNonAdarma && (!def.name.includes('Gladiator') || def.code === 'GLHEIT0028')) continue;
+          moves.push({
+            move: { type: 'RESOLVE_PENDING_PROMPT', cardInstanceId: id },
+            label: `${prompt.promptLabel} → ${def.name}`
+          });
+        }
+      } else if (prompt.kind === 'INVOKE_FROM_DECK') {
+        for (const id of view.self.deck) {
+          const inst = view.searchableDeckCards[id];
+          if (!inst) continue;
+          const def = getCardDefinition(inst.definitionCode);
+          if (def.category !== 'HERO' || def.level === null) continue;
+          if (prompt.filterHeroTypes && (!def.heroType || !prompt.filterHeroTypes.includes(def.heroType))) continue;
+          if (prompt.maxLevelExclusive !== undefined && def.level >= prompt.maxLevelExclusive) continue;
+          for (let cIdx = 0; cIdx < 3; cIdx++) {
+            const col = view.self.columns[cIdx]!;
+            if (col.lockedForInvocationsThisTurn) continue;
+            if (def.level === getColumnTopLevel(view, col.cards) + 1) {
+              moves.push({
+                move: { type: 'RESOLVE_PENDING_PROMPT', cardInstanceId: id, columnIndex: cIdx as ColumnIndex },
+                label: `${prompt.promptLabel} → ${def.name} (Col ${cIdx + 1})`
+              });
+            }
+          }
+        }
+      }
+      if (prompt.optional) {
+        moves.push({ move: { type: 'PASS_PRIORITY' }, label: 'Done / Decline' });
+      }
     }
     return moves;
   }
@@ -160,6 +632,7 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
       }
     }
 
+    appendMapMovesForView(view, moves);
     moves.push({ move: { type: 'PASS_PRIORITY' }, label: 'Pass priority' });
     return moves;
   }
@@ -187,6 +660,7 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
       }
     }
 
+    appendMapMovesForView(view, moves);
     moves.push({ move: { type: 'PASS_PRIORITY' }, label: 'Pass priority' });
     return moves;
   }
@@ -253,79 +727,12 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
       }
     }
 
-    // Aligners & Non-targeted Power-ups (Rulebook 2.3 & 3.3 Table 1)
+    // Aligners & Starter Recovery Skills/Power-ups (Rulebook 2.3 & 3.3 Table 1)
     appendAlignerMovesForView(view, moves);
-    for (const cardId of view.self.hand) {
-      const inst = view.visibleCards[cardId];
-      if (!inst) continue;
-      const def = getCardDefinition(inst.definitionCode);
-      if (def.code === 'MAWIEN0029') {
-        moves.push({
-          move: {
-            type: 'ACTIVATE_POWER_AREA_CARD',
-            cardInstanceId: cardId,
-            slotIndex: 0
-          },
-          label: `Activate ${def.name}`
-        });
-      }
-    }
+    appendRecoveryMovesForView(view, moves);
 
     // Hero's Map Paths (q1 Warrior, q2 Merchant, q3 Herald, q4 Mage — Rulebook 2.4)
-    const emptyCols = view.self.columns.every((c) => c.cards.length === 0);
-    const maxMap = emptyCols ? 2 : 1;
-    if (view.self.mapPathsUsedThisTurn < maxMap) {
-      if (!view.self.mapUsedPaths.WARRIOR) {
-        for (const id of view.self.deck) {
-          const inst = view.searchableDeckCards[id];
-          if (!inst) continue;
-          const def = getCardDefinition(inst.definitionCode);
-          if (def.category === 'HERO' && def.level !== null && def.level <= 4) {
-            moves.push({
-              move: { type: 'ACTIVATE_MAP_PATH', pathId: 'WARRIOR' as MapPathId, targetInstanceId: id },
-              label: `Map (q1): Warrior's Path → ${def.name}`
-            });
-          }
-        }
-      }
-      if (!view.self.mapUsedPaths.MERCHANT) {
-        for (const id of view.self.deck) {
-          const inst = view.searchableDeckCards[id];
-          if (!inst) continue;
-          const def = getCardDefinition(inst.definitionCode);
-          if (def.category === 'POWER_UP' || def.category === 'ALIGNER') {
-            moves.push({
-              move: { type: 'ACTIVATE_MAP_PATH', pathId: 'MERCHANT' as MapPathId, targetInstanceId: id },
-              label: `Map (q2): Merchant Path → ${def.name}`
-            });
-          }
-        }
-      }
-      if (!view.self.mapUsedPaths.HERALD) {
-        for (const id of view.self.ark) {
-          const inst = view.visibleCards[id];
-          if (!inst) continue;
-          const def = getCardDefinition(inst.definitionCode);
-          if (def.category === 'HERO') {
-            moves.push({
-              move: { type: 'ACTIVATE_MAP_PATH', pathId: 'HERALD' as MapPathId, targetInstanceId: id },
-              label: `Map (q3): Herald Path → ${def.name}`
-            });
-          }
-        }
-      }
-      if (!view.self.mapUsedPaths.MAGE) {
-        for (const id of view.self.ark) {
-          const inst = view.visibleCards[id];
-          if (!inst) continue;
-          const def = getCardDefinition(inst.definitionCode);
-          moves.push({
-            move: { type: 'ACTIVATE_MAP_PATH', pathId: 'MAGE' as MapPathId, targetInstanceId: id },
-            label: `Map (q4): Mage Path → ${def.name}`
-          });
-        }
-      }
-    }
+    appendMapMovesForView(view, moves);
 
     moves.push({
       move: { type: 'ADVANCE_PHASE' },
@@ -344,15 +751,39 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
     }
 
     if (!view.self.cannotAttackRestOfTurn && oppAlphas.length > 0) {
+      const fiatMultiUsed = view.self.columns.some((col) => {
+        if (col.cards.length === 0) return false;
+        const top = view.visibleCards[col.cards[col.cards.length - 1]!];
+        return (
+          top &&
+          !top.skillsNegatedUntilTurnEnd &&
+          getCardDefinition(top.definitionCode).code === 'GLHEIT0025' &&
+          top.attackedCountThisTurn >= 2
+        );
+      });
+      const anyOtherAttacked = view.self.columns.some((col) => {
+        if (col.cards.length === 0) return false;
+        const top = view.visibleCards[col.cards[col.cards.length - 1]!];
+        return top && getCardDefinition(top.definitionCode).code !== 'GLHEIT0025' && top.attackedCountThisTurn > 0;
+      });
       for (const col of view.self.columns) {
         if (col.cards.length === 0) continue;
         const attackerId = col.cards[col.cards.length - 1]!;
         const attacker = view.visibleCards[attackerId];
         if (!attacker || !attacker.wasAlphaAtBattleStart || attacker.cannotAttackThisTurn) continue;
-        const maxAtk = attacker.attachedPowerUpIds.length > 0 ? 2 : 1;
+        const atkDef = getCardDefinition(attacker.definitionCode);
+        if (fiatMultiUsed && atkDef.code !== 'GLHEIT0025') continue;
+        let maxAtk = 1;
+        if (!attacker.skillsNegatedUntilTurnEnd && atkDef.code === 'GLHEIT0025') {
+          maxAtk = anyOtherAttacked ? 1 : 3;
+        }
+        if (attacker.attachedPowerUpIds.some((pid) => view.visibleCards[pid]?.definitionCode === 'GLHEIT0002')) {
+          maxAtk = Math.max(maxAtk, 2);
+        }
         if (attacker.attackedCountThisTurn >= maxAtk) continue;
 
         for (const target of oppAlphas) {
+          if (target.cannotBeAttackedThisTurn) continue;
           moves.push({
             move: {
               type: 'DECLARE_ATTACK',
@@ -387,6 +818,26 @@ export function chooseAIMove(view: PlayerView): Move {
     return legal[0]!.move;
   }
 
+  if (view.priority.kind === 'TRIGGER_WINDOW') {
+    const promptMoves = legal.filter((d) => d.move.type === 'RESOLVE_PENDING_PROMPT');
+    if (promptMoves.length > 0) {
+      if (view.pendingPrompt?.kind === 'OPTIONAL_DRAW' && view.self.deck.length <= 1) {
+        return { type: 'PASS_PRIORITY' };
+      }
+      if (view.pendingPrompt?.kind === 'ADD_FROM_DECK') {
+        const colNext = new Set(view.self.columns.map((c) => getColumnTopLevel(view, c.cards) + 1));
+        const starter = promptMoves.find((d) => {
+          if (d.move.type !== 'RESOLVE_PENDING_PROMPT' || !d.move.cardInstanceId) return false;
+          const lv = getCardDefinition(view.searchableDeckCards[d.move.cardInstanceId]!.definitionCode).level ?? 0;
+          return colNext.has(lv) || lv === 1;
+        });
+        if (starter) return starter.move;
+      }
+      return promptMoves[0]!.move;
+    }
+    return { type: 'PASS_PRIORITY' };
+  }
+
   if (view.sequence.active) {
     // Negate opponent Power-up/Aligner with Veto Power if possible
     const last = view.sequence.entries[view.sequence.entries.length - 1];
@@ -402,12 +853,35 @@ export function chooseAIMove(view: PlayerView): Move {
   }
 
   if (view.priority.kind !== 'NONE') {
+    // Opponent-turn recovery via Hero's Map when holding PHASE_TRANSITION on empty Columns during Respite
+    if (
+      view.turnPlayer !== view.viewerId &&
+      view.priority.kind === 'PHASE_TRANSITION' &&
+      view.phase === 'RESPITE' &&
+      view.self.columns.every((c) => c.cards.length === 0)
+    ) {
+      const smartMap = pickBestMapRecoveryMove(view, legal);
+      if (smartMap) return smartMap.move;
+    }
     return { type: 'PASS_PRIORITY' };
   }
 
   // Always roll dice in DICE phase
   const roll = legal.find((d) => d.move.type === 'ROLL_DICE');
   if (roll) return roll.move;
+
+  // In DICE phase post-roll, consider Paths of Destiny reroll if stuck with Red >= 5 and no Unicorn's Gift
+  if (view.phase === 'DICE' && view.dice.rolledThisTurn && view.dice.redValue >= 5) {
+    const hasUnicorn = view.self.hand.some((id) => view.visibleCards[id]?.definitionCode === 'MAWIEN0031');
+    if (!hasUnicorn) {
+      const paths = legal.find(
+        (d) =>
+          d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+          view.visibleCards[d.move.cardInstanceId]?.definitionCode === 'MAWIEN0033'
+      );
+      if (paths) return paths.move;
+    }
+  }
 
   // Repair discontinuous columns immediately
   const repair = legal.find((d) => d.move.type === 'REPAIR_COLUMN');
@@ -426,28 +900,45 @@ export function chooseAIMove(view: PlayerView): Move {
     return invocations[0]!.move;
   }
 
-  // If blocked in Invocation by Red Die > 1 and no invocations available, use Red Aligner or Warrior's Map
-  if (view.phase === 'INVOCATION' && !view.dice.redLimitCleared && view.dice.redValue > 1) {
-    const redFix = legal.find(
-      (d) =>
-        d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
-        (d.move.targets?.dieTarget === 'RED' ||
-          getCardDefinition(view.visibleCards[d.move.cardInstanceId]!.definitionCode).code === 'GLHEIT0018')
-    );
-    if (redFix) return redFix.move;
-  }
-
-  if (view.phase === 'INVOCATION') {
-    const mapMove = legal.find((d) => d.move.type === 'ACTIVATE_MAP_PATH');
-    if (mapMove && view.self.columns.every((c) => c.cards.length === 0)) {
-      return mapMove.move;
+  // Strictly directional Red-die improvement when blocked in Invocation/Respite (never flip 2 -> 5 or raise Red!)
+  if ((view.phase === 'INVOCATION' || view.phase === 'RESPITE') && !view.dice.redLimitCleared && view.dice.redValue > 1) {
+    const scoredRedFixes = legal
+      .map((d) => ({ d, score: scoreRedFixMove(view, d) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score);
+    if (scoredRedFixes[0]) {
+      return scoredRedFixes[0].d.move;
     }
   }
 
-  // In Battle Phase, attack only when strictly winning Force comparison
+  // Recovery plays when no direct Invocation exists
+  if (view.phase === 'INVOCATION' || view.phase === 'RESPITE') {
+    const recoveryOrder = ['GLHEIT0035', 'MAWIEN0025', 'MAWIEN0001', 'MAWIEN0026', 'MAWIEN0028', 'GLHEIT0038'];
+    for (const code of recoveryOrder) {
+      const found = legal.find(
+        (d) =>
+          (d.move.type === 'ACTIVATE_POWER_AREA_CARD' || d.move.type === 'ACTIVATE_HERO_SKILL') &&
+          view.visibleCards[d.move.cardInstanceId]?.definitionCode === code
+      );
+      if (found) return found.move;
+    }
+
+    const emptyCols = view.self.columns.every((c) => c.cards.length === 0);
+    if (emptyCols || view.self.hand.length <= 4) {
+      const smartMap = pickBestMapRecoveryMove(view, legal);
+      if (smartMap) return smartMap.move;
+    }
+  }
+
+  // In Battle Phase, attack only when strictly winning Force comparison and defender can be attacked
   if (view.phase === 'BATTLE') {
     const winningAttacks = legal.filter((d) => {
       if (d.move.type !== 'DECLARE_ATTACK') return false;
+      const defInst = view.visibleCards[d.move.targetInstanceId];
+      if (defInst?.cannotBeAttackedThisTurn) return false;
+      if (defInst && !defInst.skillsNegatedUntilTurnEnd && getCardDefinition(defInst.definitionCode).code === 'GLHEIT0011') {
+        return false; // Don't futilely slam into unnegated Dweller of the Depths
+      }
       const atkForce = getViewEffectiveForce(view, d.move.attackerInstanceId);
       const defForce = getViewEffectiveForce(view, d.move.targetInstanceId);
       return atkForce > defForce;

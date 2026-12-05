@@ -17,6 +17,15 @@ export interface LocaleMessages {
   cancel: string;
   back: string;
   confirmDiscard: string;
+  confirmSelection: string;
+  chooseOptions: string;
+  backToPool: string;
+  viewDeckCards: string;
+  viewColumnStack: string;
+  devAiHand: string;
+  confirmAdvanceBtn: string;
+  declinePrompt: string;
+  confirmMultiShuffle: string;
   close: string;
   aiThinking: string;
   yourTurn: string;
@@ -48,6 +57,9 @@ export interface LocaleMessages {
     selectArenaTarget: string;
     selectSecondaryOption: string;
     chooseAction: string;
+    confirmPhaseAdvance: (phaseLabel: string) => string;
+    confirmPhaseHint: string;
+    selectMultiShuffle: string;
     discardExcess: (count: number) => string;
   };
   winReasons: Record<string, string>;
@@ -70,6 +82,15 @@ export const EN_MESSAGES: LocaleMessages = {
   cancel: 'Cancel',
   back: 'Back',
   confirmDiscard: 'Confirm Discard',
+  confirmSelection: 'Confirm Selection',
+  chooseOptions: 'Choose Options →',
+  backToPool: '← Back to Cards',
+  viewDeckCards: 'View Deck Cards',
+  viewColumnStack: 'View Column Stack',
+  devAiHand: 'Dev: AI Hand',
+  confirmAdvanceBtn: 'Confirm',
+  declinePrompt: 'Decline / Skip',
+  confirmMultiShuffle: 'Shuffle Selected & Draw',
   close: 'Close',
   aiThinking: 'AI thinking…',
   yourTurn: 'Your Turn',
@@ -122,6 +143,9 @@ export const EN_MESSAGES: LocaleMessages = {
     selectArenaTarget: 'Choose a target card on the Arena',
     selectSecondaryOption: 'Choose how to apply this effect',
     chooseAction: 'Choose Card Action',
+    confirmPhaseAdvance: (phaseLabel: string) => `Confirm ${phaseLabel}?`,
+    confirmPhaseHint: 'Proceeding will pass Phase Transition priority to the challenger.',
+    selectMultiShuffle: 'Select 1 or more cards from your hand to shuffle into your Deck and draw the same amount',
     discardExcess: (count: number) => `End of Turn Hand Limit: Discard ${count} card(s) down to 11`
   },
   winReasons: {

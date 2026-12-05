@@ -1,5 +1,5 @@
 import { getCardDefinition } from '../data/catalog.js';
-import { pushTop, removeById, shuffleSeeded } from '../core/collections.js';
+import { drawTop, pushTop, removeById, shuffleSeeded } from '../core/collections.js';
 import {
   canInvokeIntoColumn,
   findHeroLocation,
@@ -10,6 +10,12 @@ import {
 import { alignDie } from '../core/dice.js';
 import { sendToOwnerArk } from '../core/ownership.js';
 import { drawCardsWithDeckOutCheck } from '../core/phases.js';
+import {
+  applyManicaArkTriggers,
+  discardCardByEffect,
+  enqueuePendingPrompt,
+  maybeEnqueueMagesWordPrompt
+} from '../core/prompts.js';
 import type { ColumnIndex, EffectTargets, MatchState, PlayerId } from '../types.js';
 import type { CardEffectHandler } from './registry.js';
 
@@ -182,7 +188,7 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
           [pid]: { ...p, columns: newCols }
         }
       };
-      return next;
+      return maybeEnqueueMagesWordPrompt(next, pid, targetId);
     }
   },
   {
@@ -235,7 +241,7 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
         sendToOwnerArk
       );
       const [shuffled, rngState] = shuffleSeeded(next.players[pid].deck, next.rngState);
-      return {
+      next = {
         ...next,
         rngState,
         players: {
@@ -243,6 +249,7 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
           [pid]: { ...next.players[pid], deck: shuffled }
         }
       };
+      return maybeEnqueueMagesWordPrompt(next, pid, targetId);
     }
   },
   {
@@ -426,13 +433,14 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
         { subjectToDice, sourceZone: 'ARK' },
         sendToOwnerArk
       );
-      return {
+      next = {
         ...next,
         players: {
           ...next.players,
           [pid]: { ...next.players[pid], cannotAttackRestOfTurn: true }
         }
       };
+      return maybeEnqueueMagesWordPrompt(next, pid, targetId);
     }
   },
   {
@@ -487,7 +495,8 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
           [targetId]: { ...next.cards[targetId]!, cannotAttackThisTurn: true }
         }
       };
-      return drawCardsWithDeckOutCheck(next, opp, 1);
+      next = drawCardsWithDeckOutCheck(next, opp, 1);
+      return maybeEnqueueMagesWordPrompt(next, pid, targetId);
     }
   },
   {
@@ -535,6 +544,234 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
         }
       };
       return next;
+    }
+  },
+  {
+    code: 'GLHEIT0011', // Dweller of the Depths: Arena: On attack, discard 1 to redirect to self. Cannot fall in battle.
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (state.sequence.active || state.priority.kind !== 'PRE_ATTACK' || !state.priority.pendingAttack) {
+        return false;
+      }
+      if (state.priority.pendingAttack.defenderId === cardInstanceId) return false;
+      const loc = findHeroLocation(state, cardInstanceId);
+      if (!loc || !loc.isAlpha || loc.playerId !== playerId) return false;
+      const hand = state.players[playerId].hand;
+      if (hand.length === 0) return false;
+      if (targets?.discardInstanceIds) {
+        const d = targets.discardInstanceIds[0];
+        return !!d && hand.includes(d);
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return state.players[playerId].hand.map((id) => ({ discardInstanceIds: [id] }));
+    },
+    resolve(state, entry) {
+      if (state.priority.kind !== 'PRE_ATTACK' || !state.priority.pendingAttack) return state;
+      const selfLoc = findHeroLocation(state, entry.sourceInstanceId);
+      if (!selfLoc?.isAlpha) return state;
+      const pid = entry.activatingPlayerId;
+      const discardId = entry.targets.discardInstanceIds?.[0] ?? state.players[pid].hand[0];
+      if (!discardId || !state.players[pid].hand.includes(discardId)) return state;
+      const next = discardCardByEffect(state, discardId);
+      if (!next.priority.pendingAttack) return next;
+      return {
+        ...next,
+        priority: {
+          ...next.priority,
+          pendingAttack: {
+            ...next.priority.pendingAttack,
+            defenderId: entry.sourceInstanceId
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'GLHEIT0023', // Herald of Destiny: Hand: Discard self to send top 2 of deck to Ark, add Heroes from those 2
+    canActivate(state, playerId, cardInstanceId) {
+      return (
+        state.players[playerId].hand.includes(cardInstanceId) &&
+        state.players[playerId].deck.length >= 2
+      );
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      if (!state.players[pid].hand.includes(entry.sourceInstanceId)) return state;
+      let next = sendToOwnerArk(state, entry.sourceInstanceId);
+      const top2 = drawTop(next.players[pid].deck, 2);
+      if (!top2) return next;
+      const pAfterDiscard = next.players[pid];
+      let newArk = pAfterDiscard.ark;
+      let newHand = pAfterDiscard.hand;
+      for (const id of top2.drawn) {
+        const def = getCardDefinition(next.cards[id]!.definitionCode);
+        if (def.category === 'HERO') {
+          newHand = pushTop(newHand, id);
+        } else {
+          newArk = pushTop(newArk, id);
+        }
+      }
+      return {
+        ...next,
+        players: {
+          ...next.players,
+          [pid]: {
+            ...pAfterDiscard,
+            deck: top2.rest,
+            ark: newArk,
+            hand: newHand
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'GLHEIT0025', // Gladiator Fiamma Rudis: Continuous combat rule handled in combat.ts
+    canActivate() {
+      return false;
+    },
+    enumerateTargets() {
+      return [];
+    },
+    resolve(state) {
+      return state;
+    }
+  },
+  {
+    code: 'GLHEIT0028', // Gladiator Adarma: Hand: Discard 1 "Gladiator" card -> search on Power-up target
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (!state.players[playerId].hand.includes(cardInstanceId)) return false;
+      const candidates = state.players[playerId].hand.filter((id) => {
+        if (id === cardInstanceId) return false;
+        return getCardDefinition(state.cards[id]!.definitionCode).name.includes('Gladiator');
+      });
+      if (candidates.length === 0) return false;
+      if (targets?.discardInstanceIds) {
+        const d = targets.discardInstanceIds[0];
+        return !!d && candidates.includes(d);
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      return state.players[playerId].hand
+        .filter((id) => id !== cardInstanceId && getCardDefinition(state.cards[id]!.definitionCode).name.includes('Gladiator'))
+        .map((id) => ({ discardInstanceIds: [id] }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const candidates = state.players[pid].hand.filter((id) => {
+        if (id === entry.sourceInstanceId) return false;
+        return getCardDefinition(state.cards[id]!.definitionCode).name.includes('Gladiator');
+      });
+      const discardId = entry.targets.discardInstanceIds?.[0] ?? candidates[0];
+      if (!discardId || !state.players[pid].hand.includes(discardId)) return state;
+      const next = discardCardByEffect(state, discardId);
+      return {
+        ...next,
+        nextTurnFlags: {
+          ...next.nextTurnFlags,
+          adarmaSearchOnPowerUpByPlayer: {
+            ...next.nextTurnFlags.adarmaSearchOnPowerUpByPlayer,
+            [pid]: true
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'MAWIEN0014', // Keeper of the Triskelion: Arena: 3 Alphas -> send 2 cols to Ark, Align ±3, Invoke <=3 Mages
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn) return false;
+      if (getAlphaHeroesOf(state, playerId).length !== 3) return false;
+      if (targets?.selectedColumnIndices) {
+        const [a, b] = targets.selectedColumnIndices;
+        if (a === b) return false;
+        const p = state.players[playerId];
+        if (p.columns[a].cards.length === 0 || p.columns[b].cards.length === 0) return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      if (getAlphaHeroesOf(state, playerId).length !== 3) return [];
+      const selfLoc = findHeroLocation(state, cardInstanceId);
+      const pairs: [ColumnIndex, ColumnIndex][] = [
+        [0, 1],
+        [0, 2],
+        [1, 2]
+      ];
+      // Prefer clearing the two columns that do NOT remove Keeper if Keeper sits on one
+      const sortedPairs = pairs.sort((pA, pB) => {
+        const aHasSelf = selfLoc ? (pA.includes(selfLoc.columnIndex) ? 1 : 0) : 0;
+        const bHasSelf = selfLoc ? (pB.includes(selfLoc.columnIndex) ? 1 : 0) : 0;
+        return aHasSelf - bHasSelf;
+      });
+      const out: EffectTargets[] = [];
+      for (const pair of sortedPairs) {
+        for (const dieTarget of ['RED', 'BLUE'] as const) {
+          for (const dieDelta of [-3, 3]) {
+            out.push({ selectedColumnIndices: pair, dieTarget, dieDelta });
+          }
+        }
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      if (getAlphaHeroesOf(state, pid).length !== 3) return state;
+      const cols = entry.targets.selectedColumnIndices ?? ([0, 1] as [ColumnIndex, ColumnIndex]);
+      if (cols[0] === cols[1]) return state;
+      const colCardsA = state.players[pid].columns[cols[0]].cards;
+      const colCardsB = state.players[pid].columns[cols[1]].cards;
+      if (colCardsA.length === 0 || colCardsB.length === 0) return state;
+
+      const prevPowerArea = state.powerArea;
+      let next = state;
+      for (const cid of [...colCardsA, ...colCardsB]) {
+        next = sendToOwnerArk(next, cid);
+      }
+      next = applyManicaArkTriggers(prevPowerArea, next);
+      next = alignDie(next, entry.targets.dieTarget ?? 'RED', entry.targets.dieDelta ?? -3);
+
+      const explicit = entry.targets.selectedInstanceIds;
+      if (explicit && explicit.length > 0) {
+        for (const hid of explicit.slice(0, 3)) {
+          if (!next.players[pid].deck.includes(hid)) continue;
+          const colIdx = getLegalColumnForHero(next, pid, hid, false, 'DECK');
+          if (colIdx !== null) {
+            next = placeHeroIntoColumn(next, pid, hid, colIdx, { subjectToDice: false, sourceZone: 'DECK' }, sendToOwnerArk);
+            next = maybeEnqueueMagesWordPrompt(next, pid, hid);
+          }
+        }
+        const [shuffled, rngState] = shuffleSeeded(next.players[pid].deck, next.rngState);
+        return {
+          ...next,
+          rngState,
+          players: { ...next.players, [pid]: { ...next.players[pid], deck: shuffled } }
+        };
+      }
+
+      const hasMage = next.players[pid].deck.some((id) => {
+        const d = getCardDefinition(next.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.heroType === 'MAG' && getLegalColumnForHero(next, pid, id, false, 'DECK') !== null;
+      });
+      if (!hasMage) return next;
+      return enqueuePendingPrompt(next, {
+        playerId: pid,
+        kind: 'INVOKE_FROM_DECK',
+        sourceCode: 'MAWIEN0014',
+        sourceInstanceId: entry.sourceInstanceId,
+        optional: true,
+        remainingCount: 3,
+        filterHeroTypes: ['MAG'],
+        subjectToDice: false,
+        shuffleDeckOnFinish: true,
+        promptLabel: 'Keeper of the Triskelion: Invoke up to 3 Mage Heroes from your deck'
+      });
     }
   }
 ];

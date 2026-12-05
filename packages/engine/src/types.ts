@@ -59,6 +59,7 @@ export interface CardInstance {
   attackedCountThisTurn: number;
   wasAlphaAtBattleStart: boolean;
   cannotAttackThisTurn: boolean;
+  cannotBeAttackedThisTurn?: boolean;
   cannotFallInBattleRemaining: number;
   skillUsedThisTurn: boolean;
   skillsNegatedUntilTurnEnd: boolean;
@@ -89,14 +90,35 @@ export interface PowerAreaSlot {
 
 export interface EffectTargets {
   columnIndex?: ColumnIndex;
+  selectedColumnIndices?: [ColumnIndex, ColumnIndex];
   powerSlotIndex?: PowerSlotIndex;
   targetCardInstanceId?: string;
   secondaryTargetCardInstanceId?: string;
   targetPlayerId?: PlayerId;
   dieTarget?: 'RED' | 'BLUE';
   dieDelta?: number;
+  setValue?: number;
   discardInstanceIds?: string[];
   selectedInstanceIds?: string[];
+}
+
+export interface PendingTriggerPrompt {
+  id: string;
+  playerId: PlayerId;
+  kind: 'DISCARD_FROM_HAND' | 'ADD_FROM_DECK' | 'INVOKE_FROM_DECK' | 'OPTIONAL_DRAW';
+  sourceCode: string;
+  sourceInstanceId?: string;
+  optional: boolean;
+  remainingCount: number;
+  filterHeroOnly?: boolean;
+  filterGladiatorNonAdarma?: boolean;
+  filterHeroTypes?: HeroType[];
+  maxLevelExclusive?: number;
+  subjectToDice?: boolean;
+  drawCountOnAccept?: number;
+  triggerMerchantDrawOnDiscard?: boolean;
+  shuffleDeckOnFinish?: boolean;
+  promptLabel: string;
 }
 
 export interface SequenceEntry {
@@ -171,6 +193,8 @@ export interface MatchState {
   dice: DiceState;
   sequence: SequenceState;
   priority: PriorityWindow;
+  pendingPrompts: PendingTriggerPrompt[];
+  returnPriorityAfterPrompts?: PriorityWindow | null;
   winner: PlayerId | 'DRAW' | null;
   winReason: string | null;
   log: MatchEvent[];
@@ -181,6 +205,9 @@ export interface MatchState {
     drawPerOpponentInvokeByPlayer: Record<PlayerId, number>;
     onlyOneAttackerIfMultiAttackUsedByPlayer: Record<PlayerId, boolean>;
     adarmaSearchOnPowerUpByPlayer: Record<PlayerId, boolean>;
+    magesWordUsedThisTurnByPlayer: Record<PlayerId, boolean>;
+    opponentInvokedCountByPlayer: Record<PlayerId, number>;
+    energyInMotionActiveByPlayer: Record<PlayerId, boolean>;
   };
 }
 
@@ -201,6 +228,7 @@ export interface PlayerView {
   dice: DiceState;
   sequence: SequenceState;
   priority: PriorityWindow;
+  pendingPrompt?: PendingTriggerPrompt | null;
   winner: PlayerId | 'DRAW' | null;
   winReason: string | null;
   recentLog: MatchEvent[];
@@ -219,6 +247,8 @@ export type Move =
       targets?: EffectTargets;
     }
   | { type: 'ACTIVATE_MAP_PATH'; pathId: MapPathId; targetInstanceId?: string }
+  | { type: 'ACTIVATE_ARK_ALIGNER'; cardInstanceId: string; discardInstanceId: string }
+  | { type: 'RESOLVE_PENDING_PROMPT'; cardInstanceId?: string; columnIndex?: ColumnIndex }
   | { type: 'DISCARD_CARDS'; cardInstanceIds: string[] }
   | { type: 'SET_BLUFF_MODE'; enabled: boolean }
   | { type: 'ADVANCE_PHASE' }

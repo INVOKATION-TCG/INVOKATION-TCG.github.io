@@ -2,7 +2,7 @@ import { ALIGNER_HANDLERS } from './cards/aligners.js';
 import { HERO_HANDLERS } from './cards/heroes.js';
 import { POWERUP_HANDLERS } from './cards/powerups.js';
 import { getCardEffectHandler, registerCardEffects } from './cards/registry.js';
-import { shuffleSeeded } from './core/collections.js';
+import { pushTop, removeById, shuffleSeeded } from './core/collections.js';
 import {
   canInvokeIntoColumn,
   findHeroLocation,
@@ -27,6 +27,16 @@ import {
   enterPhase,
   nextTurnPhase
 } from './core/phases.js';
+import {
+  activatePendingPromptWindowIfNeeded,
+  applyManicaArkTriggers,
+  declineHeadPendingPrompt,
+  discardCardByEffect,
+  getPromptCandidateCards,
+  getPromptCandidateColumns,
+  maybeEnqueueMagesWordPrompt,
+  resolveHeadPendingPrompt
+} from './core/prompts.js';
 import { getPlayerView } from './core/player-view.js';
 import { normalizeSeed, rollD6 } from './core/rng.js';
 import {
@@ -141,7 +151,10 @@ function resolveEffectEntry(state: MatchState, entry: SequenceEntry): MatchState
 function hasReactiveMovesInWindow(state: MatchState, playerId: PlayerId): boolean {
   const legal = getLegalMoves(state, playerId);
   return legal.some(
-    (d) => d.move.type !== 'PASS_PRIORITY' && d.move.type !== 'SET_BLUFF_MODE'
+    (d) =>
+      d.move.type !== 'PASS_PRIORITY' &&
+      d.move.type !== 'SET_BLUFF_MODE' &&
+      d.move.type !== 'ACTIVATE_MAP_PATH'
   );
 }
 
@@ -152,6 +165,7 @@ function advanceEmptyPriorityIfBluffDisabled(state: MatchState): MatchState {
     next.winner === null &&
     next.priority.kind !== 'NONE' &&
     next.priority.kind !== 'DISCARD_TO_LIMIT' &&
+    next.priority.kind !== 'TRIGGER_WINDOW' &&
     next.bluffMode[next.priority.holder] === false &&
     guard < 16
   ) {
@@ -170,6 +184,10 @@ function passPriorityInternal(state: MatchState, playerId: PlayerId): MatchState
   }
   if (state.priority.holder !== playerId) {
     throw new Error(`Player ${playerId} does not hold priority`);
+  }
+
+  if (state.priority.kind === 'TRIGGER_WINDOW') {
+    return declineHeadPendingPrompt(state, playerId);
   }
 
   let next = appendLog(state, 'PASS_PRIORITY', playerId);
@@ -196,7 +214,10 @@ function passPriorityInternal(state: MatchState, playerId: PlayerId): MatchState
     if (next.winner) return next;
 
     if (next.priority.kind === 'PRE_ATTACK') {
+      const prevPowerArea = next.powerArea;
       next = resolvePendingAttack(next);
+      next = applyManicaArkTriggers(prevPowerArea, next);
+      next = activatePendingPromptWindowIfNeeded(next);
     }
 
     return next;
@@ -223,7 +244,10 @@ function passPriorityInternal(state: MatchState, playerId: PlayerId): MatchState
   }
 
   if (kind === 'PRE_ATTACK') {
-    return resolvePendingAttack(next);
+    const prevPowerArea = next.powerArea;
+    next = resolvePendingAttack(next);
+    next = applyManicaArkTriggers(prevPowerArea, next);
+    return activatePendingPromptWindowIfNeeded(next);
   }
 
   // POST_ACTION, POST_FALL, TRIGGER_WINDOW -> return to turn player main priority
@@ -306,6 +330,8 @@ export function createMatch(config: MatchConfig): MatchState {
       pendingFallIds: [],
       pendingInvokedHeroId: null
     },
+    pendingPrompts: [],
+    returnPriorityAfterPrompts: null,
     winner: null,
     winReason: null,
     log: [],
@@ -315,7 +341,10 @@ export function createMatch(config: MatchConfig): MatchState {
       combatDrawOnFallByPlayer: { p1: false, p2: false },
       drawPerOpponentInvokeByPlayer: { p1: 0, p2: 0 },
       onlyOneAttackerIfMultiAttackUsedByPlayer: { p1: false, p2: false },
-      adarmaSearchOnPowerUpByPlayer: { p1: false, p2: false }
+      adarmaSearchOnPowerUpByPlayer: { p1: false, p2: false },
+      magesWordUsedThisTurnByPlayer: { p1: false, p2: false },
+      opponentInvokedCountByPlayer: { p1: 0, p2: 0 },
+      energyInMotionActiveByPlayer: { p1: false, p2: false }
     }
   };
 
@@ -353,6 +382,90 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
 
   if (move.type === 'DISCARD_CARDS') {
     const next = discardCardsForHandLimit(state, playerId, move.cardInstanceIds);
+    return advanceEmptyPriorityIfBluffDisabled(next);
+  }
+
+  if (move.type === 'RESOLVE_PENDING_PROMPT') {
+    const next = resolveHeadPendingPrompt(state, playerId, move);
+    const logged = appendLog(next, 'RESOLVE_PENDING_PROMPT', playerId, {
+      cardInstanceId: move.cardInstanceId
+    });
+    return advanceEmptyPriorityIfBluffDisabled(logged);
+  }
+
+  if (move.type === 'ACTIVATE_ARK_ALIGNER') {
+    if (state.turnPlayer !== playerId || state.priority.kind !== 'NONE' || state.sequence.active) {
+      throw new Error('Can only return Paths of Destiny from Ark on your open priority');
+    }
+    if (state.phase === 'END_OF_TURN') {
+      throw new Error('Aligners cannot be activated during End of Turn');
+    }
+    const p = state.players[playerId];
+    if (!p.ark.includes(move.cardInstanceId)) {
+      throw new Error('Aligner must be in your Ark');
+    }
+    if (getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode).code !== 'MAWIEN0033') {
+      throw new Error('Selected Ark card cannot return itself to hand');
+    }
+    if (!p.hand.includes(move.discardInstanceId)) {
+      throw new Error('Must discard 1 card from your hand');
+    }
+    let next = discardCardByEffect(state, move.discardInstanceId);
+    if (next.winner) return next;
+    const pAfter = next.players[playerId];
+    next = {
+      ...next,
+      players: {
+        ...next.players,
+        [playerId]: {
+          ...pAfter,
+          ark: removeById(pAfter.ark, move.cardInstanceId),
+          hand: pushTop(pAfter.hand, move.cardInstanceId)
+        }
+      },
+      priority: {
+        kind: 'POST_ACTION',
+        holder: opponentOf(playerId),
+        pendingAttack: null,
+        pendingFallIds: [],
+        pendingInvokedHeroId: null
+      }
+    };
+    next = appendLog(next, 'ACTIVATE_ARK_ALIGNER', playerId, {
+      cardInstanceId: move.cardInstanceId,
+      discardInstanceId: move.discardInstanceId
+    });
+    return advanceEmptyPriorityIfBluffDisabled(next);
+  }
+
+  if (move.type === 'ACTIVATE_MAP_PATH') {
+    const isPriorityHolder =
+      state.priority.kind === 'NONE'
+        ? state.turnPlayer === playerId
+        : state.priority.holder === playerId;
+    if (!isPriorityHolder || state.sequence.active) {
+      throw new Error('Cannot activate Hero Map without holding Sequence-initiating priority');
+    }
+    let next = resolveMapPath(state, playerId, move.pathId, move.targetInstanceId);
+    next = appendLog(next, 'ACTIVATE_MAP_PATH', playerId, { pathId: move.pathId });
+    const preservedPriority =
+      state.priority.kind === 'PHASE_TRANSITION' || state.priority.kind === 'PRE_ATTACK'
+        ? {
+            ...state.priority,
+            holder: opponentOf(playerId),
+            pendingInvokedHeroId: null
+          }
+        : {
+            kind: 'POST_ACTION' as const,
+            holder: opponentOf(playerId),
+            pendingAttack: null,
+            pendingFallIds: [],
+            pendingInvokedHeroId: null
+          };
+    next = {
+      ...next,
+      priority: preservedPriority
+    };
     return advanceEmptyPriorityIfBluffDisabled(next);
   }
 
@@ -552,6 +665,7 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
     });
     if (!check.ok) throw new Error(check.reason);
 
+    const prevPowerArea = state.powerArea;
     let next = placeHeroIntoColumn(
       state,
       playerId,
@@ -560,6 +674,7 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
       { subjectToDice: true, sourceZone: 'HAND' },
       sendToOwnerArk
     );
+    next = applyManicaArkTriggers(prevPowerArea, next);
     next = appendLog(next, 'INVOKE_HERO', playerId, {
       cardInstanceId: move.cardInstanceId,
       columnIndex: move.columnIndex
@@ -568,32 +683,14 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
     // Rulebook 7.1: Lv8 Win Condition ends Challenge immediately before response window
     if (next.winner) return next;
 
-    next = {
-      ...next,
-      priority: {
-        kind: 'POST_ACTION',
-        holder: opponentOf(playerId),
-        pendingAttack: null,
-        pendingFallIds: [],
-        pendingInvokedHeroId: move.cardInstanceId
-      }
-    };
-    return advanceEmptyPriorityIfBluffDisabled(next);
-  }
-
-  if (move.type === 'ACTIVATE_MAP_PATH') {
-    let next = resolveMapPath(state, playerId, move.pathId, move.targetInstanceId);
-    next = appendLog(next, 'ACTIVATE_MAP_PATH', playerId, { pathId: move.pathId });
-    next = {
-      ...next,
-      priority: {
-        kind: 'POST_ACTION',
-        holder: opponentOf(playerId),
-        pendingAttack: null,
-        pendingFallIds: [],
-        pendingInvokedHeroId: null
-      }
-    };
+    next = maybeEnqueueMagesWordPrompt(next, playerId, move.cardInstanceId);
+    next = activatePendingPromptWindowIfNeeded(next, {
+      kind: 'POST_ACTION',
+      holder: opponentOf(playerId),
+      pendingAttack: null,
+      pendingFallIds: [],
+      pendingInvokedHeroId: move.cardInstanceId
+    });
     return advanceEmptyPriorityIfBluffDisabled(next);
   }
 
@@ -602,6 +699,11 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
     if (!check.ok) throw new Error(check.reason);
 
     const attacker = state.cards[move.attackerInstanceId]!;
+    const attackerDef = getCardDefinition(attacker.definitionCode);
+    const triggersMultiAttackLock =
+      attackerDef.code === 'GLHEIT0025' &&
+      !attacker.skillsNegatedUntilTurnEnd &&
+      attacker.attackedCountThisTurn >= 1;
     let next: MatchState = {
       ...state,
       cards: {
@@ -618,6 +720,15 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
           hasAttackedThisTurn: true
         }
       },
+      nextTurnFlags: triggersMultiAttackLock
+        ? {
+            ...state.nextTurnFlags,
+            onlyOneAttackerIfMultiAttackUsedByPlayer: {
+              ...state.nextTurnFlags.onlyOneAttackerIfMultiAttackUsedByPlayer,
+              [playerId]: true
+            }
+          }
+        : state.nextTurnFlags,
       priority: {
         kind: 'PRE_ATTACK',
         holder: opponentOf(playerId),
@@ -670,6 +781,39 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
       ? state.turnPlayer === playerId
       : state.priority.holder === playerId;
   if (!isHolder || state.priority.kind === 'DISCARD_TO_LIMIT') return base;
+
+  if (state.priority.kind === 'TRIGGER_WINDOW') {
+    const head = state.pendingPrompts[0];
+    if (!head || head.playerId !== playerId) return [];
+    const promptMoves: LegalMoveDescriptor[] = [];
+    if (head.kind === 'OPTIONAL_DRAW') {
+      promptMoves.push({
+        move: { type: 'RESOLVE_PENDING_PROMPT' },
+        label: head.promptLabel
+      });
+    } else {
+      for (const cid of getPromptCandidateCards(state, head)) {
+        const def = getCardDefinition(state.cards[cid]!.definitionCode);
+        if (head.kind === 'INVOKE_FROM_DECK') {
+          for (const colIdx of getPromptCandidateColumns(state, head, cid)) {
+            promptMoves.push({
+              move: { type: 'RESOLVE_PENDING_PROMPT', cardInstanceId: cid, columnIndex: colIdx },
+              label: `${head.promptLabel} → ${def.name} (Col ${colIdx + 1})`
+            });
+          }
+        } else {
+          promptMoves.push({
+            move: { type: 'RESOLVE_PENDING_PROMPT', cardInstanceId: cid },
+            label: `${head.promptLabel} → ${def.name}`
+          });
+        }
+      }
+    }
+    if (head.optional) {
+      promptMoves.push({ move: { type: 'PASS_PRIORITY' }, label: 'Done / Decline' });
+    }
+    return promptMoves;
+  }
 
   const existingKeys = new Set(base.map((d) => canonicalMoveKey(d.move)));
 
@@ -738,8 +882,8 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
     }
   }
 
-  // Enumerate all eligible Hero's Map targets (q1-q4) during Invocation / Respite open priority
-  if (state.turnPlayer === playerId && state.priority.kind === 'NONE' && !state.sequence.active) {
+  // Enumerate all eligible Hero's Map targets (q1-q4) during Invocation / Respite open priority (on either player's turn per Rulebook 13.1 & 13.5.1)
+  if (!state.sequence.active) {
     for (const pathId of ALL_MAP_PATHS) {
       if (!canActivateMapPath(state, playerId, pathId).ok) continue;
       const meta = MAP_QUADRANT_META[pathId];
@@ -752,6 +896,36 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
           base.push({
             move,
             label: `Map (${meta.quadrantCode}): ${meta.title} → ${targetDef.name}`
+          });
+        }
+      }
+    }
+  }
+
+  // Ark Aligner ignition: The Paths of Destiny (MAWIEN0033)
+  if (
+    state.turnPlayer === playerId &&
+    state.priority.kind === 'NONE' &&
+    !state.sequence.active &&
+    state.phase !== 'END_OF_TURN'
+  ) {
+    const p = state.players[playerId];
+    for (const arkId of p.ark) {
+      const def = getCardDefinition(state.cards[arkId]!.definitionCode);
+      if (def.code !== 'MAWIEN0033') continue;
+      for (const discardId of p.hand) {
+        const dDef = getCardDefinition(state.cards[discardId]!.definitionCode);
+        const move: Move = {
+          type: 'ACTIVATE_ARK_ALIGNER',
+          cardInstanceId: arkId,
+          discardInstanceId: discardId
+        };
+        const key = canonicalMoveKey(move);
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          base.push({
+            move,
+            label: `Ark (${def.name}): Discard ${dDef.name} → Return to Hand`
           });
         }
       }
@@ -789,11 +963,22 @@ function describeMoveTargets(state: MatchState, baseLabel: string, targets?: Eff
       .filter(Boolean);
     if (names.length > 0) parts.push(`Discard ${names.join(' + ')}`);
   }
+  if (targets.selectedColumnIndices) {
+    parts.push(`Cols ${targets.selectedColumnIndices.map((c) => c + 1).join('+')}`);
+  }
   if (targets.columnIndex !== undefined) {
     parts.push(`Col ${targets.columnIndex + 1}`);
   }
   if (targets.dieTarget) {
-    parts.push(`${targets.dieTarget}${targets.dieDelta !== undefined ? ` ${targets.dieDelta > 0 ? `+${targets.dieDelta}` : targets.dieDelta}` : ''}`);
+    parts.push(
+      `${targets.dieTarget}${
+        targets.setValue !== undefined
+          ? `=${targets.setValue}`
+          : targets.dieDelta !== undefined
+            ? ` ${targets.dieDelta > 0 ? `+${targets.dieDelta}` : targets.dieDelta}`
+            : ''
+      }`
+    );
   }
   if (targets.selectedInstanceIds && targets.selectedInstanceIds.length > 0) {
     const names = targets.selectedInstanceIds

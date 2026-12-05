@@ -1,8 +1,25 @@
-import { getCardDefinition } from '@invokation/engine';
+import { getCardDefinition, type TurnPhase } from '@invokation/engine';
 import { useState } from 'preact/hooks';
 import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
+
+const PHASE_RAIL_ORDER: Array<{ id: TurnPhase; shortLabel: string }> = [
+  { id: 'DICE', shortLabel: 'Dice' },
+  { id: 'INVOCATION', shortLabel: 'Invocation' },
+  { id: 'BATTLE', shortLabel: 'Battle' },
+  { id: 'RESPITE', shortLabel: 'Respite' },
+  { id: 'END_OF_TURN', shortLabel: 'End of Turn' }
+];
+
+const NEXT_RAIL_PHASE: Record<TurnPhase, TurnPhase> = {
+  TURN_0: 'DICE',
+  DICE: 'INVOCATION',
+  INVOCATION: 'BATTLE',
+  BATTLE: 'RESPITE',
+  RESPITE: 'END_OF_TURN',
+  END_OF_TURN: 'DICE'
+};
 
 interface HudOverlayProps {
   snapshot: ClientSnapshot;
@@ -63,6 +80,16 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
             {muted ? '🔇' : '🔊'}
           </button>
 
+          <button type="button" class="ghost-btn" onClick={() => controller.toggleDevRevealAiHand()}>
+            {EN_MESSAGES.devAiHand}: {snapshot.devRevealAiHand ? 'ON' : 'OFF'}
+          </button>
+
+          {snapshot.devRevealAiHand && (
+            <button type="button" class="ghost-btn" onClick={() => controller.openDevAiHandModal()}>
+              AI Cards ({snapshot.devAiHandIds.length})
+            </button>
+          )}
+
           <button type="button" class="ghost-btn" onClick={() => setLogOpen((v) => !v)}>
             Log ({snapshot.log.length})
           </button>
@@ -72,6 +99,41 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
           </button>
         </div>
       </header>
+
+      <nav class="phase-rail" aria-label="Turn Phases">
+        <ol class="phase-rail-list">
+          {PHASE_RAIL_ORDER.map((step) => {
+            const isCurrent = view.phase === step.id;
+            const isNextLegal =
+              canAdvance && !snapshot.aiThinking && NEXT_RAIL_PHASE[view.phase] === step.id;
+            return (
+              <li
+                key={step.id}
+                class={`phase-rail-item ${isCurrent ? 'is-current' : ''} ${isNextLegal ? 'is-next' : ''}`}
+                aria-current={isCurrent ? 'step' : undefined}
+              >
+                {isNextLegal ? (
+                  <button
+                    type="button"
+                    class="phase-rail-btn"
+                    title={`Advance to ${EN_MESSAGES.phases[step.id]}`}
+                    onClick={() => controller.requestPhaseAdvance()}
+                  >
+                    <span class="phase-dot" aria-hidden="true" />
+                    <span>{step.shortLabel}</span>
+                    <small>Next ›</small>
+                  </button>
+                ) : (
+                  <span class="phase-rail-label">
+                    <span class="phase-dot" aria-hidden="true" />
+                    <span>{step.shortLabel}</span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
       {promptBanner && (
         <div class="selection-banner">
@@ -143,7 +205,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
           </button>
         )}
         {canAdvance && (
-          <button type="button" class="primary-btn" onClick={() => controller.advancePhase()}>
+          <button type="button" class="primary-btn" onClick={() => controller.requestPhaseAdvance()}>
             {EN_MESSAGES.advancePhase}
           </button>
         )}

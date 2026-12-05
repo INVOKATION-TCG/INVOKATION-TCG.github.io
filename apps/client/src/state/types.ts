@@ -1,10 +1,13 @@
 import type {
+  CardInstance,
   ColumnIndex,
   LegalMoveDescriptor,
   MapPathId,
   Move,
+  PlayerId,
   PlayerView,
-  PowerSlotIndex
+  PowerSlotIndex,
+  TurnPhase
 } from '@invokation/engine';
 
 export type InteractionSelectionState =
@@ -31,6 +34,19 @@ export type InteractionSelectionState =
       sourceZone: 'DECK' | 'ARK' | 'HAND' | 'ARENA';
       cardInstanceIds: string[];
       optionsByCardId: Record<string, LegalMoveDescriptor[]>;
+      previewCardId?: string;
+      promptDeclineAllowed?: boolean;
+      stepBackState?: InteractionSelectionState;
+    }
+  | {
+      kind: 'SELECT_MULTI_CARDS';
+      cardInstanceId: string;
+      title: string;
+      subtitle: string;
+      candidateIds: string[];
+      selectedIds: string[];
+      minCount: number;
+      maxCount: number;
       stepBackState?: InteractionSelectionState;
     }
   | {
@@ -39,10 +55,13 @@ export type InteractionSelectionState =
       title?: string;
       subtitle?: string;
       options: LegalMoveDescriptor[];
+      promptDeclineAllowed?: boolean;
       stepBackState?: InteractionSelectionState;
     }
+  | { kind: 'CONFIRM_PHASE_ADVANCE'; nextPhase: TurnPhase; promptText: string }
   | { kind: 'DISCARD_TO_LIMIT'; requiredCount: number; selectedIds: string[] }
-  | { kind: 'INSPECT_ZONE'; title: string; cardInstanceIds: string[] };
+  | { kind: 'INSPECT_ZONE'; title: string; cardInstanceIds: string[] }
+  | { kind: 'DEV_AI_HAND' };
 
 export interface UiLogEntry {
   seq: number;
@@ -54,6 +73,15 @@ export interface UiLogEntry {
 export interface ScreenAnchor {
   x: number;
   y: number;
+}
+
+export interface PendingExplosionEvent {
+  seq: number;
+  targets: Array<{
+    playerId: PlayerId;
+    columnIndex: ColumnIndex;
+    cardInstanceId: string;
+  }>;
 }
 
 export interface ClientSnapshot {
@@ -69,6 +97,10 @@ export interface ClientSnapshot {
   selectedAiDeckId: string;
   log: UiLogEntry[];
   errorMessage: string | null;
+  pendingExplosion: PendingExplosionEvent | null;
+  devRevealAiHand: boolean;
+  devAiHandIds: string[];
+  devAiCards: Record<string, CardInstance>;
 }
 
 export interface MatchController {
@@ -80,6 +112,8 @@ export interface MatchController {
   toggleBluffMode(): void;
   inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
   openZoneInspector(title: string, cardInstanceIds: string[]): void;
+  previewPoolCard(cardInstanceId: string | null): void;
+  confirmPoolCardPreview(): void;
   pickCardFromPool(cardInstanceId: string): void;
   chooseEffectOption(option: LegalMoveDescriptor): void;
   selectCardActionKind(cardInstanceId: string, kind: 'INVOKE' | 'REPAIR' | 'ATTACK' | 'OTHER'): void;
@@ -91,9 +125,15 @@ export interface MatchController {
   selectMapPath(pathId: MapPathId): void;
   toggleDiscardCard(cardInstanceId: string): void;
   confirmDiscard(): void;
+  toggleMultiCard(cardInstanceId: string): void;
+  confirmMultiCards(): void;
   dispatchExplicitMove(move: Move): void;
   rollDice(): void;
+  requestPhaseAdvance(): void;
+  confirmPhaseAdvance(): void;
   advancePhase(): void;
   passPriority(): void;
+  toggleDevRevealAiHand(): void;
+  openDevAiHandModal(): void;
   dispose(): void;
 }

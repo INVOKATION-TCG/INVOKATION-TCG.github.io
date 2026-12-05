@@ -94,13 +94,23 @@ export function enterPhase(state: MatchState, phase: TurnPhase): MatchState {
 }
 
 export function processEndOfTurn(state: MatchState): MatchState {
-  const turnPlayer = state.turnPlayer;
-  const p = state.players[turnPlayer];
+  let next = state;
+  for (const pid of ['p1', 'p2'] as const) {
+    if (next.nextTurnFlags.energyInMotionActiveByPlayer[pid]) {
+      const count = next.nextTurnFlags.opponentInvokedCountByPlayer[pid];
+      if (count > 0) {
+        next = drawCardsWithDeckOutCheck(next, pid, count);
+        if (next.winner) return next;
+      }
+    }
+  }
+  const turnPlayer = next.turnPlayer;
+  const p = next.players[turnPlayer];
 
   // Rulebook 3.3.5 + 10.1.1: If > 11 cards in hand, player must discard down to 11
   if (p.hand.length > 11) {
     return {
-      ...state,
+      ...next,
       phase: 'END_OF_TURN',
       priority: {
         kind: 'DISCARD_TO_LIMIT',
@@ -112,7 +122,7 @@ export function processEndOfTurn(state: MatchState): MatchState {
     };
   }
 
-  return finalizeTurnEndAndStartNextTurn(state);
+  return finalizeTurnEndAndStartNextTurn(next);
 }
 
 export function discardCardsForHandLimit(
@@ -153,6 +163,7 @@ export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
       attackedCountThisTurn: 0,
       wasAlphaAtBattleStart: false,
       cannotAttackThisTurn: false,
+      cannotBeAttackedThisTurn: false,
       cannotFallInBattleRemaining:
         getCardDefinition(inst.definitionCode).category === 'HERO' &&
         inst.attachedPowerUpIds.some((pid) => state.cards[pid]?.definitionCode === 'GLHEIT0034')
@@ -193,7 +204,10 @@ export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
       combatDrawOnFallByPlayer: { p1: false, p2: false },
       drawPerOpponentInvokeByPlayer: { p1: 0, p2: 0 },
       onlyOneAttackerIfMultiAttackUsedByPlayer: { p1: false, p2: false },
-      adarmaSearchOnPowerUpByPlayer: { p1: false, p2: false }
+      adarmaSearchOnPowerUpByPlayer: { p1: false, p2: false },
+      magesWordUsedThisTurnByPlayer: { p1: false, p2: false },
+      opponentInvokedCountByPlayer: { p1: 0, p2: 0 },
+      energyInMotionActiveByPlayer: { p1: false, p2: false }
     }
   };
 

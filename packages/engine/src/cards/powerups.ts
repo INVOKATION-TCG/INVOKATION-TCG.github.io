@@ -1,10 +1,25 @@
 import { getCardDefinition } from '../data/catalog.js';
-import { pushTop, removeById, shuffleSeeded } from '../core/collections.js';
-import { findHeroLocation, getAlphaHeroesOf, opponentOf } from '../core/columns.js';
+import { pushTop, removeById, shuffleSeeded, topOf } from '../core/collections.js';
+import { canInvokeIntoColumn, findHeroLocation, getAlphaHeroesOf, opponentOf, placeHeroIntoColumn } from '../core/columns.js';
 import { sendToOwnerArk } from '../core/ownership.js';
 import { drawCardsWithDeckOutCheck } from '../core/phases.js';
-import type { MatchState } from '../types.js';
+import {
+  discardCardByEffect,
+  enqueuePendingPrompt,
+  maybeEnqueueMagesWordPrompt
+} from '../core/prompts.js';
+import type { ColumnIndex, EffectTargets, MatchState, PlayerId } from '../types.js';
 import type { CardEffectHandler } from './registry.js';
+
+function getLegalColsForDeckHero(state: MatchState, playerId: PlayerId, heroId: string): ColumnIndex[] {
+  const cols: ColumnIndex[] = [];
+  for (const colIdx of [0, 1, 2] as const) {
+    if (canInvokeIntoColumn(state, playerId, heroId, colIdx, { subjectToDice: false, sourceZone: 'DECK' }).ok) {
+      cols.push(colIdx);
+    }
+  }
+  return cols;
+}
 
 function getRomanAlphas(state: MatchState): string[] {
   const res: string[] = [];
@@ -279,6 +294,661 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
     resolve(state) {
       // Passive condition evaluated dynamically by combat.ts (isAttackBlockedByHarnessingChance)
       return state;
+    }
+  },
+  {
+    code: 'GLHEIT0003', // Gladiator's Net: Discard Roman Hero -> target Arena Hero, negate all other cards targeting it + draw 1
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const romanDiscards = state.players[playerId].hand.filter((id) => {
+        if (id === cardInstanceId) return false;
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.civilization === 'ROM';
+      });
+      if (romanDiscards.length === 0) return false;
+      const arenaHeroes = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
+      if (arenaHeroes.length === 0) return false;
+      if (targets?.discardInstanceIds && !romanDiscards.includes(targets.discardInstanceIds[0] ?? '')) {
+        return false;
+      }
+      if (targets?.targetCardInstanceId && !arenaHeroes.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      const romanDiscards = state.players[playerId].hand.filter((id) => {
+        if (id === cardInstanceId) return false;
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.civilization === 'ROM';
+      });
+      if (romanDiscards.length === 0) return [];
+      const arenaHeroes = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
+      const out: EffectTargets[] = [];
+      for (const discardId of romanDiscards) {
+        for (const targetId of arenaHeroes) {
+          out.push({ discardInstanceIds: [discardId], targetCardInstanceId: targetId });
+        }
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const discardId = entry.targets.discardInstanceIds?.[0];
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!discardId || !state.players[pid].hand.includes(discardId)) return state;
+      let next = discardCardByEffect(state, discardId);
+      if (targetId && findHeroLocation(next, targetId)?.isAlpha) {
+        // Negate all other Sequence entries targeting targetId
+        next = {
+          ...next,
+          sequence: {
+            ...next.sequence,
+            entries: next.sequence.entries.map((se) =>
+              se.id !== entry.id &&
+              (se.targets.targetCardInstanceId === targetId || se.targets.secondaryTargetCardInstanceId === targetId)
+                ? { ...se, negated: true }
+                : se
+            )
+          }
+        };
+        const targetInst = next.cards[targetId]!;
+        const attachedToRemove = targetInst.attachedPowerUpIds.slice();
+        next = {
+          ...next,
+          cards: {
+            ...next.cards,
+            [targetId]: {
+              ...targetInst,
+              attachedPowerUpIds: [],
+              forceModifiers: [],
+              cannotAttackThisTurn: false,
+              cannotBeAttackedThisTurn: false,
+              cannotFallInBattleRemaining: 0,
+              skillsNegatedUntilTurnEnd: false
+            }
+          }
+        };
+        for (const pId of attachedToRemove) {
+          next = sendToOwnerArk(next, pId);
+        }
+      }
+      return drawCardsWithDeckOutCheck(next, pid, 1);
+    }
+  },
+  {
+    code: 'GLHEIT0004', // Gladiator's Resilience: When Roman Hero falls in battle, invoke <=2 BST/WAR lower Lv from deck
+    canActivate(state, playerId) {
+      if (state.priority.kind !== 'POST_FALL' || state.priority.pendingFallIds.length === 0) {
+        return false;
+      }
+      const romanLevels = state.priority.pendingFallIds
+        .map((fid) => getCardDefinition(state.cards[fid]!.definitionCode))
+        .filter((d) => d.category === 'HERO' && d.civilization === 'ROM' && d.level !== null)
+        .map((d) => d.level!);
+      if (romanLevels.length === 0) return false;
+      const maxLv = Math.max(...romanLevels);
+      return state.players[playerId].deck.some((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          d.level !== null &&
+          d.level < maxLv &&
+          (d.heroType === 'BST' || d.heroType === 'WAR') &&
+          getLegalColsForDeckHero(state, playerId, id).length > 0
+        );
+      });
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const romanLevels = state.priority.pendingFallIds
+        .map((fid) => getCardDefinition(state.cards[fid]!.definitionCode))
+        .filter((d) => d.category === 'HERO' && d.civilization === 'ROM' && d.level !== null)
+        .map((d) => d.level!);
+      if (romanLevels.length === 0) return state;
+      const maxLv = Math.max(...romanLevels);
+      return enqueuePendingPrompt(state, {
+        playerId: pid,
+        kind: 'INVOKE_FROM_DECK',
+        sourceCode: 'GLHEIT0004',
+        optional: true,
+        remainingCount: 2,
+        filterHeroTypes: ['BST', 'WAR'],
+        maxLevelExclusive: maxLv,
+        subjectToDice: false,
+        shuffleDeckOnFinish: true,
+        promptLabel: "Gladiator's Resilience: Invoke up to 2 Beast/Warrior Heroes of lower Level"
+      });
+    }
+  },
+  {
+    code: 'GLHEIT0032', // Natural Selection: Destroy & negate all non-Beast Alpha Heroes
+    canActivate(state) {
+      return [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')].some(
+        (id) => getCardDefinition(state.cards[id]!.definitionCode).heroType !== 'BST'
+      );
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state) {
+      let next = state;
+      const targets = [...getAlphaHeroesOf(next, 'p1'), ...getAlphaHeroesOf(next, 'p2')].filter(
+        (id) => getCardDefinition(next.cards[id]!.definitionCode).heroType !== 'BST'
+      );
+      if (targets.length === 0) return next;
+      const targetSet = new Set(targets);
+      const updatedCards = { ...next.cards };
+      for (const id of targets) {
+        updatedCards[id] = { ...updatedCards[id]!, skillsNegatedUntilTurnEnd: true };
+      }
+      next = {
+        ...next,
+        cards: updatedCards,
+        sequence: {
+          ...next.sequence,
+          entries: next.sequence.entries.map((se) =>
+            se.kind === 'HERO_SKILL' && targetSet.has(se.sourceInstanceId) ? { ...se, negated: true } : se
+          )
+        }
+      };
+      for (const id of targets) {
+        if (findHeroLocation(next, id)) {
+          next = sendToOwnerArk(next, id);
+        }
+      }
+      return next;
+    }
+  },
+  {
+    code: 'GLHEIT0035', // Gladiator's Pugio: Invoke Lv<=3 Roman Hero from deck with +5F
+    canActivate(state, playerId, _id, targets) {
+      const eligible = state.players[playerId].deck.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          d.civilization === 'ROM' &&
+          d.level !== null &&
+          d.level <= 3 &&
+          getLegalColsForDeckHero(state, playerId, id).length > 0
+        );
+      });
+      if (eligible.length === 0) return false;
+      if (targets?.targetCardInstanceId) {
+        if (!eligible.includes(targets.targetCardInstanceId)) return false;
+        if (targets.columnIndex !== undefined) {
+          return canInvokeIntoColumn(state, playerId, targets.targetCardInstanceId, targets.columnIndex, {
+            subjectToDice: false,
+            sourceZone: 'DECK'
+          }).ok;
+        }
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const out: EffectTargets[] = [];
+      for (const id of state.players[playerId].deck) {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        if (d.category !== 'HERO' || d.civilization !== 'ROM' || d.level === null || d.level > 3) continue;
+        for (const colIdx of getLegalColsForDeckHero(state, playerId, id)) {
+          out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        }
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!targetId || !state.players[pid].deck.includes(targetId)) return state;
+      const colIdx = entry.targets.columnIndex ?? getLegalColsForDeckHero(state, pid, targetId)[0];
+      if (colIdx === undefined) return state;
+      if (!canInvokeIntoColumn(state, pid, targetId, colIdx, { subjectToDice: false, sourceZone: 'DECK' }).ok) {
+        return state;
+      }
+      let next = placeHeroIntoColumn(state, pid, targetId, colIdx, { subjectToDice: false, sourceZone: 'DECK' }, sendToOwnerArk);
+      const [shuffled, rngState] = shuffleSeeded(next.players[pid].deck, next.rngState);
+      const invokedInst = next.cards[targetId]!;
+      next = {
+        ...next,
+        rngState,
+        players: { ...next.players, [pid]: { ...next.players[pid], deck: shuffled } },
+        cards: {
+          ...next.cards,
+          [targetId]: {
+            ...invokedInst,
+            forceModifiers: [
+              ...invokedInst.forceModifiers,
+              {
+                id: `pugio_${entry.id}`,
+                sourceInstanceId: entry.sourceInstanceId,
+                kind: 'ADD',
+                value: 5,
+                duration: 'WHILE_ALPHA'
+              }
+            ]
+          }
+        }
+      };
+      return maybeEnqueueMagesWordPrompt(next, pid, targetId);
+    }
+  },
+  {
+    code: 'GLHEIT0036', // Gladiator's Sica: Target Roman Hero -> negate all other Heroes' skills this turn
+    canActivate(state, _pid, _id, targets) {
+      const romans = getRomanAlphas(state);
+      if (romans.length === 0) return false;
+      if (targets?.targetCardInstanceId && !romans.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const own = getAlphaHeroesOf(state, playerId).filter(
+        (id) => getCardDefinition(state.cards[id]!.definitionCode).civilization === 'ROM'
+      );
+      const list = own.length > 0 ? own : getRomanAlphas(state);
+      return list.map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const updatedCards = { ...state.cards };
+      for (const [id, inst] of Object.entries(updatedCards)) {
+        if (id !== targetId && getCardDefinition(inst.definitionCode).category === 'HERO') {
+          updatedCards[id] = { ...inst, skillsNegatedUntilTurnEnd: true };
+        }
+      }
+      return {
+        ...state,
+        cards: updatedCards,
+        sequence: {
+          ...state.sequence,
+          entries: state.sequence.entries.map((se) =>
+            se.kind === 'HERO_SKILL' && se.sourceInstanceId !== targetId ? { ...se, negated: true } : se
+          )
+        }
+      };
+    }
+  },
+  {
+    code: 'GLHEIT0037', // Parma Shield: Target Roman Hero -> cannot attack or be attacked this turn
+    canActivate(state, _pid, _id, targets) {
+      const romans = getRomanAlphas(state);
+      if (romans.length === 0) return false;
+      if (targets?.targetCardInstanceId && !romans.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state) {
+      return getRomanAlphas(state).map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      return {
+        ...state,
+        cards: {
+          ...state.cards,
+          [targetId]: {
+            ...state.cards[targetId]!,
+            cannotAttackThisTurn: true,
+            cannotBeAttackedThisTurn: true
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'GLHEIT0038', // Merchant of Acalan: Shuffle any number of hand cards into deck, draw same number
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const others = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      if (others.length === 0) return false;
+      if (targets?.selectedInstanceIds) {
+        if (targets.selectedInstanceIds.length === 0) return false;
+        const unique = new Set(targets.selectedInstanceIds);
+        return unique.size === targets.selectedInstanceIds.length && targets.selectedInstanceIds.every((id) => others.includes(id));
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      const others = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      if (others.length === 0) return [];
+      const out: EffectTargets[] = others.map((id) => ({ selectedInstanceIds: [id] }));
+      // Add smart multi-card subset (high-level bricks / duplicates > 1 card)
+      const bricks = others.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && (d.level ?? 0) >= 3;
+      });
+      if (bricks.length >= 2) {
+        out.push({ selectedInstanceIds: bricks });
+      }
+      if (others.length >= 2 && others.length <= 5) {
+        out.push({ selectedInstanceIds: others });
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const p = state.players[pid];
+      const sel = (entry.targets.selectedInstanceIds ?? []).filter((id) => p.hand.includes(id));
+      if (sel.length === 0) return state;
+      let newHand = p.hand;
+      let newDeck = p.deck;
+      for (const id of sel) {
+        newHand = removeById(newHand, id);
+        newDeck = pushTop(newDeck, id);
+      }
+      const [shuffled, rngState] = shuffleSeeded(newDeck, state.rngState);
+      const next: MatchState = {
+        ...state,
+        rngState,
+        players: { ...state.players, [pid]: { ...p, hand: newHand, deck: shuffled } }
+      };
+      return drawCardsWithDeckOutCheck(next, pid, sel.length);
+    }
+  },
+  {
+    code: 'MAWIEN0002', // Chaos Spellbook: Discard whole hand incl >=1 Mage -> add 2 Heroes from deck
+    canActivate(state, playerId, cardInstanceId) {
+      const others = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      const hasMage = others.some((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.heroType === 'MAG';
+      });
+      const deckHeroes = state.players[playerId].deck.filter(
+        (id) => getCardDefinition(state.cards[id]!.definitionCode).category === 'HERO'
+      );
+      return hasMage && deckHeroes.length >= 2;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const handNow = state.players[pid].hand.slice();
+      const hasMage = handNow.some((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.heroType === 'MAG';
+      });
+      if (!hasMage) return state;
+      let next = state;
+      for (const id of handNow) {
+        next = discardCardByEffect(next, id);
+        if (next.winner) return next;
+      }
+      const explicit = entry.targets.selectedInstanceIds;
+      if (explicit && explicit.length >= 2) {
+        let p = next.players[pid];
+        let deck = p.deck;
+        let hand = p.hand;
+        for (const hid of explicit.slice(0, 2)) {
+          if (deck.includes(hid) && getCardDefinition(next.cards[hid]!.definitionCode).category === 'HERO') {
+            deck = removeById(deck, hid);
+            hand = pushTop(hand, hid);
+          }
+        }
+        const [shuffled, rngState] = shuffleSeeded(deck, next.rngState);
+        return {
+          ...next,
+          rngState,
+          players: { ...next.players, [pid]: { ...p, deck: shuffled, hand } }
+        };
+      }
+      return enqueuePendingPrompt(next, {
+        playerId: pid,
+        kind: 'ADD_FROM_DECK',
+        sourceCode: 'MAWIEN0002',
+        optional: false,
+        remainingCount: 2,
+        filterHeroOnly: true,
+        shuffleDeckOnFinish: true,
+        promptLabel: 'Chaos Spellbook: Add 2 Heroes from your deck to your hand'
+      });
+    }
+  },
+  {
+    code: 'MAWIEN0015', // Mage's Word (Permanent): 1/turn invoking skill-less Hero -> may add Hero from deck
+    canActivate(state) {
+      return !state.sequence.active;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state) {
+      return state;
+    }
+  },
+  {
+    code: 'MAWIEN0016', // Mist of Chaos: If own Alpha has no skill -> negate all Heroes' skills this turn
+    canActivate(state, playerId) {
+      return getAlphaHeroesOf(state, playerId).some(
+        (id) => !getCardDefinition(state.cards[id]!.definitionCode).hasSkill
+      );
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const stillValid = getAlphaHeroesOf(state, pid).some(
+        (id) => !getCardDefinition(state.cards[id]!.definitionCode).hasSkill
+      );
+      if (!stillValid) return state;
+      const updatedCards = { ...state.cards };
+      for (const [id, inst] of Object.entries(updatedCards)) {
+        if (getCardDefinition(inst.definitionCode).category === 'HERO') {
+          updatedCards[id] = { ...inst, skillsNegatedUntilTurnEnd: true };
+        }
+      }
+      return {
+        ...state,
+        cards: updatedCards,
+        sequence: {
+          ...state.sequence,
+          entries: state.sequence.entries.map((se) =>
+            se.kind === 'HERO_SKILL' ? { ...se, negated: true } : se
+          )
+        }
+      };
+    }
+  },
+  {
+    code: 'MAWIEN0017', // Hero's Oracle: If top of Challenger Ark is Aligner -> add Aligner from deck or Ark
+    canActivate(state, playerId, _id, targets) {
+      const opp = opponentOf(playerId);
+      const topOpp = topOf(state.players[opp].ark);
+      if (!topOpp || getCardDefinition(state.cards[topOpp]!.definitionCode).category !== 'ALIGNER') {
+        return false;
+      }
+      const candidates = [...state.players[playerId].deck, ...state.players[playerId].ark].filter(
+        (id) => getCardDefinition(state.cards[id]!.definitionCode).category === 'ALIGNER'
+      );
+      if (candidates.length === 0) return false;
+      if (targets?.targetCardInstanceId && !candidates.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return [...state.players[playerId].deck, ...state.players[playerId].ark]
+        .filter((id) => getCardDefinition(state.cards[id]!.definitionCode).category === 'ALIGNER')
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const opp = opponentOf(pid);
+      const topOpp = topOf(state.players[opp].ark);
+      if (!topOpp || getCardDefinition(state.cards[topOpp]!.definitionCode).category !== 'ALIGNER') {
+        return state;
+      }
+      const p = state.players[pid];
+      const candidates = [...p.deck, ...p.ark].filter(
+        (id) => getCardDefinition(state.cards[id]!.definitionCode).category === 'ALIGNER'
+      );
+      const chosen = entry.targets.targetCardInstanceId && candidates.includes(entry.targets.targetCardInstanceId)
+        ? entry.targets.targetCardInstanceId
+        : candidates[0];
+      if (!chosen) return state;
+      if (p.deck.includes(chosen)) {
+        const [shuffled, rngState] = shuffleSeeded(removeById(p.deck, chosen), state.rngState);
+        return {
+          ...state,
+          rngState,
+          players: { ...state.players, [pid]: { ...p, deck: shuffled, hand: pushTop(p.hand, chosen) } }
+        };
+      }
+      return {
+        ...state,
+        players: { ...state.players, [pid]: { ...p, ark: removeById(p.ark, chosen), hand: pushTop(p.hand, chosen) } }
+      };
+    }
+  },
+  {
+    code: 'MAWIEN0018', // Combat Magic: This turn, when own Hero falls in battle -> draw 1 card
+    canActivate() {
+      return true;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      return {
+        ...state,
+        nextTurnFlags: {
+          ...state.nextTurnFlags,
+          combatDrawOnFallByPlayer: {
+            ...state.nextTurnFlags.combatDrawOnFallByPlayer,
+            [pid]: true
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'MAWIEN0019', // Energy in Motion: End of turn draw 1 per Hero Challenger invoked this turn
+    canActivate() {
+      return true;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      return {
+        ...state,
+        nextTurnFlags: {
+          ...state.nextTurnFlags,
+          energyInMotionActiveByPlayer: {
+            ...state.nextTurnFlags.energyInMotionActiveByPlayer,
+            [pid]: true
+          },
+          drawPerOpponentInvokeByPlayer: {
+            ...state.nextTurnFlags.drawPerOpponentInvokeByPlayer,
+            [pid]: state.nextTurnFlags.opponentInvokedCountByPlayer[pid]
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'MAWIEN0024', // Merchant's Magic: Add different-named "Merchant" Power-up from Ark to hand
+    canActivate(state, playerId, _id, targets) {
+      const candidates = state.players[playerId].ark.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'POWER_UP' && d.name.includes('Merchant') && d.code !== 'MAWIEN0024';
+      });
+      if (candidates.length === 0) return false;
+      if (targets?.targetCardInstanceId && !candidates.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return state.players[playerId].ark
+        .filter((id) => {
+          const d = getCardDefinition(state.cards[id]!.definitionCode);
+          return d.category === 'POWER_UP' && d.name.includes('Merchant') && d.code !== 'MAWIEN0024';
+        })
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const p = state.players[pid];
+      const chosen = entry.targets.targetCardInstanceId;
+      if (!chosen || !p.ark.includes(chosen)) return state;
+      return {
+        ...state,
+        players: {
+          ...state.players,
+          [pid]: { ...p, ark: removeById(p.ark, chosen), hand: pushTop(p.hand, chosen) }
+        }
+      };
+    }
+  },
+  {
+    code: 'MAWIEN0026', // Merchant of Karkamis: Add non-Karkamis "Merchant" card from deck
+    canActivate(state, playerId, _id, targets) {
+      const candidates = state.players[playerId].deck.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.name.includes('Merchant') && d.code !== 'MAWIEN0026';
+      });
+      if (candidates.length === 0) return false;
+      if (targets?.targetCardInstanceId && !candidates.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return state.players[playerId].deck
+        .filter((id) => {
+          const d = getCardDefinition(state.cards[id]!.definitionCode);
+          return d.name.includes('Merchant') && d.code !== 'MAWIEN0026';
+        })
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const p = state.players[pid];
+      const chosen = entry.targets.targetCardInstanceId;
+      if (!chosen || !p.deck.includes(chosen)) return state;
+      const [shuffled, rngState] = shuffleSeeded(removeById(p.deck, chosen), state.rngState);
+      return {
+        ...state,
+        rngState,
+        players: {
+          ...state.players,
+          [pid]: { ...p, deck: shuffled, hand: pushTop(p.hand, chosen) }
+        }
+      };
+    }
+  },
+  {
+    code: 'MAWIEN0027', // Merchant of the Rubicon: Triggered when discarded by another card's effect
+    canActivate() {
+      return false;
+    },
+    enumerateTargets() {
+      return [];
+    },
+    resolve(state) {
+      return state;
+    }
+  },
+  {
+    code: 'MAWIEN0028', // Merchant of Ostia: Draw 1, discard 1; if Merchant discarded -> may draw 1 more
+    canActivate(state, playerId) {
+      return state.players[playerId].deck.length >= 1;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      let next = drawCardsWithDeckOutCheck(state, pid, 1);
+      if (next.winner || next.players[pid].hand.length === 0) return next;
+      return enqueuePendingPrompt(next, {
+        playerId: pid,
+        kind: 'DISCARD_FROM_HAND',
+        sourceCode: 'MAWIEN0028',
+        optional: false,
+        remainingCount: 1,
+        triggerMerchantDrawOnDiscard: true,
+        promptLabel: 'Merchant of Ostia: Discard 1 card from your hand'
+      });
     }
   }
 ];

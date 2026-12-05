@@ -34,7 +34,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
     if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') {
       return m.cardInstanceId === cardId;
     }
-    if (m.type === 'ACTIVATE_HERO_SKILL' || m.type === 'ACTIVATE_POWER_AREA_CARD') {
+    if (m.type === 'ACTIVATE_HERO_SKILL' || m.type === 'ACTIVATE_POWER_AREA_CARD' || m.type === 'ACTIVATE_ARK_ALIGNER') {
       return m.cardInstanceId === cardId;
     }
     if (m.type === 'DECLARE_ATTACK') {
@@ -42,6 +42,25 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
     }
     return false;
   });
+
+  // Detect if card belongs to an Arena Column so player can inspect full Column Stack directly
+  let columnStackInfo: { title: string; cardIds: string[] } | null = null;
+  for (let cIdx = 0; cIdx < view.self.columns.length; cIdx++) {
+    const col = view.self.columns[cIdx]!;
+    if (col.cards.includes(cardId)) {
+      columnStackInfo = { title: `Your Column ${cIdx + 1} Stack (${col.cards.length})`, cardIds: col.cards };
+      break;
+    }
+  }
+  if (!columnStackInfo) {
+    for (let cIdx = 0; cIdx < view.opponent.columns.length; cIdx++) {
+      const col = view.opponent.columns[cIdx]!;
+      if (col.cards.includes(cardId)) {
+        columnStackInfo = { title: `AI Column ${cIdx + 1} Stack (${col.cards.length})`, cardIds: col.cards };
+        break;
+      }
+    }
+  }
 
   // Position zoomed card near its screen anchor, clamped inside safe viewport margins
   const vw = typeof window !== 'undefined' ? window.innerWidth : 844;
@@ -89,18 +108,32 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
           <CardFace instance={inst} view={view} />
         </div>
 
-        {cardActions.length > 0 && snapshot.selection.kind === 'IDLE' && (
+        {snapshot.selection.kind === 'IDLE' && (cardActions.length > 0 || columnStackInfo !== null) && (
           <div class="zoom-actions">
-            <button
-              type="button"
-              class="primary-btn"
-              onClick={() => {
-                controller.inspectCard(null);
-                controller.selectHandOrArenaCard(cardId);
-              }}
-            >
-              Use Card ({cardActions.length})
-            </button>
+            {cardActions.length > 0 && (
+              <button
+                type="button"
+                class="primary-btn"
+                onClick={() => {
+                  controller.inspectCard(null);
+                  controller.selectHandOrArenaCard(cardId);
+                }}
+              >
+                Use Card ({cardActions.length})
+              </button>
+            )}
+            {columnStackInfo && (
+              <button
+                type="button"
+                class="accent-btn"
+                onClick={() => {
+                  controller.inspectCard(null);
+                  controller.openZoneInspector(columnStackInfo!.title, columnStackInfo!.cardIds);
+                }}
+              >
+                {EN_MESSAGES.viewColumnStack} ({columnStackInfo.cardIds.length})
+              </button>
+            )}
             <button
               type="button"
               class="ghost-btn"

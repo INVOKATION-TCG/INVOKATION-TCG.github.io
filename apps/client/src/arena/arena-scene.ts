@@ -36,12 +36,15 @@ export class ArenaScene {
   private readonly boardLayer = new Container();
   private readonly cardsLayer = new Container();
   private readonly diceLayer = new Container();
+  private readonly fxLayer = new Container();
   private readonly layout = computeArenaLayout();
   private lastSnapshot: ClientSnapshot | null = null;
   private lastRolledSignature = '';
   private diceAnimElapsedMs = 0;
   private diceAnimActive = false;
   private readonly diceAnimDurationMs = 600;
+  private lastExplosionSeq = 0;
+  private activeExplosion: { startMs: number; points: Array<{ x: number; y: number }> } | null = null;
 
   constructor(
     private readonly app: Application,
@@ -50,6 +53,7 @@ export class ArenaScene {
     this.root.addChild(this.boardLayer);
     this.root.addChild(this.cardsLayer);
     this.root.addChild(this.diceLayer);
+    this.root.addChild(this.fxLayer);
     this.app.stage.addChild(this.bgLayer);
     this.app.stage.addChild(this.root);
 
@@ -79,10 +83,22 @@ export class ArenaScene {
     this.boardLayer.removeChildren();
     this.cardsLayer.removeChildren();
 
+    if (snapshot.pendingExplosion && snapshot.pendingExplosion.seq > this.lastExplosionSeq) {
+      this.lastExplosionSeq = snapshot.pendingExplosion.seq;
+      const pts = snapshot.pendingExplosion.targets.map((t) => {
+        const slot = this.layout.columns[t.playerId][t.columnIndex];
+        return { x: slot.x, y: slot.y };
+      });
+      this.activeExplosion = { startMs: performance.now(), points: pts };
+    }
+
     this.drawPerspectiveArenaMat();
 
     if (snapshot.screen !== 'MATCH' || !snapshot.humanView) {
       this.diceLayer.removeChildren();
+      this.fxLayer.removeChildren();
+      this.activeExplosion = null;
+      this.lastExplosionSeq = 0;
       this.lastRolledSignature = '';
       this.diceAnimActive = false;
       return;
@@ -167,6 +183,44 @@ export class ArenaScene {
           node.position.set(slot.x, slot.y - stackIdx * 10);
           this.cardsLayer.addChild(node);
         });
+
+        if (col.cards.length > 0) {
+          const stackBtnW = Math.max(66, slot.width * 0.78);
+          const stackBtnH = 18;
+          const topStackOffsetY = (col.cards.length - 1) * 10;
+          const badgeY =
+            pid === 'p1'
+              ? slot.y + slot.height / 2 + 12
+              : Math.max(58, slot.y - slot.height / 2 - topStackOffsetY - 12);
+
+          const stackPill = new Container();
+          const pillBg = new Graphics();
+          pillBg.roundRect(-stackBtnW / 2, -stackBtnH / 2, stackBtnW, stackBtnH, 6);
+          pillBg.fill({ color: 0x0f172a, alpha: 0.92 });
+          pillBg.stroke({ color: pid === 'p1' ? 0xfbbf24 : 0x38bdf8, width: 1.3 });
+          const pillText = new Text({
+            text: `COL ${colIdx + 1} (${col.cards.length})`,
+            style: {
+              fontFamily: 'system-ui, sans-serif',
+              fontSize: 9.5,
+              fontWeight: '800',
+              fill: pid === 'p1' ? 0xfde68a : 0xbae6fd
+            }
+          });
+          pillText.anchor.set(0.5);
+          stackPill.addChild(pillBg, pillText);
+          stackPill.position.set(slot.x, badgeY);
+          stackPill.eventMode = 'static';
+          stackPill.cursor = 'pointer';
+          stackPill.on('pointertap', (e) => {
+            e.stopPropagation();
+            this.controller.openZoneInspector(
+              `${pid === 'p1' ? 'Your' : 'AI'} Column ${colIdx + 1} Stack (${col.cards.length})`,
+              col.cards
+            );
+          });
+          this.cardsLayer.addChild(stackPill);
+        }
       }
     }
 
@@ -227,9 +281,10 @@ export class ArenaScene {
     // 5. Dice Area
     this.renderDiceArea(view, this.layout.diceArea);
 
-    // 6. Opponent Hand (face-down) & Player Hand (face-up)
-    this.renderOpponentHand(view.opponent.handCount);
+    // 6. Opponent Hand & Player Hand (face-up) + Combat VFX
+    this.renderOpponentHand(snapshot, view.opponent.handCount);
     this.renderPlayerHand(view, snapshot, playableCardIds);
+    this.renderCombatFx(view);
   }
 
   private rerenderLast(): void {
@@ -497,14 +552,106 @@ export class ArenaScene {
   }
 
   private handleTick = (): void => {
-    if (!this.diceAnimActive || !this.lastSnapshot?.humanView) return;
-    this.diceAnimElapsedMs += this.app.ticker.deltaMS;
-    if (this.diceAnimElapsedMs >= this.diceAnimDurationMs) {
-      this.diceAnimActive = false;
-      this.diceAnimElapsedMs = 0;
+    const view = this.lastSnapshot?.humanView;
+    if (!view) return;
+    if (this.diceAnimActive) {
+      this.diceAnimElapsedMs += this.app.ticker.deltaMS;
+      if (this.diceAnimElapsedMs >= this.diceAnimDurationMs) {
+        this.diceAnimActive = false;
+        this.diceAnimElapsedMs = 0;
+      }
+      this.renderDiceArea(view, this.layout.diceArea);
     }
-    this.renderDiceArea(this.lastSnapshot.humanView, this.layout.diceArea);
+    if ((view.priority.kind === 'PRE_ATTACK' && view.priority.pendingAttack) || this.activeExplosion) {
+      this.renderCombatFx(view);
+    }
   };
+
+  private findHeroColumnPoint(view: PlayerView, heroId: string): { x: number; y: number } | null {
+    for (let i = 0; i < 3; i++) {
+      const colIdx = i as ColumnIndex;
+      const p1Col = view.self.columns[colIdx]!;
+      if (p1Col.cards.includes(heroId)) {
+        const slot = this.layout.columns.p1[colIdx];
+        return { x: slot.x, y: slot.y };
+      }
+      const p2Col = view.opponent.columns[colIdx]!;
+      if (p2Col.cards.includes(heroId)) {
+        const slot = this.layout.columns.p2[colIdx];
+        return { x: slot.x, y: slot.y };
+      }
+    }
+    return null;
+  }
+
+  private renderCombatFx(view: PlayerView): void {
+    this.fxLayer.removeChildren();
+    const now = performance.now();
+
+    if (view.priority.kind === 'PRE_ATTACK' && view.priority.pendingAttack) {
+      const from = this.findHeroColumnPoint(view, view.priority.pendingAttack.attackerId);
+      const to = this.findHeroColumnPoint(view, view.priority.pendingAttack.defenderId);
+      if (from && to) {
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const dashLen = 14;
+          const gapLen = 10;
+          const period = dashLen + gapLen;
+          const phaseOffset = (now * 0.045) % period;
+
+          const arrowG = new Graphics();
+          for (let d = phaseOffset - period; d < dist - 14; d += period) {
+            const segStart = Math.max(0, d);
+            const segEnd = Math.min(dist - 14, d + dashLen);
+            if (segEnd <= segStart) continue;
+            arrowG.moveTo(from.x + ux * segStart, from.y + uy * segStart);
+            arrowG.lineTo(from.x + ux * segEnd, from.y + uy * segEnd);
+          }
+          arrowG.stroke({ color: 0xf97316, width: 5.5, alpha: 0.55 });
+          arrowG.stroke({ color: 0xfef08a, width: 2.2, alpha: 0.72 });
+
+          // Animated arrowhead pointing into defender column
+          const headSize = 15;
+          const tipX = to.x - ux * 6;
+          const tipY = to.y - uy * 6;
+          const baseL = { x: tipX - ux * headSize - uy * 9, y: tipY - uy * headSize + ux * 9 };
+          const baseR = { x: tipX - ux * headSize + uy * 9, y: tipY - uy * headSize - ux * 9 };
+          arrowG.poly([tipX, tipY, baseL.x, baseL.y, baseR.x, baseR.y]);
+          arrowG.fill({ color: 0xfbbf24, alpha: 0.8 });
+          this.fxLayer.addChild(arrowG);
+        }
+      }
+    }
+
+    if (this.activeExplosion) {
+      const p = (now - this.activeExplosion.startMs) / 720;
+      if (p >= 1) {
+        this.activeExplosion = null;
+      } else {
+        const burst = new Graphics();
+        for (const pt of this.activeExplosion.points) {
+          const ringR = 14 + p * 68;
+          burst.circle(pt.x, pt.y, ringR);
+          burst.stroke({ color: 0xfbbf24, width: 4 * (1 - p), alpha: 0.85 * (1 - p) });
+          burst.circle(pt.x, pt.y, 26 * (1 - p * 0.55));
+          burst.fill({ color: 0xef4444, alpha: 0.65 * (1 - p) });
+          for (let i = 0; i < 10; i++) {
+            const angle = (Math.PI * 2 * i) / 10 + p * 0.6;
+            const sparkDist = 10 + p * 62;
+            const sx = pt.x + Math.cos(angle) * sparkDist;
+            const sy = pt.y + Math.sin(angle) * sparkDist;
+            burst.circle(sx, sy, Math.max(1.5, 4.5 * (1 - p)));
+            burst.fill({ color: i % 2 === 0 ? 0xfef08a : 0xf97316, alpha: 0.9 * (1 - p) });
+          }
+        }
+        this.fxLayer.addChild(burst);
+      }
+    }
+  }
 
   private renderDiceArea(view: PlayerView, slot: ProjectedSlot): void {
     this.diceLayer.removeChildren();
@@ -597,15 +744,21 @@ export class ArenaScene {
     this.diceLayer.addChild(info);
   }
 
-  private renderOpponentHand(count: number): void {
-    const visibleCount = Math.min(count, 10);
-    const spacing = 42;
+  private renderOpponentHand(snapshot: ClientSnapshot, count: number): void {
+    const devIds = snapshot.devRevealAiHand ? snapshot.devAiHandIds : [];
+    const total = snapshot.devRevealAiHand && devIds.length > 0 ? devIds.length : count;
+    const visibleCount = Math.min(total, 10);
+    const spacing = 44;
     const startX = STAGE_WIDTH / 2 - ((visibleCount - 1) * spacing) / 2;
     for (let i = 0; i < visibleCount; i++) {
+      const cardId = devIds[i];
+      const inst = cardId ? snapshot.devAiCards[cardId] : undefined;
       const node = createCardNode({
         width: 54,
         height: 76,
-        faceDown: true,
+        instance: inst,
+        faceDown: !inst,
+        onTap: inst ? () => this.controller.openDevAiHandModal() : undefined,
         onTextureLoaded: () => this.rerenderLast()
       });
       node.position.set(startX + i * spacing, this.layout.p2HandY);

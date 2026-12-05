@@ -66,6 +66,14 @@ export function getPlayerView(state: MatchState, viewerId: PlayerId): PlayerView
     dice: state.dice,
     sequence: state.sequence,
     priority: state.priority,
+    pendingPrompt: state.pendingPrompts[0]
+      ? state.pendingPrompts[0].playerId === viewerId
+        ? state.pendingPrompts[0]
+        : {
+            ...state.pendingPrompts[0],
+            sourceInstanceId: undefined
+          }
+      : null,
     winner: state.winner,
     winReason: state.winReason,
     recentLog: state.log.slice(-20)

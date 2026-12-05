@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { APP_VERSION, RELEASE_DATE } from '../config/version.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { DeckMenu } from './DeckMenu.js';
@@ -56,6 +57,10 @@ export function App({ controller }: AppProps) {
           <MatchResultModal snapshot={snapshot} controller={controller} />
         </>
       )}
+
+      <div class="version-stamp" aria-label="Application version">
+        {APP_VERSION} · {RELEASE_DATE}
+      </div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ export type SoundId =
   | 'sfx-invoke'
   | 'sfx-attack'
   | 'sfx-phase'
+  | 'sfx-explosion'
   | 'sfx-victory';
 
 const SOUND_FILES: Record<SoundId, { url: string; volume: number; loop?: boolean }> = {
@@ -16,6 +17,7 @@ const SOUND_FILES: Record<SoundId, { url: string; volume: number; loop?: boolean
   'sfx-invoke': { url: '/assets/audio/sfx-invoke.wav', volume: 0.55 },
   'sfx-attack': { url: '/assets/audio/sfx-attack.wav', volume: 0.65 },
   'sfx-phase': { url: '/assets/audio/sfx-phase.wav', volume: 0.4 },
+  'sfx-explosion': { url: '/assets/audio/sfx-explosion.wav', volume: 0.7 },
   'sfx-victory': { url: '/assets/audio/sfx-victory.wav', volume: 0.6 }
 };
 

@@ -42,7 +42,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0004",
@@ -57,7 +57,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0005",
@@ -162,7 +162,7 @@
     "hasSkill": true,
     "skillZone": "ARENA",
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0014",
@@ -177,7 +177,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0018",
@@ -237,7 +237,7 @@
     "hasSkill": true,
     "skillZone": "HAND",
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0024",
@@ -267,7 +267,7 @@
     "hasSkill": true,
     "skillZone": "ARENA",
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0026",
@@ -312,7 +312,7 @@
     "hasSkill": true,
     "skillZone": "HAND",
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0029",
@@ -357,7 +357,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0034",
@@ -387,7 +387,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0036",
@@ -402,7 +402,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0037",
@@ -417,7 +417,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "GLHEIT0038",
@@ -432,7 +432,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0001",
@@ -462,7 +462,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0005",
@@ -597,7 +597,7 @@
     "hasSkill": true,
     "skillZone": "ARENA",
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0015",
@@ -612,7 +612,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": true,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0016",
@@ -627,7 +627,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0017",
@@ -642,7 +642,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0018",
@@ -657,7 +657,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0019",
@@ -672,7 +672,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0020",
@@ -747,7 +747,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0025",
@@ -777,7 +777,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0027",
@@ -792,7 +792,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0028",
@@ -807,7 +807,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0029",
@@ -882,7 +882,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0034",
@@ -897,7 +897,7 @@
     "hasSkill": false,
     "skillZone": null,
     "isPermanent": false,
-    "alphaImplemented": false
+    "alphaImplemented": true
   },
   {
     "code": "MAWIEN0035",

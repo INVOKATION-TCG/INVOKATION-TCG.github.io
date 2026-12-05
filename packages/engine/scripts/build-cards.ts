@@ -62,7 +62,35 @@ export const ALPHA_IMPLEMENTED_CODES = new Set<string>([
   'MAWIEN0032', // Trident of Alignment (Discard 1, align a die ±3)
   'GLHEIT0018', // Flipped Destiny (Flip red and blue dice)
   // Map
-  'MAWIEN0035' // The Hero's Map
+  'MAWIEN0035', // The Hero's Map
+  // Stage 2 Heroes
+  'GLHEIT0011', // Dweller of the Depths
+  'GLHEIT0023', // Herald of Destiny
+  'GLHEIT0025', // Gladiator Fiamma Rudis
+  'GLHEIT0028', // Gladiator Adarma
+  'MAWIEN0014', // Keeper of the Triskelion
+  // Stage 2 Power-ups
+  'GLHEIT0003', // Gladiator's Net
+  'GLHEIT0004', // Gladiator's Resilience
+  'GLHEIT0032', // Natural Selection
+  'GLHEIT0035', // Gladiator's Pugio
+  'GLHEIT0036', // Gladiator's Sica
+  'GLHEIT0037', // Parma Shield
+  'GLHEIT0038', // Merchant of Acalan
+  'MAWIEN0002', // Chaos Spellbook
+  'MAWIEN0015', // Mage's Word
+  'MAWIEN0016', // Mist of Chaos
+  'MAWIEN0017', // Hero's Oracle
+  'MAWIEN0018', // Combat Magic
+  'MAWIEN0019', // Energy in Motion
+  'MAWIEN0024', // Merchant's Magic
+  'MAWIEN0026', // Merchant of Karkamis
+  'MAWIEN0027', // Merchant of the Rubicon
+  'MAWIEN0028', // Merchant of Ostia
+  // Stage 2 Aligners
+  'GLHEIT0014', // Double-Edged Spear
+  'MAWIEN0033', // The Paths of Destiny
+  'MAWIEN0034' // Magic of the Result
 ]);
 
 function parseCsvRows(content: string): Array<Record<string, string>> {

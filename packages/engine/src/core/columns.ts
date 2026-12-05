@@ -316,11 +316,23 @@ export function placeHeroIntoColumn(
     next = cleanupNonAlphaHero(next, prevAlphaId, sendAttachedToArk);
   }
 
-  // Track Energy in Motion (opponent invocations count)
+  // Track Energy in Motion & challenger invocation counts
   const opp = opponentOf(activatingPlayerId);
-  if (next.nextTurnFlags.drawPerOpponentInvokeByPlayer[opp] !== undefined) {
-    // Incremented only when that effect is active (0 means inactive, >=0 active handled by card)
-  }
+  const nextOppCount = next.nextTurnFlags.opponentInvokedCountByPlayer[opp] + 1;
+  next = {
+    ...next,
+    nextTurnFlags: {
+      ...next.nextTurnFlags,
+      opponentInvokedCountByPlayer: {
+        ...next.nextTurnFlags.opponentInvokedCountByPlayer,
+        [opp]: nextOppCount
+      },
+      drawPerOpponentInvokeByPlayer: {
+        ...next.nextTurnFlags.drawPerOpponentInvokeByPlayer,
+        [opp]: next.nextTurnFlags.energyInMotionActiveByPlayer[opp] ? nextOppCount : 0
+      }
+    }
+  };
 
   return checkWinConditions(next);
 }

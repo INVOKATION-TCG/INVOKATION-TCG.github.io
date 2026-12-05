@@ -501,5 +501,58 @@ describe("US3: Complete 4-Path Hero's Map Availability & Limits (Rulebook 2.4 & 
       getLegalMoves(occupiedColState, 'p1').some((d) => d.move.type === 'ACTIVATE_MAP_PATH')
     ).toBe(false);
   });
+
+  it('US1: allows non-turn challenger holding priority during opponent Invocation/Respite POST_ACTION or PHASE_TRANSITION to activate Map Paths (Rulebook 13.1 & 13.5.1)', () => {
+    let state = createMatch({
+      seed: 911,
+      p1Deck: getDeckRecipe('gladiators-heart'),
+      p2Deck: getDeckRecipe('mages-wisdom'),
+      startingPlayer: 'p1',
+      bluffMode: { p1: true, p2: true }
+    });
+    state = applyMove(state, 'p2', { type: 'PASS_PRIORITY' }); // PRE_ROLL
+    state = applyMove(state, 'p1', { type: 'ROLL_DICE' });
+    state = applyMove(state, 'p2', { type: 'PASS_PRIORITY' }); // Dice POST_ACTION
+    state = applyMove(state, 'p1', { type: 'ADVANCE_PHASE' });
+    state = applyMove(state, 'p2', { type: 'PASS_PRIORITY' }); // -> INVOCATION
+
+    // p1 invokes Phase Transition -> Battle; p2 holds PHASE_TRANSITION priority on p1's turn!
+    state = applyMove(state, 'p1', { type: 'ADVANCE_PHASE' });
+    expect(state.phase).toBe('INVOCATION');
+    expect(state.priority.kind).toBe('PHASE_TRANSITION');
+    expect(state.priority.holder).toBe('p2');
+    expect(state.priority.nextPhase).toBe('BATTLE');
+
+    const oppMapMoves = getLegalMoves(state, 'p2').filter((d) => d.move.type === 'ACTIVATE_MAP_PATH');
+    expect(oppMapMoves.length).toBeGreaterThan(0);
+
+    const warriorMove = oppMapMoves.find((d) => d.move.type === 'ACTIVATE_MAP_PATH' && d.move.pathId === 'WARRIOR')!;
+    const addedId = (warriorMove.move as { targetInstanceId: string }).targetInstanceId;
+    state = applyMove(state, 'p2', warriorMove.move);
+
+    // Special Sequence resolved immediately, p2 received card, PHASE_TRANSITION to BATTLE preserved and holder returned to p1!
+    expect(state.sequence.active).toBe(false);
+    expect(state.players.p2.hand).toContain(addedId);
+    expect(state.priority.kind).toBe('PHASE_TRANSITION');
+    expect(state.priority.nextPhase).toBe('BATTLE');
+    expect(state.priority.holder).toBe('p1');
+
+    // p1 passes transition window -> Battle begins!
+    state = applyMove(state, 'p1', { type: 'PASS_PRIORITY' });
+    expect(state.phase).toBe('BATTLE');
+
+    // In BATTLE (even when p2 holds PHASE_TRANSITION), Hero's Map is illegal per Rulebook 2.4
+    state = applyMove(state, 'p1', { type: 'ADVANCE_PHASE' });
+    expect(state.phase).toBe('BATTLE');
+    expect(state.priority.holder).toBe('p2');
+    expect(getLegalMoves(state, 'p2').some((d) => d.move.type === 'ACTIVATE_MAP_PATH')).toBe(false);
+    expect(() =>
+      applyMove(state, 'p2', {
+        type: 'ACTIVATE_MAP_PATH',
+        pathId: 'MERCHANT',
+        targetInstanceId: state.players.p2.deck.find((id) => getCardDefinition(state.cards[id]!.definitionCode).category === 'ALIGNER')
+      })
+    ).toThrow();
+  });
 });
 

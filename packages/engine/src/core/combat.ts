@@ -53,6 +53,9 @@ export function getMaxAttacksPerTurn(state: MatchState, cardInstanceId: string):
   const inst = state.cards[cardInstanceId];
   if (!inst) return 1;
   let max = 1;
+  if (!inst.skillsNegatedUntilTurnEnd && getCardDefinition(inst.definitionCode).code === 'GLHEIT0025') {
+    max = Math.max(max, 3);
+  }
   for (const attachedId of inst.attachedPowerUpIds) {
     const pInst = state.cards[attachedId];
     if (pInst?.definitionCode === 'GLHEIT0002') {
@@ -79,6 +82,9 @@ export function canDeclareAttack(
   if (isAttackBlockedByHarnessingChance(state, playerId)) {
     return { ok: false, reason: 'Attacks blocked by Harnessing Chance' };
   }
+  if (state.cards[targetId]?.cannotBeAttackedThisTurn) {
+    return { ok: false, reason: 'Target Hero cannot be attacked this turn' };
+  }
 
   const attackerLoc = findHeroLocation(state, attackerId);
   if (!attackerLoc || attackerLoc.playerId !== playerId || !attackerLoc.isAlpha) {
@@ -90,6 +96,27 @@ export function canDeclareAttack(
   }
   if (attacker.cannotAttackThisTurn) {
     return { ok: false, reason: 'This Hero cannot attack this turn' };
+  }
+  const attackerDef = getCardDefinition(attacker.definitionCode);
+  if (
+    attacker.definitionCode !== 'GLHEIT0025' &&
+    state.nextTurnFlags.onlyOneAttackerIfMultiAttackUsedByPlayer[playerId]
+  ) {
+    return { ok: false, reason: 'No other Heroes may attack after Gladiator Fiamma Rudis attacks multiple times' };
+  }
+  if (attackerDef.code === 'GLHEIT0025' && attacker.attackedCountThisTurn >= 1) {
+    const otherAttacked = Object.values(state.cards).some(
+      (c) =>
+        c.instanceId !== attackerId &&
+        c.commanderId === playerId &&
+        c.attackedCountThisTurn > 0
+    );
+    if (otherAttacked) {
+      return {
+        ok: false,
+        reason: 'Gladiator Fiamma Rudis cannot attack more than once after another Hero attacked'
+      };
+    }
   }
   if (attacker.attackedCountThisTurn >= getMaxAttacksPerTurn(state, attackerId)) {
     return { ok: false, reason: 'Hero has no attacks remaining this turn' };
@@ -146,7 +173,9 @@ export function resolvePendingAttack(state: MatchState): MatchState {
 
   if (fallenId) {
     const fallenInst = next.cards[fallenId]!;
-    if (fallenInst.cannotFallInBattleRemaining > 0) {
+    if (fallenInst.definitionCode === 'GLHEIT0011' && !fallenInst.skillsNegatedUntilTurnEnd) {
+      // Dweller of the Depths continuous Skill: cannot fall in battle while unnegated
+    } else if (fallenInst.cannotFallInBattleRemaining > 0) {
       next = {
         ...next,
         cards: {

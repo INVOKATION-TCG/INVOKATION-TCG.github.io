@@ -1,6 +1,6 @@
-import { alignDie, canFlipDie, flipDie, setDieValue } from '../core/dice.js';
-import { sendToOwnerArk } from '../core/ownership.js';
-import type { MatchState } from '../types.js';
+import { alignDie, canFlipDie, flipDie, rollTurnDice, setDieValue } from '../core/dice.js';
+import { discardCardByEffect } from '../core/prompts.js';
+import type { EffectTargets, MatchState } from '../types.js';
 import type { CardEffectHandler } from './registry.js';
 
 function isDiceOrMainPhase(state: MatchState): boolean {
@@ -93,7 +93,7 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
         p.hand.find((id) => id !== entry.sourceInstanceId);
       if (!discardId || !p.hand.includes(discardId)) return state;
       // Resolution-time discard (Rulebook 13.4.1)
-      let next = sendToOwnerArk(state, discardId);
+      let next = discardCardByEffect(state, discardId);
       const target = entry.targets.dieTarget ?? 'RED';
       const delta = entry.targets.dieDelta ?? -3;
       next = alignDie(next, target, delta);
@@ -115,6 +115,88 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
       let next = flipDie(state, 'RED');
       next = flipDie(next, 'BLUE');
       return next;
+    }
+  },
+  {
+    code: 'GLHEIT0014', // Double-Edged Spear: Both even -> halve both; else both -> 1
+    canActivate(state, playerId) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      return state.turnPlayer === playerId && state.dice.rolledThisTurn;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state) {
+      const r = state.dice.redValue;
+      const b = state.dice.blueValue;
+      const bothEven = Math.abs(r) % 2 === 0 && Math.abs(b) % 2 === 0;
+      if (bothEven) {
+        let next = setDieValue(state, 'RED', Math.trunc(r / 2));
+        next = setDieValue(next, 'BLUE', Math.trunc(b / 2));
+        return next;
+      }
+      let next = setDieValue(state, 'RED', 1);
+      next = setDieValue(next, 'BLUE', 1);
+      return next;
+    }
+  },
+  {
+    code: 'MAWIEN0033', // The Paths of Destiny: Dice Phase only: reroll both dice (Ark skill handled via ACTIVATE_ARK_ALIGNER)
+    canActivate(state, playerId) {
+      if (state.sequence.active) return false;
+      return state.phase === 'DICE' && state.turnPlayer === playerId && state.dice.rolledThisTurn;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state) {
+      const rerolled = rollTurnDice(state);
+      return {
+        ...rerolled,
+        dice: {
+          ...rerolled.dice,
+          redLimitCleared: state.dice.redLimitCleared,
+          invocationsUsed: state.dice.invocationsUsed
+        }
+      };
+    }
+  },
+  {
+    code: 'MAWIEN0034', // Magic of the Result: If sum > 7, change one die so sum <= 7
+    canActivate(state, playerId, _id, targets) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn) return false;
+      if (state.dice.redValue + state.dice.blueValue <= 7) return false;
+      if (targets?.dieTarget && targets.setValue !== undefined) {
+        const other = targets.dieTarget === 'BLUE' ? state.dice.redValue : state.dice.blueValue;
+        return targets.setValue >= 0 && targets.setValue <= 6 && targets.setValue + other <= 7;
+      }
+      return true;
+    },
+    enumerateTargets(state) {
+      const out: EffectTargets[] = [];
+      const r = state.dice.redValue;
+      const b = state.dice.blueValue;
+      if (r + b <= 7) return out;
+      for (const v of [1, 2, 3, 4, 5, 6]) {
+        if (v !== r && v + b <= 7) out.push({ dieTarget: 'RED', setValue: v });
+      }
+      for (const v of [1, 2, 3, 4, 5, 6]) {
+        if (v !== b && r + v <= 7) out.push({ dieTarget: 'BLUE', setValue: v });
+      }
+      if (out.length === 0) {
+        if (7 - b >= 0) out.push({ dieTarget: 'RED', setValue: Math.max(0, 7 - b) });
+        if (7 - r >= 0) out.push({ dieTarget: 'BLUE', setValue: Math.max(0, 7 - r) });
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const target = entry.targets.dieTarget ?? 'RED';
+      const other = target === 'BLUE' ? state.dice.redValue : state.dice.blueValue;
+      const fallback = Math.max(0, Math.min(6, 7 - other));
+      const nextVal = entry.targets.setValue ?? fallback;
+      if (nextVal + other > 7) return state;
+      return setDieValue(state, target, nextVal);
     }
   }
 ];

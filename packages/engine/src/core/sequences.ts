@@ -8,6 +8,11 @@ import type {
 import { pushTop, removeById, topOf } from './collections.js';
 import { findHeroLocation, opponentOf } from './columns.js';
 import { sendToOwnerArk } from './ownership.js';
+import {
+  activatePendingPromptWindowIfNeeded,
+  applyManicaArkTriggers,
+  maybeEnqueueAdarmaPrompts
+} from './prompts.js';
 
 export type EffectResolverFn = (state: MatchState, entry: SequenceEntry) => MatchState;
 
@@ -118,6 +123,7 @@ export function resolveSequenceLIFO(
   resolveEntryEffect: EffectResolverFn
 ): MatchState {
   let next = state;
+  const prevPowerArea = next.powerArea;
   const entries = [...next.sequence.entries].reverse();
   const initialActivator = next.sequence.entries[0]?.activatingPlayerId ?? next.turnPlayer;
 
@@ -157,6 +163,9 @@ export function resolveSequenceLIFO(
         } else {
           next = resolveEntryEffect(next, entry);
         }
+        if (entry.kind === 'POWER_UP' && entry.targets.targetCardInstanceId) {
+          next = maybeEnqueueAdarmaPrompts(next, entry.targets.targetCardInstanceId);
+        }
       }
 
       if (!sourceInst || !sourceDef) continue;
@@ -191,6 +200,8 @@ export function resolveSequenceLIFO(
     if (next.winner) break;
   }
 
+  next = applyManicaArkTriggers(prevPowerArea, next);
+
   // Clear sequence state
   next = {
     ...next,
@@ -206,31 +217,24 @@ export function resolveSequenceLIFO(
 
   // Determine post-Sequence priority window
   if (next.priority.kind === 'PRE_ATTACK') {
-    return next;
+    return activatePendingPromptWindowIfNeeded(next, next.priority);
   }
 
   if (next.priority.kind === 'PRE_ROLL') {
-    return {
-      ...next,
-      priority: {
-        ...next.priority,
-        holder: opponentOf(next.turnPlayer)
-      }
-    };
+    return activatePendingPromptWindowIfNeeded(next, {
+      ...next.priority,
+      holder: opponentOf(next.turnPlayer)
+    });
   }
 
   if (next.priority.kind === 'PHASE_TRANSITION') {
-    return {
-      ...next,
-      priority: {
-        ...next.priority,
-        holder: opponentOf(next.turnPlayer)
-      }
-    };
+    return activatePendingPromptWindowIfNeeded(next, {
+      ...next.priority,
+      holder: opponentOf(next.turnPlayer)
+    });
   }
 
   // Otherwise grant challenger of initial activator a POST_ACTION window
-  // Check Gladiator's Manica Ark trigger if any card changed or normal post-sequence
   const loc = next.priority.pendingInvokedHeroId
     ? findHeroLocation(next, next.priority.pendingInvokedHeroId)
     : null;
@@ -241,12 +245,9 @@ export function resolveSequenceLIFO(
     };
   }
 
-  return {
-    ...next,
-    priority: {
-      ...next.priority,
-      kind: 'POST_ACTION',
-      holder: opponentOf(initialActivator)
-    }
-  };
+  return activatePendingPromptWindowIfNeeded(next, {
+    ...next.priority,
+    kind: 'POST_ACTION',
+    holder: opponentOf(initialActivator)
+  });
 }

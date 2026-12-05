@@ -12,8 +12,10 @@ import {
   type MapPathId,
   type MatchState,
   type Move,
+  type PlayerId,
   type PlayerView,
-  type PowerSlotIndex
+  type PowerSlotIndex,
+  type TurnPhase
 } from '@invokation/engine';
 import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
@@ -21,13 +23,23 @@ import type {
   ClientSnapshot,
   InteractionSelectionState,
   MatchController,
+  PendingExplosionEvent,
   ScreenAnchor,
   UiLogEntry
 } from './types.js';
 
-export type { ClientSnapshot, InteractionSelectionState, MatchController, UiLogEntry };
+export type { ClientSnapshot, InteractionSelectionState, MatchController, PendingExplosionEvent, UiLogEntry };
 
 const AI_STEP_DELAY_MS = 420;
+
+const NEXT_PHASE_MAP: Record<TurnPhase, TurnPhase> = {
+  TURN_0: 'DICE',
+  DICE: 'INVOCATION',
+  INVOCATION: 'BATTLE',
+  BATTLE: 'RESPITE',
+  RESPITE: 'END_OF_TURN',
+  END_OF_TURN: 'DICE'
+};
 
 export class ClientMatchController implements MatchController {
   private matchState: MatchState | null = null;
@@ -35,10 +47,14 @@ export class ClientMatchController implements MatchController {
   private listeners = new Set<(snapshot: ClientSnapshot) => void>();
   private aiTimer: ReturnType<typeof setTimeout> | null = null;
   private logSeqCounter = 0;
+  private explosionSeqCounter = 0;
   private readonly aiDelayMs: number;
 
   constructor(options?: { aiDelayMs?: number }) {
     this.aiDelayMs = options?.aiDelayMs ?? AI_STEP_DELAY_MS;
+    const devParam =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('dev') === '1';
     this.snapshot = {
       screen: 'MENU',
       humanView: null,
@@ -48,10 +64,14 @@ export class ClientMatchController implements MatchController {
       selection: { kind: 'IDLE' },
       aiThinking: false,
       bluffEnabled: true,
-      selectedPlayerDeckId: 'gladiators-heart-alpha',
-      selectedAiDeckId: 'mages-wisdom-alpha',
+      selectedPlayerDeckId: 'gladiators-heart',
+      selectedAiDeckId: 'mages-wisdom',
       log: [],
-      errorMessage: null
+      errorMessage: null,
+      pendingExplosion: null,
+      devRevealAiHand: devParam,
+      devAiHandIds: [],
+      devAiCards: {}
     };
   }
 
@@ -115,8 +135,49 @@ export class ClientMatchController implements MatchController {
       selection: { kind: 'IDLE' },
       aiThinking: false,
       log: [],
-      errorMessage: null
+      errorMessage: null,
+      pendingExplosion: null,
+      devAiHandIds: [],
+      devAiCards: {}
     });
+  }
+
+  toggleDevRevealAiHand(): void {
+    const nextReveal = !this.snapshot.devRevealAiHand;
+    const devMirror = this.computeDevAiMirror(this.matchState, nextReveal);
+    this.emit({
+      devRevealAiHand: nextReveal,
+      ...devMirror,
+      selection:
+        !nextReveal && this.snapshot.selection.kind === 'DEV_AI_HAND'
+          ? { kind: 'IDLE' }
+          : this.snapshot.selection
+    });
+  }
+
+  openDevAiHandModal(): void {
+    if (!this.snapshot.devRevealAiHand || !this.snapshot.humanView) return;
+    this.emit({
+      inspectedCardId: null,
+      inspectedAnchor: null,
+      selection: { kind: 'DEV_AI_HAND' }
+    });
+  }
+
+  private computeDevAiMirror(
+    state: MatchState | null,
+    enabled: boolean
+  ): Pick<ClientSnapshot, 'devAiHandIds' | 'devAiCards'> {
+    if (!enabled || !state) {
+      return { devAiHandIds: [], devAiCards: {} };
+    }
+    const ids = state.players.p2.hand.slice();
+    const cards: Record<string, CardInstance> = {};
+    for (const id of ids) {
+      const inst = state.cards[id];
+      if (inst) cards[id] = inst;
+    }
+    return { devAiHandIds: ids, devAiCards: cards };
   }
 
   toggleBluffMode(): void {
@@ -143,7 +204,18 @@ export class ClientMatchController implements MatchController {
   }
 
   cancelSelection(): void {
-    if (this.snapshot.selection.kind === 'DISCARD_TO_LIMIT') return;
+    const sel = this.snapshot.selection;
+    if (sel.kind === 'DISCARD_TO_LIMIT') return;
+    if (
+      (sel.kind === 'SELECT_CARD_POOL' || sel.kind === 'SELECT_EFFECT_TARGET') &&
+      this.matchState?.priority.kind === 'TRIGGER_WINDOW' &&
+      this.matchState.pendingPrompts[0]?.playerId === 'p1'
+    ) {
+      if (sel.promptDeclineAllowed) {
+        this.passPriority();
+      }
+      return;
+    }
     this.emit({ selection: { kind: 'IDLE' }, errorMessage: null });
   }
 
@@ -189,7 +261,7 @@ export class ClientMatchController implements MatchController {
       if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') {
         return m.cardInstanceId === cardInstanceId;
       }
-      if (m.type === 'ACTIVATE_HERO_SKILL' || m.type === 'ACTIVATE_POWER_AREA_CARD') {
+      if (m.type === 'ACTIVATE_HERO_SKILL' || m.type === 'ACTIVATE_POWER_AREA_CARD' || m.type === 'ACTIVATE_ARK_ALIGNER') {
         return m.cardInstanceId === cardInstanceId;
       }
       if (m.type === 'DECLARE_ATTACK') {
@@ -257,7 +329,7 @@ export class ClientMatchController implements MatchController {
     const matching = this.snapshot.humanLegalMoves.filter((d) => {
       const m = d.move;
       if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') return m.cardInstanceId === cardInstanceId;
-      if (m.type === 'ACTIVATE_HERO_SKILL' || m.type === 'ACTIVATE_POWER_AREA_CARD') {
+      if (m.type === 'ACTIVATE_HERO_SKILL' || m.type === 'ACTIVATE_POWER_AREA_CARD' || m.type === 'ACTIVATE_ARK_ALIGNER') {
         return m.cardInstanceId === cardInstanceId;
       }
       if (m.type === 'DECLARE_ATTACK') return m.attackerInstanceId === cardInstanceId;
@@ -314,6 +386,32 @@ export class ClientMatchController implements MatchController {
     const view = this.snapshot.humanView;
     if (!view || otherMoves.length === 0) return;
 
+    const sourceInst = this.getCardFromView(view, cardInstanceId);
+    const sourceDef = sourceInst ? getCardDefinition(sourceInst.definitionCode) : null;
+
+    if (sourceDef?.code === 'GLHEIT0038') {
+      const candidates = this.sortPickerIds(
+        view,
+        view.self.hand.filter((id) => id !== cardInstanceId)
+      );
+      if (candidates.length > 0) {
+        this.emit({
+          selection: {
+            kind: 'SELECT_MULTI_CARDS',
+            cardInstanceId,
+            title: sourceDef.name,
+            subtitle: EN_MESSAGES.prompts.selectMultiShuffle,
+            candidateIds: candidates,
+            selectedIds: [],
+            minCount: 1,
+            maxCount: candidates.length
+          },
+          errorMessage: null
+        });
+        return;
+      }
+    }
+
     const grouped = this.tryBuildCardPoolSelection(cardInstanceId, otherMoves, view);
     if (grouped) {
       this.emit({ selection: grouped, errorMessage: null });
@@ -325,8 +423,6 @@ export class ClientMatchController implements MatchController {
       return;
     }
 
-    const sourceInst = this.getCardFromView(view, cardInstanceId);
-    const sourceDef = sourceInst ? getCardDefinition(sourceInst.definitionCode) : null;
     this.emit({
       selection: {
         kind: 'SELECT_EFFECT_TARGET',
@@ -363,6 +459,12 @@ export class ClientMatchController implements MatchController {
     if (move.type === 'ACTIVATE_MAP_PATH') {
       return move.targetInstanceId ?? null;
     }
+    if (move.type === 'ACTIVATE_ARK_ALIGNER') {
+      return move.discardInstanceId;
+    }
+    if (move.type === 'RESOLVE_PENDING_PROMPT') {
+      return move.cardInstanceId ?? null;
+    }
     if (move.type === 'ACTIVATE_HERO_SKILL' || move.type === 'ACTIVATE_POWER_AREA_CARD') {
       return move.targets?.targetCardInstanceId ?? move.targets?.discardInstanceIds?.[0] ?? null;
     }
@@ -375,6 +477,7 @@ export class ClientMatchController implements MatchController {
     sampleMove: Move
   ): 'DECK' | 'ARK' | 'HAND' | 'ARENA' {
     if (view.searchableDeckCards[sampleCardId]) return 'DECK';
+    if (sampleMove.type === 'ACTIVATE_ARK_ALIGNER') return 'HAND';
     if (
       sampleMove.type === 'ACTIVATE_POWER_AREA_CARD' &&
       !sampleMove.targets?.targetCardInstanceId &&
@@ -445,18 +548,26 @@ export class ClientMatchController implements MatchController {
 
   private formatSecondaryOptionLabel(opt: LegalMoveDescriptor): string {
     const m = opt.move;
+    if (m.type === 'RESOLVE_PENDING_PROMPT') {
+      return m.columnIndex !== undefined ? `Invoke into Column ${m.columnIndex + 1}` : opt.label;
+    }
     if (m.type !== 'ACTIVATE_HERO_SKILL' && m.type !== 'ACTIVATE_POWER_AREA_CARD') {
       return opt.label;
     }
     const t = m.targets;
     if (!t) return opt.label;
     const parts: string[] = [];
+    if (t.selectedColumnIndices) {
+      parts.push(`Send Columns ${t.selectedColumnIndices.map((c) => c + 1).join(' & ')}`);
+    }
     if (t.columnIndex !== undefined) {
       parts.push(`Column ${t.columnIndex + 1}`);
     }
     if (t.dieTarget) {
       const dieName = t.dieTarget === 'RED' ? 'Red Die' : 'Blue Die';
-      if (t.dieDelta !== undefined) {
+      if (t.setValue !== undefined) {
+        parts.push(`Set ${dieName} = ${t.setValue}`);
+      } else if (t.dieDelta !== undefined) {
         parts.push(`${dieName} ${t.dieDelta > 0 ? `+${t.dieDelta}` : t.dieDelta}`);
       } else {
         parts.push(dieName);
@@ -504,6 +615,22 @@ export class ClientMatchController implements MatchController {
     this.dispatchExplicitMove(move);
   }
 
+  previewPoolCard(cardInstanceId: string | null): void {
+    const sel = this.snapshot.selection;
+    if (sel.kind !== 'SELECT_CARD_POOL') return;
+    if (cardInstanceId !== null && !sel.cardInstanceIds.includes(cardInstanceId)) return;
+    this.emit({
+      selection: { ...sel, previewCardId: cardInstanceId ?? undefined },
+      errorMessage: null
+    });
+  }
+
+  confirmPoolCardPreview(): void {
+    const sel = this.snapshot.selection;
+    if (sel.kind !== 'SELECT_CARD_POOL' || !sel.previewCardId) return;
+    this.pickCardFromPool(sel.previewCardId);
+  }
+
   pickCardFromPool(cardInstanceId: string): void {
     const sel = this.snapshot.selection;
     const view = this.snapshot.humanView;
@@ -511,8 +638,10 @@ export class ClientMatchController implements MatchController {
     const opts = sel.optionsByCardId[cardInstanceId];
     if (!opts || opts.length === 0) return;
 
+    const cleanSel: InteractionSelectionState = { ...sel, previewCardId: undefined };
+
     if (opts.length === 1) {
-      this.commitOrPickPowerSlot(opts[0]!, sel);
+      this.commitOrPickPowerSlot(opts[0]!, cleanSel);
       return;
     }
 
@@ -525,7 +654,8 @@ export class ClientMatchController implements MatchController {
         title: `${sel.title} — ${pickedName}`,
         subtitle: EN_MESSAGES.prompts.selectSecondaryOption,
         options: opts.map((d) => ({ move: d.move, label: this.formatSecondaryOptionLabel(d) })),
-        stepBackState: sel
+        promptDeclineAllowed: sel.promptDeclineAllowed,
+        stepBackState: cleanSel
       },
       errorMessage: null
     });
@@ -540,9 +670,14 @@ export class ClientMatchController implements MatchController {
 
   stepBackSelection(): void {
     const sel = this.snapshot.selection;
+    if (sel.kind === 'SELECT_CARD_POOL' && sel.previewCardId) {
+      this.previewPoolCard(null);
+      return;
+    }
     if (
       (sel.kind === 'SELECT_EFFECT_TARGET' ||
         sel.kind === 'SELECT_CARD_POOL' ||
+        sel.kind === 'SELECT_MULTI_CARDS' ||
         sel.kind === 'SELECT_POWER_SLOT') &&
       sel.stepBackState
     ) {
@@ -635,8 +770,60 @@ export class ClientMatchController implements MatchController {
     this.dispatchExplicitMove({ type: 'DISCARD_CARDS', cardInstanceIds: sel.selectedIds });
   }
 
+  toggleMultiCard(cardInstanceId: string): void {
+    const sel = this.snapshot.selection;
+    if (sel.kind !== 'SELECT_MULTI_CARDS') return;
+    if (!sel.candidateIds.includes(cardInstanceId)) return;
+    const exists = sel.selectedIds.includes(cardInstanceId);
+    const nextIds = exists
+      ? sel.selectedIds.filter((id) => id !== cardInstanceId)
+      : sel.selectedIds.length < sel.maxCount
+        ? [...sel.selectedIds, cardInstanceId]
+        : sel.selectedIds;
+    this.emit({ selection: { ...sel, selectedIds: nextIds } });
+  }
+
+  confirmMultiCards(): void {
+    const sel = this.snapshot.selection;
+    if (sel.kind !== 'SELECT_MULTI_CARDS') return;
+    if (sel.selectedIds.length < sel.minCount || sel.selectedIds.length > sel.maxCount) return;
+    const descriptor: LegalMoveDescriptor = {
+      move: {
+        type: 'ACTIVATE_POWER_AREA_CARD',
+        cardInstanceId: sel.cardInstanceId,
+        slotIndex: 0,
+        targets: { selectedInstanceIds: sel.selectedIds }
+      },
+      label: `Shuffle ${sel.selectedIds.length} card(s)`
+    };
+    this.commitOrPickPowerSlot(descriptor, sel);
+  }
+
   rollDice(): void {
     this.dispatchExplicitMove({ type: 'ROLL_DICE' });
+  }
+
+  requestPhaseAdvance(): void {
+    const view = this.snapshot.humanView;
+    if (!view || this.snapshot.aiThinking) return;
+    const canAdv = this.snapshot.humanLegalMoves.some((d) => d.move.type === 'ADVANCE_PHASE');
+    if (!canAdv) return;
+    const nextPhase = NEXT_PHASE_MAP[view.phase];
+    this.emit({
+      inspectedCardId: null,
+      inspectedAnchor: null,
+      selection: {
+        kind: 'CONFIRM_PHASE_ADVANCE',
+        nextPhase,
+        promptText: EN_MESSAGES.prompts.confirmPhaseAdvance(EN_MESSAGES.phases[nextPhase])
+      },
+      errorMessage: null
+    });
+  }
+
+  confirmPhaseAdvance(): void {
+    if (this.snapshot.selection.kind !== 'CONFIRM_PHASE_ADVANCE') return;
+    this.advancePhase();
   }
 
   advancePhase(): void {
@@ -654,14 +841,39 @@ export class ClientMatchController implements MatchController {
   private applyHumanOrSystemMove(playerId: 'p1' | 'p2', move: Move): void {
     if (!this.matchState) return;
     try {
-      const prevLogLen = this.matchState.log.length;
-      const nextState = applyMove(this.matchState, playerId, move);
+      const prevState = this.matchState;
+      const prevLogLen = prevState.log.length;
+      const colLocationsBefore = new Map<string, { playerId: PlayerId; columnIndex: ColumnIndex }>();
+      for (const pid of ['p1', 'p2'] as const) {
+        prevState.players[pid].columns.forEach((col, cIdx) => {
+          for (const cid of col.cards) {
+            colLocationsBefore.set(cid, { playerId: pid, columnIndex: cIdx as ColumnIndex });
+          }
+        });
+      }
+
+      const nextState = applyMove(prevState, playerId, move);
       this.matchState = nextState;
+
+      let explosion: PendingExplosionEvent | null = null;
+      if (prevState.priority.kind === 'PRE_ATTACK') {
+        const fallenTargets: PendingExplosionEvent['targets'] = [];
+        for (const [cid, loc] of colLocationsBefore.entries()) {
+          const ownerArk = nextState.players[nextState.cards[cid]!.ownerId].ark;
+          const stillInCol = nextState.players[loc.playerId].columns[loc.columnIndex].cards.includes(cid);
+          if (!stillInCol && ownerArk.includes(cid)) {
+            fallenTargets.push({ playerId: loc.playerId, columnIndex: loc.columnIndex, cardInstanceId: cid });
+          }
+        }
+        if (fallenTargets.length > 0) {
+          explosion = { seq: ++this.explosionSeqCounter, targets: fallenTargets };
+        }
+      }
 
       const newEntries = this.describeRecentMoves(nextState, prevLogLen, playerId, move);
       const nextSelection = this.computeDefaultSelection(nextState);
-      this.playMoveSound(move, nextState);
-      this.syncFromMatchState(null, nextSelection, [...this.snapshot.log, ...newEntries]);
+      this.playMoveSound(move, nextState, explosion !== null);
+      this.syncFromMatchState(null, nextSelection, [...this.snapshot.log, ...newEntries], explosion);
       this.scheduleAiIfNeeded();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Illegal action';
@@ -678,19 +890,67 @@ export class ClientMatchController implements MatchController {
       const requiredCount = Math.max(0, state.players.p1.hand.length - 11);
       return { kind: 'DISCARD_TO_LIMIT', requiredCount, selectedIds: [] };
     }
+
+    if (
+      state.winner === null &&
+      state.priority.kind === 'TRIGGER_WINDOW' &&
+      state.priority.holder === 'p1' &&
+      state.pendingPrompts[0]?.playerId === 'p1'
+    ) {
+      const head = state.pendingPrompts[0]!;
+      const view = getPlayerView(state, 'p1');
+      const promptMoves = getLegalMoves(state, 'p1').filter((d) => d.move.type === 'RESOLVE_PENDING_PROMPT');
+
+      if (head.kind === 'OPTIONAL_DRAW') {
+        const opts: LegalMoveDescriptor[] = [
+          ...promptMoves,
+          ...(head.optional ? [{ move: { type: 'PASS_PRIORITY' } as Move, label: EN_MESSAGES.declinePrompt }] : [])
+        ];
+        return {
+          kind: 'SELECT_EFFECT_TARGET',
+          cardInstanceId: head.sourceInstanceId ?? '',
+          title: head.promptLabel,
+          options: opts,
+          promptDeclineAllowed: head.optional
+        };
+      }
+
+      const optionsByCardId: Record<string, LegalMoveDescriptor[]> = {};
+      for (const d of promptMoves) {
+        if (d.move.type === 'RESOLVE_PENDING_PROMPT' && d.move.cardInstanceId) {
+          (optionsByCardId[d.move.cardInstanceId] ??= []).push(d);
+        }
+      }
+      const cardIds = this.sortPickerIds(view, Object.keys(optionsByCardId));
+      if (cardIds.length > 0) {
+        const sourceZone: 'DECK' | 'HAND' = head.kind === 'DISCARD_FROM_HAND' ? 'HAND' : 'DECK';
+        return {
+          kind: 'SELECT_CARD_POOL',
+          title: head.promptLabel,
+          subtitle: sourceZone === 'HAND' ? EN_MESSAGES.prompts.selectDiscardCard : EN_MESSAGES.prompts.selectFromDeck,
+          sourceZone,
+          cardInstanceIds: cardIds,
+          optionsByCardId,
+          promptDeclineAllowed: head.optional
+        };
+      }
+    }
+
     return { kind: 'IDLE' };
   }
 
   private syncFromMatchState(
     errorMessage: string | null,
     selection: InteractionSelectionState,
-    log: UiLogEntry[]
+    log: UiLogEntry[],
+    explosion?: PendingExplosionEvent | null
   ): void {
     if (!this.matchState) return;
     const humanView = getPlayerView(this.matchState, 'p1');
     const humanLegalMoves = getLegalMoves(this.matchState, 'p1');
     const actor = this.getActiveActor(this.matchState);
     const aiThinking = this.matchState.winner === null && actor === 'p2';
+    const devMirror = this.computeDevAiMirror(this.matchState, this.snapshot.devRevealAiHand);
 
     this.emit({
       screen: 'MATCH',
@@ -702,7 +962,9 @@ export class ClientMatchController implements MatchController {
       aiThinking,
       bluffEnabled: this.matchState.bluffMode.p1,
       log: log.slice(-60),
-      errorMessage
+      errorMessage,
+      pendingExplosion: explosion ?? null,
+      ...devMirror
     });
   }
 
@@ -788,6 +1050,14 @@ export class ClientMatchController implements MatchController {
       text = `${who} passed priority.`;
     } else if (move.type === 'DISCARD_CARDS') {
       text = `${who} discarded ${move.cardInstanceIds.length} card(s).`;
+    } else if (move.type === 'RESOLVE_PENDING_PROMPT') {
+      const cname = move.cardInstanceId && state.cards[move.cardInstanceId]
+        ? getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode).name
+        : 'effect';
+      text = `${who} resolved trigger choice (${cname}).`;
+    } else if (move.type === 'ACTIVATE_ARK_ALIGNER') {
+      const cname = getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode).name;
+      text = `${who} returned ${cname} from Ark to hand.`;
     }
 
     const entries: UiLogEntry[] = [
@@ -809,10 +1079,13 @@ export class ClientMatchController implements MatchController {
     return entries;
   }
 
-  private playMoveSound(move: Move, nextState: MatchState): void {
+  private playMoveSound(move: Move, nextState: MatchState, hasExplosion = false): void {
     if (nextState.winner !== null) {
       soundManager.play('sfx-victory');
       return;
+    }
+    if (hasExplosion) {
+      soundManager.play('sfx-explosion');
     }
     switch (move.type) {
       case 'ROLL_DICE':
@@ -823,6 +1096,8 @@ export class ClientMatchController implements MatchController {
       case 'ACTIVATE_POWER_AREA_CARD':
       case 'ACTIVATE_HERO_SKILL':
       case 'ACTIVATE_MAP_PATH':
+      case 'ACTIVATE_ARK_ALIGNER':
+      case 'RESOLVE_PENDING_PROMPT':
         soundManager.play('sfx-invoke');
         break;
       case 'DECLARE_ATTACK':
@@ -830,7 +1105,7 @@ export class ClientMatchController implements MatchController {
         break;
       case 'ADVANCE_PHASE':
       case 'PASS_PRIORITY':
-        soundManager.play('sfx-phase');
+        if (!hasExplosion) soundManager.play('sfx-phase');
         break;
       default:
         break;

@@ -353,4 +353,137 @@ describe('ClientMatchController', () => {
     expect(tested).toBe(true);
     controller.dispose();
   });
+
+  it('US2 & US3: enlarges SELECT_CARD_POOL cards via previewPoolCard before confirming and gates Next Phase behind CONFIRM_PHASE_ADVANCE', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    expect(controller.getSnapshot().selectedPlayerDeckId).toBe('gladiators-heart');
+    expect(controller.getSnapshot().selectedAiDeckId).toBe('mages-wisdom');
+
+    controller.startMatch(601);
+    controller.toggleBluffMode();
+    let snap = controller.getSnapshot();
+    let guard = 0;
+    while (snap.humanView!.winner === null && snap.aiThinking && guard < 100) {
+      controller.stepAiOnce();
+      snap = controller.getSnapshot();
+      guard++;
+    }
+    if (snap.humanView!.phase === 'DICE' && !snap.humanView!.dice.rolledThisTurn) {
+      controller.rollDice();
+      snap = controller.getSnapshot();
+    }
+    if (snap.humanView!.priority.kind !== 'NONE') {
+      controller.passPriority();
+      snap = controller.getSnapshot();
+    }
+
+    // US3: requestPhaseAdvance opens confirmation modal without mutating phase until confirmed
+    expect(snap.humanView!.phase).toBe('DICE');
+    controller.requestPhaseAdvance();
+    snap = controller.getSnapshot();
+    expect(snap.selection.kind).toBe('CONFIRM_PHASE_ADVANCE');
+    if (snap.selection.kind === 'CONFIRM_PHASE_ADVANCE') {
+      expect(snap.selection.nextPhase).toBe('INVOCATION');
+    }
+    controller.cancelSelection();
+    expect(controller.getSnapshot().humanView!.phase).toBe('DICE');
+
+    controller.requestPhaseAdvance();
+    controller.confirmPhaseAdvance();
+    while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+    expect(controller.getSnapshot().humanView!.phase).toBe('INVOCATION');
+
+    // US2: Merchant Path -> previewPoolCard -> stepBackSelection -> re-preview -> confirmPoolCardPreview
+    controller.selectMapPath('MERCHANT');
+    snap = controller.getSnapshot();
+    expect(snap.selection.kind).toBe('SELECT_CARD_POOL');
+    if (snap.selection.kind === 'SELECT_CARD_POOL') {
+      const targetId = snap.selection.cardInstanceIds[0]!;
+      controller.previewPoolCard(targetId);
+      snap = controller.getSnapshot();
+      expect(snap.selection.kind).toBe('SELECT_CARD_POOL');
+      if (snap.selection.kind === 'SELECT_CARD_POOL') {
+        expect(snap.selection.previewCardId).toBe(targetId);
+      }
+      expect(snap.humanView!.self.hand).not.toContain(targetId);
+
+      // Step back restores grid without mutating state
+      controller.stepBackSelection();
+      snap = controller.getSnapshot();
+      if (snap.selection.kind === 'SELECT_CARD_POOL') {
+        expect(snap.selection.previewCardId).toBeUndefined();
+      }
+      expect(snap.humanView!.self.hand).not.toContain(targetId);
+
+      // Preview & Confirm executes selection cleanly
+      controller.previewPoolCard(targetId);
+      controller.confirmPoolCardPreview();
+      while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+      expect(controller.getSnapshot().humanView!.self.hand).toContain(targetId);
+    }
+
+    controller.dispose();
+  });
+
+  it('US1 & US6: allows Map activation on AI turn when holding priority, and keeps Dev AI Hand toggle strictly local without mutating PlayerView', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setDeckSelection('gladiators-heart', 'mages-wisdom');
+    // Pick a seed where p2 (AI) starts first with bluff=true so human holds priority on AI's turn!
+    let foundOppTurnPriority = false;
+    for (let seed = 1; seed <= 40; seed++) {
+      controller.startMatch(seed);
+      let snap = controller.getSnapshot();
+      if (snap.humanView!.turnPlayer !== 'p2') continue;
+
+      // Advance AI through PRE_ROLL -> ROLL_DICE -> AI passes/advances to INVOCATION -> p1 holds priority in INVOCATION
+      let g = 0;
+      while (snap.humanView!.winner === null && snap.humanView!.turnPlayer === 'p2' && g < 30) {
+        const hv = snap.humanView!;
+        const canOppMap = snap.humanLegalMoves.some((d) => d.move.type === 'ACTIVATE_MAP_PATH');
+        if (canOppMap) {
+          foundOppTurnPriority = true;
+          controller.selectMapPath('WARRIOR');
+          snap = controller.getSnapshot();
+          expect(snap.selection.kind).toBe('SELECT_CARD_POOL');
+          if (snap.selection.kind === 'SELECT_CARD_POOL') {
+            const picked = snap.selection.cardInstanceIds[0]!;
+            controller.previewPoolCard(picked);
+            controller.confirmPoolCardPreview();
+            expect(controller.getSnapshot().humanView!.self.hand).toContain(picked);
+          }
+          break;
+        }
+        if (snap.aiThinking) {
+          controller.stepAiOnce();
+        } else if (hv.priority.kind !== 'NONE') {
+          controller.passPriority();
+        } else {
+          break;
+        }
+        snap = controller.getSnapshot();
+        g++;
+      }
+      if (foundOppTurnPriority) break;
+    }
+    expect(foundOppTurnPriority).toBe(true);
+
+    // US6: Dev AI Hand defaults to false with empty arrays; toggling true reveals devAiHandIds while humanView stays sanitized
+    let snap = controller.getSnapshot();
+    expect(snap.devRevealAiHand).toBe(false);
+    expect(snap.devAiHandIds).toHaveLength(0);
+    expect('hand' in snap.humanView!.opponent).toBe(false);
+
+    controller.toggleDevRevealAiHand();
+    snap = controller.getSnapshot();
+    expect(snap.devRevealAiHand).toBe(true);
+    expect(snap.devAiHandIds.length).toBe(snap.humanView!.opponent.handCount);
+    expect('hand' in snap.humanView!.opponent).toBe(false);
+
+    controller.toggleDevRevealAiHand();
+    snap = controller.getSnapshot();
+    expect(snap.devRevealAiHand).toBe(false);
+    expect(snap.devAiHandIds).toHaveLength(0);
+
+    controller.dispose();
+  });
 });

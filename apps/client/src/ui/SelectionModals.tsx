@@ -18,9 +18,12 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
   const isModalOpen =
     sel.kind === 'CHOOSE_CARD_ACTION' ||
     sel.kind === 'SELECT_CARD_POOL' ||
+    sel.kind === 'SELECT_MULTI_CARDS' ||
     sel.kind === 'SELECT_EFFECT_TARGET' ||
+    sel.kind === 'CONFIRM_PHASE_ADVANCE' ||
     sel.kind === 'DISCARD_TO_LIMIT' ||
-    sel.kind === 'INSPECT_ZONE';
+    sel.kind === 'INSPECT_ZONE' ||
+    sel.kind === 'DEV_AI_HAND';
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -36,9 +39,14 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
     return <dialog ref={dialogRef} class="game-dialog" />;
   }
 
-  const isBlocking = sel.kind === 'DISCARD_TO_LIMIT';
+  const isBlocking =
+    sel.kind === 'DISCARD_TO_LIMIT' ||
+    ((sel.kind === 'SELECT_CARD_POOL' || sel.kind === 'SELECT_EFFECT_TARGET') &&
+      sel.promptDeclineAllowed === false);
   const dialogClass =
-    sel.kind === 'SELECT_CARD_POOL' ? 'game-dialog is-card-picker' : 'game-dialog';
+    sel.kind === 'SELECT_CARD_POOL' || sel.kind === 'SELECT_MULTI_CARDS' || sel.kind === 'DEV_AI_HAND'
+      ? 'game-dialog is-card-picker'
+      : 'game-dialog';
 
   return (
     <dialog
@@ -94,52 +102,175 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
         </div>
       )}
 
-      {sel.kind === 'SELECT_CARD_POOL' && (
-        <div class="dialog-content">
-          <div class="dialog-header-row">
-            <div>
-              <h1 id="modal-title">{sel.title}</h1>
-              <p class="dialog-sub">
-                {sel.subtitle} · <strong>{sel.cardInstanceIds.length}</strong> eligible card(s)
-              </p>
+      {sel.kind === 'SELECT_CARD_POOL' && (() => {
+        const previewInst = sel.previewCardId
+          ? (view.visibleCards[sel.previewCardId] ?? view.searchableDeckCards[sel.previewCardId])
+          : undefined;
+        const previewDef = previewInst ? getCardDefinition(previewInst.definitionCode) : null;
+        const previewOpts = sel.previewCardId ? (sel.optionsByCardId[sel.previewCardId] ?? []) : [];
+
+        return (
+          <div class="dialog-content">
+            <div class="dialog-header-row">
+              <div>
+                <h1 id="modal-title">{sel.title}</h1>
+                <p class="dialog-sub">
+                  {sel.subtitle} · <strong>{sel.cardInstanceIds.length}</strong> eligible card(s)
+                </p>
+              </div>
+              <span class="zone-badge">{sel.sourceZone}</span>
             </div>
-            <span class="zone-badge">{sel.sourceZone}</span>
+            {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
+
+            {previewInst && previewDef ? (
+              <div class="pool-preview-stage">
+                <div class="pool-preview-card-wrap">
+                  <CardFace instance={previewInst} view={view} />
+                </div>
+                <div class="pool-preview-details">
+                  <h2>{previewDef.name}</h2>
+                  <p class="pool-preview-meta">
+                    {previewDef.category}
+                    {previewDef.level !== null ? ` · Level ${previewDef.level}` : ''}
+                    {previewDef.force !== null ? ` · Force ${previewDef.force}` : ''}
+                    {previewDef.heroType ? ` · ${previewDef.heroType}` : ''}
+                    {previewDef.civilization ? ` · ${previewDef.civilization}` : ''}
+                    {previewDef.isPermanent ? ' · Permanent' : ''}
+                  </p>
+                  <p class="pool-preview-text">{previewDef.text}</p>
+                  <div class="dialog-actions">
+                    <button
+                      type="button"
+                      class="ghost-btn"
+                      onClick={() => controller.previewPoolCard(null)}
+                    >
+                      {EN_MESSAGES.backToPool}
+                    </button>
+                    <button
+                      type="button"
+                      class="primary-btn"
+                      autofocus
+                      onClick={() => controller.confirmPoolCardPreview()}
+                    >
+                      {previewOpts.length > 1 ? EN_MESSAGES.chooseOptions : EN_MESSAGES.confirmSelection}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div class="card-pool-grid">
+                  {sel.cardInstanceIds.map((id) => {
+                    const inst = view.visibleCards[id] ?? view.searchableDeckCards[id];
+                    if (!inst) return null;
+                    const def = getCardDefinition(inst.definitionCode);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        class="card-pool-tile"
+                        onClick={() => controller.previewPoolCard(id)}
+                        aria-label={`${def.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
+                      >
+                        <div class="card-pool-face">
+                          <CardFace instance={inst} view={view} />
+                        </div>
+                        <span class="card-pool-caption">
+                          {def.name}
+                          {def.level !== null ? ` · Lv${def.level}` : ''}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div class="dialog-actions">
+                  {sel.stepBackState && (
+                    <button
+                      type="button"
+                      class="ghost-btn"
+                      onClick={() => controller.stepBackSelection()}
+                    >
+                      {EN_MESSAGES.back}
+                    </button>
+                  )}
+                  {sel.promptDeclineAllowed && (
+                    <button
+                      type="button"
+                      class="ghost-btn"
+                      onClick={() => controller.passPriority()}
+                    >
+                      {EN_MESSAGES.declinePrompt}
+                    </button>
+                  )}
+                  {!isBlocking && !sel.promptDeclineAllowed && (
+                    <button
+                      type="button"
+                      class="ghost-btn"
+                      autofocus
+                      onClick={() => controller.cancelSelection()}
+                    >
+                      {EN_MESSAGES.cancel}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
-          {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
+        );
+      })()}
+
+      {sel.kind === 'SELECT_MULTI_CARDS' && (
+        <div class="dialog-content">
+          <h1 id="modal-title">{sel.title}</h1>
+          <p class="dialog-sub">
+            {sel.subtitle} · Selected <strong>{sel.selectedIds.length}</strong> / {sel.maxCount}
+          </p>
           <div class="card-pool-grid">
-            {sel.cardInstanceIds.map((id) => {
-              const inst = view.visibleCards[id] ?? view.searchableDeckCards[id];
+            {sel.candidateIds.map((id) => {
+              const inst = view.visibleCards[id];
               if (!inst) return null;
               const def = getCardDefinition(inst.definitionCode);
+              const picked = sel.selectedIds.includes(id);
               return (
                 <button
                   key={id}
                   type="button"
-                  class="card-pool-tile"
-                  onClick={() => controller.pickCardFromPool(id)}
-                  aria-label={`${def.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
+                  class={`card-pool-tile ${picked ? 'is-picked' : ''}`}
+                  onClick={() => controller.toggleMultiCard(id)}
                 >
                   <div class="card-pool-face">
                     <CardFace instance={inst} view={view} />
                   </div>
-                  <span class="card-pool-caption">
-                    {def.name}
-                    {def.level !== null ? ` · Lv${def.level}` : ''}
-                  </span>
+                  <span class="card-pool-caption">{def.name}</span>
                 </button>
               );
             })}
           </div>
           <div class="dialog-actions">
-            {sel.stepBackState && (
-              <button
-                type="button"
-                class="ghost-btn"
-                onClick={() => controller.stepBackSelection()}
-              >
-                {EN_MESSAGES.back}
-              </button>
-            )}
+            <button
+              type="button"
+              class="ghost-btn"
+              onClick={() => controller.cancelSelection()}
+            >
+              {EN_MESSAGES.cancel}
+            </button>
+            <button
+              type="button"
+              class="primary-btn"
+              disabled={sel.selectedIds.length < sel.minCount}
+              onClick={() => controller.confirmMultiCards()}
+            >
+              {EN_MESSAGES.confirmMultiShuffle} ({sel.selectedIds.length})
+            </button>
+          </div>
+        </div>
+      )}
+
+      {sel.kind === 'CONFIRM_PHASE_ADVANCE' && (
+        <div class="dialog-content">
+          <h1 id="modal-title">{sel.promptText}</h1>
+          <p class="dialog-sub">{EN_MESSAGES.prompts.confirmPhaseHint}</p>
+          <div class="dialog-actions">
             <button
               type="button"
               class="ghost-btn"
@@ -147,6 +278,13 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               onClick={() => controller.cancelSelection()}
             >
               {EN_MESSAGES.cancel}
+            </button>
+            <button
+              type="button"
+              class="primary-btn"
+              onClick={() => controller.confirmPhaseAdvance()}
+            >
+              {EN_MESSAGES.confirmAdvanceBtn}
             </button>
           </div>
         </div>
@@ -268,6 +406,49 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
           </div>
         </div>
       )}
+
+      {sel.kind === 'DEV_AI_HAND' && (() => {
+        const devView = {
+          ...view,
+          visibleCards: { ...view.visibleCards, ...snapshot.devAiCards }
+        };
+        return (
+          <div class="dialog-content">
+            <div class="dialog-header-row">
+              <div>
+                <h1 id="modal-title">{EN_MESSAGES.devAiHand} ({snapshot.devAiHandIds.length})</h1>
+                <p class="dialog-sub">Developer local debug view — hidden in normal PvP/play</p>
+              </div>
+              <span class="zone-badge">DEV</span>
+            </div>
+            <div class="card-pool-grid">
+              {snapshot.devAiHandIds.map((id) => {
+                const inst = snapshot.devAiCards[id];
+                if (!inst) return null;
+                const def = getCardDefinition(inst.definitionCode);
+                return (
+                  <div key={id} class="card-pool-tile">
+                    <div class="card-pool-face">
+                      <CardFace instance={inst} view={devView} />
+                    </div>
+                    <span class="card-pool-caption">{def.name}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div class="dialog-actions">
+              <button
+                type="button"
+                class="ghost-btn"
+                autofocus
+                onClick={() => controller.cancelSelection()}
+              >
+                {EN_MESSAGES.close}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
     </dialog>
   );
 }

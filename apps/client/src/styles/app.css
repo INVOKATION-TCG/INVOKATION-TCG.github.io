@@ -831,3 +831,218 @@ dialog.game-dialog::backdrop {
     grid-template-columns: 1fr;
   }
 }
+
+/* Version + Release Date Tiny Corner Stamp */
+.version-stamp {
+  position: fixed;
+  inset-block-end: calc(4px + env(safe-area-inset-bottom, 0px));
+  inset-inline-start: calc(8px + env(safe-area-inset-left, 0px));
+  z-index: 4;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(226, 232, 240, 0.48);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Deck Menu Inspector & Recipe List */
+.deck-option {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.deck-option-main {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.deck-view-btn {
+  font-size: 0.72rem;
+  padding: 0.22rem 0.55rem;
+  align-self: flex-end;
+}
+
+.deck-recipe-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.4rem;
+  max-block-size: 62dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.deck-recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.38rem 0.55rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.deck-recipe-qty {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--gold);
+  min-inline-size: 26px;
+}
+
+.deck-recipe-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-size: 0.76rem;
+}
+
+.deck-recipe-info small {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+/* Left-Side 5-Phase Tracker Rail */
+.phase-rail {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: calc(8px + env(safe-area-inset-left, 0px));
+  transform: translateY(-50%);
+  z-index: 12;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 0.45rem 0.5rem;
+  backdrop-filter: blur(6px);
+}
+
+.phase-rail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.phase-rail-item {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.phase-rail-label,
+.phase-rail-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.phase-rail-btn {
+  width: 100%;
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #bae6fd;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.phase-rail-btn small {
+  margin-inline-start: auto;
+  color: var(--gold);
+  font-size: 0.66rem;
+}
+
+.phase-rail-item.is-current .phase-rail-label {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.7);
+  color: #fde68a;
+  font-weight: 800;
+}
+
+.phase-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+  flex-shrink: 0;
+}
+
+.phase-rail-item.is-current .phase-dot {
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+}
+
+.phase-rail-item.is-next .phase-dot {
+  background: var(--sky);
+}
+
+/* Read-Before-Confirm Card Pool Preview Stage */
+.pool-preview-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  padding: 0.4rem 0.2rem;
+}
+
+.pool-preview-card-wrap {
+  inline-size: min(295px, 44dvh * 0.716);
+  aspect-ratio: 1343 / 1875;
+  border-radius: 10px;
+  overflow: clip;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  flex-shrink: 0;
+}
+
+.pool-preview-details {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.pool-preview-details h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--gold);
+}
+
+.pool-preview-meta {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #93c5fd;
+}
+
+.pool-preview-text {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.card-pool-tile.is-picked {
+  border-color: var(--gold);
+  background: rgba(245, 158, 11, 0.18);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.28);
+}
