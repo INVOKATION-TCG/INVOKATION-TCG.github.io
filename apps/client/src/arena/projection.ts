@@ -26,17 +26,18 @@ export interface ArenaZoneLayout {
   handCardSize: { width: number; height: number };
   p1HandY: number;
   p2HandY: number;
+  p2HandFan: Point2D;
 }
 
 /**
  * Projects a logical board coordinate onto a top-down tilted (2.5D) trapezoid plane.
  */
 export function project25D(logicalX: number, logicalY: number): { x: number; y: number; scale: number } {
-  const minY = 95;
-  const maxY = 580;
+  const minY = 30;
+  const maxY = 540;
   const t = Math.max(0, Math.min(1, (logicalY - minY) / (maxY - minY)));
-  const scale = 0.74 + t * 0.28;
-  const vanishFactor = 0.78 + t * 0.22;
+  const scale = 0.86 + t * 0.28;
+  const vanishFactor = 0.84 + t * 0.16;
   const centerX = STAGE_WIDTH / 2;
   const x = centerX + (logicalX - centerX) * vanishFactor;
   const y = minY + Math.pow(t, 1.05) * (maxY - minY);
@@ -44,12 +45,14 @@ export function project25D(logicalX: number, logicalY: number): { x: number; y: 
 }
 
 /**
- * Colosseum Arena layout with generous vertical spacing so stacked cards,
- * Power Area, Map, Ark, Deck, and Dice Area never overlap.
+ * Enlarged Colosseum Arena layout taking advantage of cropped face-up card art
+ * and moving Opponent Hand to a compact top-left fan indicator.
  */
 export function computeArenaLayout(): ArenaZoneLayout {
-  const baseW = 90;
-  const baseH = 122;
+  const baseW = 124;
+  const baseH = 126;
+  const deckW = 88;
+  const deckH = 124;
 
   const makeSlot = (lx: number, ly: number, sizeMul = 1): ProjectedSlot => {
     const p = project25D(lx, ly);
@@ -62,21 +65,32 @@ export function computeArenaLayout(): ArenaZoneLayout {
     };
   };
 
+  const makeDeckSlot = (lx: number, ly: number, sizeMul = 1): ProjectedSlot => {
+    const p = project25D(lx, ly);
+    return {
+      x: p.x,
+      y: p.y,
+      scale: p.scale * sizeMul,
+      width: deckW * p.scale * sizeMul,
+      height: deckH * p.scale * sizeMul
+    };
+  };
+
   const p2Cols: [ProjectedSlot, ProjectedSlot, ProjectedSlot] = [
-    makeSlot(475, 162),
-    makeSlot(640, 162),
-    makeSlot(805, 162)
+    makeSlot(435, 98),
+    makeSlot(640, 98),
+    makeSlot(845, 98)
   ];
 
   const p1Cols: [ProjectedSlot, ProjectedSlot, ProjectedSlot] = [
-    makeSlot(475, 422),
-    makeSlot(640, 422),
-    makeSlot(805, 422)
+    makeSlot(435, 378),
+    makeSlot(640, 378),
+    makeSlot(845, 378)
   ];
 
   const powerArea: [ProjectedSlot, ProjectedSlot] = [
-    makeSlot(560, 290, 0.96),
-    makeSlot(720, 290, 0.96)
+    makeSlot(535, 234, 0.96),
+    makeSlot(745, 234, 0.96)
   ];
 
   return {
@@ -86,21 +100,22 @@ export function computeArenaLayout(): ArenaZoneLayout {
     },
     powerArea,
     decks: {
-      p1: makeSlot(215, 468, 0.94),
-      p2: makeSlot(1035, 145, 0.94)
+      p1: makeDeckSlot(205, 422, 0.94),
+      p2: makeDeckSlot(1055, 112, 0.94)
     },
     arks: {
-      p2: makeSlot(235, 126, 0.86),
-      p1: makeSlot(1055, 504, 0.86)
+      p2: makeSlot(272, 108, 0.84),
+      p1: makeSlot(1078, 438, 0.88)
     },
     maps: {
-      p2: makeSlot(278, 294, 1.32),
-      p1: makeSlot(982, 326, 1.38)
+      p2: makeSlot(255, 245, 1.15),
+      p1: makeSlot(1025, 285, 1.22)
     },
-    diceArea: makeSlot(640, 532, 0.95),
-    handCardSize: { width: 78, height: 108 },
-    p1HandY: 650,
-    p2HandY: 50
+    diceArea: makeSlot(640, 500, 0.95),
+    handCardSize: { width: 132, height: 136 },
+    p1HandY: 636,
+    p2HandY: 122,
+    p2HandFan: { x: 112, y: 122 }
   };
 }
 

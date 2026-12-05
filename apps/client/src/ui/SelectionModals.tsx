@@ -286,7 +286,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                         aria-label={`${def.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
                       >
                         <div class="card-pool-face">
-                          <CardFace instance={inst} view={view} />
+                          <CardFace instance={inst} view={view} compact />
                         </div>
                         <span class="card-pool-caption">
                           {def.name}
@@ -352,7 +352,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   onClick={() => controller.toggleMultiCard(id)}
                 >
                   <div class="card-pool-face">
-                    <CardFace instance={inst} view={view} />
+                    <CardFace instance={inst} view={view} compact />
                   </div>
                   <span class="card-pool-caption">{def.name}</span>
                 </button>
@@ -525,7 +525,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                 return (
                   <div key={id} class="card-pool-tile">
                     <div class="card-pool-face">
-                      <CardFace instance={inst} view={devView} />
+                      <CardFace instance={inst} view={devView} compact />
                     </div>
                     <span class="card-pool-caption">{def.name}</span>
                   </div>

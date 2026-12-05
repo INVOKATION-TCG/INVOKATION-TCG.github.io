@@ -215,7 +215,7 @@ export class ArenaScene {
           const badgeY =
             pid === 'p1'
               ? slot.y + slot.height / 2 + 12
-              : Math.max(58, slot.y - slot.height / 2 - topStackOffsetY - 12);
+              : Math.max(20, slot.y - slot.height / 2 - topStackOffsetY - 12);
 
           const stackPill = new Container();
           const pillBg = new Graphics();
@@ -359,10 +359,10 @@ export class ArenaScene {
     }
 
     // Subtle sandy guideline frame over Colosseum floor
-    const tl = project25D(145, 95);
-    const tr = project25D(1135, 95);
-    const br = project25D(1160, 560);
-    const bl = project25D(120, 560);
+    const tl = project25D(145, 36);
+    const tr = project25D(1135, 36);
+    const br = project25D(1160, 532);
+    const bl = project25D(120, 532);
 
     const mat = new Graphics();
     mat.poly([tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y]);
@@ -370,8 +370,8 @@ export class ArenaScene {
     mat.stroke({ color: 0x5c3d16, width: 2, alpha: 0.45 });
 
     // Center Arena divider line
-    const midL = project25D(135, 290);
-    const midR = project25D(1145, 290);
+    const midL = project25D(135, 232);
+    const midR = project25D(1145, 232);
     mat.moveTo(midL.x, midL.y);
     mat.lineTo(midR.x, midR.y);
     mat.stroke({ color: 0x5c3d16, width: 1.5, alpha: 0.4 });
@@ -775,25 +775,84 @@ export class ArenaScene {
   }
 
   private renderOpponentHand(snapshot: ClientSnapshot, count: number): void {
+    const fanRoot = new Container();
+    fanRoot.position.set(this.layout.p2HandFan.x, this.layout.p2HandFan.y);
+
     const devIds = snapshot.devRevealAiHand ? snapshot.devAiHandIds : [];
     const total = snapshot.devRevealAiHand && devIds.length > 0 ? devIds.length : count;
-    const visibleCount = Math.min(total, 10);
-    const spacing = 44;
-    const startX = STAGE_WIDTH / 2 - ((visibleCount - 1) * spacing) / 2;
-    for (let i = 0; i < visibleCount; i++) {
-      const cardId = devIds[i];
-      const inst = cardId ? snapshot.devAiCards[cardId] : undefined;
-      const node = createCardNode({
-        width: 54,
-        height: 76,
-        instance: inst,
-        faceDown: !inst,
-        onTap: inst ? () => this.controller.openDevAiHandModal() : undefined,
-        onTextureLoaded: () => this.rerenderLast()
-      });
-      node.position.set(startX + i * spacing, this.layout.p2HandY);
-      this.cardsLayer.addChild(node);
+    const fanCards = Math.min(total, 5);
+    const cardW = 46;
+    const cardH = 64;
+
+    if (fanCards === 0) {
+      const emptyFrame = new Graphics();
+      emptyFrame.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 6);
+      emptyFrame.fill({ color: 0x0f172a, alpha: 0.45 });
+      emptyFrame.stroke({ color: 0x475569, width: 1.5 });
+      fanRoot.addChild(emptyFrame);
+    } else {
+      for (let i = 0; i < fanCards; i++) {
+        const norm = fanCards === 1 ? 0 : (i / (fanCards - 1)) * 2 - 1;
+        const maxAngle = Math.min(0.42, (fanCards - 1) * 0.11);
+        const angle = norm * maxAngle;
+        const offsetX = norm * Math.min(22, (fanCards - 1) * 5.5);
+        const offsetY = norm * norm * 7;
+        const cardId = devIds[i];
+        const inst = cardId ? snapshot.devAiCards[cardId] : undefined;
+        const node = createCardNode({
+          width: cardW,
+          height: cardH,
+          instance: inst,
+          faceDown: !inst,
+          onTextureLoaded: () => this.rerenderLast()
+        });
+        node.position.set(offsetX, offsetY);
+        node.rotation = angle;
+        fanRoot.addChild(node);
+      }
     }
+
+    const pillBg = new Graphics();
+    pillBg.roundRect(-24, 18, 48, 22, 11);
+    pillBg.fill({ color: 0x0f172a, alpha: 0.96 });
+    pillBg.stroke({ color: 0xa855f7, width: 1.8 });
+
+    const countTxt = new Text({
+      text: `x${total}`,
+      style: {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: 12.5,
+        fontWeight: '800',
+        fill: 0xfde68a
+      }
+    });
+    countTxt.anchor.set(0.5);
+    countTxt.position.set(0, 29);
+
+    const labelTxt = new Text({
+      text: 'AI HAND',
+      style: {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: 9.5,
+        fontWeight: '700',
+        fill: 0xe9d5ff
+      }
+    });
+    labelTxt.anchor.set(0.5);
+    labelTxt.position.set(0, 49);
+
+    fanRoot.addChild(pillBg, countTxt, labelTxt);
+
+    if (snapshot.devRevealAiHand && total > 0) {
+      fanRoot.eventMode = 'static';
+      fanRoot.cursor = 'pointer';
+      fanRoot.on('pointertap', (e) => {
+        e.stopPropagation();
+        this.controller.openDevAiHandModal();
+      });
+    }
+
+    this.cardsLayer.addChild(fanRoot);
   }
 
   private renderPlayerHand(
@@ -804,7 +863,7 @@ export class ArenaScene {
     const hand = view.self.hand;
     if (hand.length === 0) return;
 
-    const maxSpan = 760;
+    const maxSpan = 960;
     const cardW = this.layout.handCardSize.width;
     const cardH = this.layout.handCardSize.height;
     const spacing = hand.length <= 1 ? 0 : Math.min(cardW + 8, maxSpan / (hand.length - 1));

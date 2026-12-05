@@ -1,6 +1,21 @@
 import { getCardDefinition, type CardInstance } from '@invokation/engine';
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import { CARD_REVERSE_FILENAME, requestCardTexture } from './assets.js';
+
+const CARD_ART_CROP_RATIO = 0.712;
+const CROPPED_CARD_TEXTURES = new WeakMap<Texture, Texture>();
+
+function getCroppedCardTexture(baseTex: Texture): Texture {
+  const cached = CROPPED_CARD_TEXTURES.get(baseTex);
+  if (cached) return cached;
+  const cropH = Math.max(1, Math.round(baseTex.frame.height * CARD_ART_CROP_RATIO));
+  const cropped = new Texture({
+    source: baseTex.source,
+    frame: new Rectangle(baseTex.frame.x, baseTex.frame.y, baseTex.frame.width, cropH)
+  });
+  CROPPED_CARD_TEXTURES.set(baseTex, cropped);
+  return cropped;
+}
 
 export interface CardRenderOptions {
   width: number;
@@ -61,7 +76,8 @@ export function createCardNode(opts: CardRenderOptions): Container {
   const tex = textureKey ? requestCardTexture(textureKey, onTextureLoaded) : null;
 
   if (tex) {
-    const sprite = new Sprite(tex);
+    const renderTex = faceDown ? tex : getCroppedCardTexture(tex);
+    const sprite = new Sprite(renderTex);
     sprite.anchor.set(0.5);
     sprite.width = w - 6;
     sprite.height = h - 6;
@@ -88,26 +104,48 @@ export function createCardNode(opts: CardRenderOptions): Container {
     root.addChild(title);
   }
 
-  // Dynamic overlay matching official layout (title on top parchment, Lv/Force tabs on right edge)
+  // Dynamic overlay matching cropped layout (title on top parchment, Lv/Force tabs on right edge)
   if (def && !faceDown) {
-    const shortName = def.name.length > 14 ? `${def.name.slice(0, 13)}…` : def.name;
+    const titleFontSize = Math.max(
+      7.2,
+      Math.round(w * (def.name.length > 20 ? 0.072 : 0.08) * 10) / 10
+    );
+    const maxTitleW = Math.round(w * 0.72);
+    const maxTitleH = Math.round(h * 0.19);
     const nameTxt = new Text({
-      text: shortName,
+      text: def.name,
       style: {
         fontFamily: '"Arial Narrow", system-ui, sans-serif',
-        fontSize: Math.max(7.5, Math.round(w * 0.095)),
+        fontSize: titleFontSize,
+        lineHeight: Math.round(titleFontSize * 1.08),
         fontWeight: '800',
         fill: 0x0f172a,
-        align: 'center'
+        align: 'center',
+        wordWrap: true,
+        wordWrapWidth: maxTitleW,
+        breakWords: false
       }
     });
     nameTxt.anchor.set(0.5);
-    nameTxt.position.set(0, -h * 0.378);
+    const fitScale = Math.min(
+      1,
+      nameTxt.width > maxTitleW ? maxTitleW / nameTxt.width : 1,
+      nameTxt.height > maxTitleH ? maxTitleH / nameTxt.height : 1
+    );
+    if (fitScale < 1) {
+      nameTxt.scale.set(fitScale);
+    }
+    nameTxt.position.set(0, -h * 0.305);
     root.addChild(nameTxt);
+
+    const badgeW = Math.max(25, Math.round(w * 0.26));
+    const badgeH = Math.max(15, Math.round(h * 0.145));
+    const badgeX = w / 2 - badgeW - 4;
+    const badgeTopY = -h * 0.10;
 
     if (def.level !== null) {
       const lvBg = new Graphics();
-      lvBg.roundRect(w / 2 - 28, -h * 0.14, 24, 14, 3);
+      lvBg.roundRect(badgeX, badgeTopY, badgeW, badgeH, 4);
       lvBg.fill({ color: 0xb45309, alpha: 0.96 });
       lvBg.stroke({ color: 0xfde68a, width: 1 });
       root.addChild(lvBg);
@@ -116,19 +154,19 @@ export function createCardNode(opts: CardRenderOptions): Container {
         text: `Lv${def.level}`,
         style: {
           fontFamily: 'system-ui, sans-serif',
-          fontSize: 8.5,
+          fontSize: Math.max(9, Math.round(badgeH * 0.6)),
           fontWeight: '800',
           fill: 0xffffff
         }
       });
       lvText.anchor.set(0.5);
-      lvText.position.set(w / 2 - 16, -h * 0.14 + 7);
+      lvText.position.set(badgeX + badgeW / 2, badgeTopY + badgeH / 2);
       root.addChild(lvText);
     }
 
     if (opts.effectiveForce !== undefined && def.category === 'HERO') {
       const fBg = new Graphics();
-      fBg.roundRect(w / 2 - 28, -h * 0.14 + 16, 24, 14, 3);
+      fBg.roundRect(badgeX, badgeTopY + badgeH + 3, badgeW, badgeH, 4);
       fBg.fill({ color: 0x991b1b, alpha: 0.96 });
       fBg.stroke({ color: 0xfde68a, width: 1 });
       root.addChild(fBg);
@@ -137,13 +175,13 @@ export function createCardNode(opts: CardRenderOptions): Container {
         text: `${opts.effectiveForce}`,
         style: {
           fontFamily: 'system-ui, sans-serif',
-          fontSize: 9,
+          fontSize: Math.max(9.5, Math.round(badgeH * 0.65)),
           fontWeight: '800',
           fill: 0xffffff
         }
       });
       fText.anchor.set(0.5);
-      fText.position.set(w / 2 - 16, -h * 0.14 + 23);
+      fText.position.set(badgeX + badgeW / 2, badgeTopY + badgeH + 3 + badgeH / 2);
       root.addChild(fText);
     }
   }

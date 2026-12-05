@@ -18,14 +18,14 @@ export type SoundId =
   | 'sfx-victory';
 
 const SOUND_FILES: Record<SoundId, { url: string; volume: number; loop?: boolean }> = {
-  'bgm-arena': { url: '/assets/audio/bgm-arena.wav', volume: 0.3, loop: true },
-  'sfx-card-tap': { url: '/assets/audio/sfx-card-tap.wav', volume: 0.55 },
-  'sfx-dice-roll': { url: '/assets/audio/sfx-dice-roll.wav', volume: 0.65 },
-  'sfx-invoke': { url: '/assets/audio/sfx-invoke.wav', volume: 0.55 },
-  'sfx-attack': { url: '/assets/audio/sfx-attack.wav', volume: 0.65 },
-  'sfx-phase': { url: '/assets/audio/sfx-phase.wav', volume: 0.4 },
-  'sfx-explosion': { url: '/assets/audio/sfx-explosion.wav', volume: 0.7 },
-  'sfx-victory': { url: '/assets/audio/sfx-victory.wav', volume: 0.6 }
+  'bgm-arena': { url: '/assets/audio/bgm-arena.mp3', volume: 0.3, loop: true },
+  'sfx-card-tap': { url: '/assets/audio/sfx-card-tap.mp3', volume: 0.55 },
+  'sfx-dice-roll': { url: '/assets/audio/sfx-dice-roll.mp3', volume: 0.65 },
+  'sfx-invoke': { url: '/assets/audio/sfx-invoke.mp3', volume: 0.55 },
+  'sfx-attack': { url: '/assets/audio/sfx-attack.mp3', volume: 0.65 },
+  'sfx-phase': { url: '/assets/audio/sfx-phase.mp3', volume: 0.4 },
+  'sfx-explosion': { url: '/assets/audio/sfx-explosion.mp3', volume: 0.7 },
+  'sfx-victory': { url: '/assets/audio/sfx-victory.mp3', volume: 0.6 }
 };
 
 export const DEFAULT_MUSIC_VOLUME = DEFAULT_USER_PREFERENCES.musicVolume;

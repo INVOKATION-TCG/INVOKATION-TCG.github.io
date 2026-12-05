@@ -770,6 +770,26 @@ button:focus-visible {
   color: #1f2937;
 }
 
+.composed-card.is-compact {
+  overflow: clip;
+}
+
+.composed-card.is-compact .composed-card-base {
+  block-size: 140.45%;
+}
+
+.composed-card.is-compact .composed-card-title {
+  inset-block-start: 6.2%;
+  inset-inline: 12%;
+  block-size: 18.5%;
+  font-size: clamp(8.5px, 6.2cqi, 15px);
+  line-height: 1.06;
+}
+
+.composed-card.is-compact .composed-card-tabs {
+  inset-block-start: 36.5%;
+}
+
 /* Native Modal Dialogs */
 dialog.game-dialog {
   border: 1px solid var(--panel-border);
@@ -840,7 +860,7 @@ dialog.game-dialog.is-card-picker {
 
 .card-pool-face {
   inline-size: 100%;
-  aspect-ratio: 1343 / 1875;
+  aspect-ratio: 1343 / 1335;
   border-radius: 7px;
   overflow: clip;
 }
@@ -924,9 +944,10 @@ dialog.game-dialog::backdrop {
 }
 
 .zone-card-tile img {
-  inline-size: 64px;
-  block-size: 90px;
+  inline-size: 76px;
+  block-size: 76px;
   object-fit: cover;
+  object-position: top;
   border-radius: 5px;
 }
 

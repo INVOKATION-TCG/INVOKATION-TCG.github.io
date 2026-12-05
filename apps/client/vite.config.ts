@@ -26,17 +26,17 @@ function collectAssetFiles(extFilters: string[]): Map<string, string> {
 
 function invokationAssetsPlugin(): Plugin {
   let imageMap = new Map<string, string>();
-  let wavMap = new Map<string, string>();
+  let audioMap = new Map<string, string>();
 
   return {
     name: 'invokation-assets-plugin',
     buildStart() {
       imageMap = collectAssetFiles(['.webp', '.png']);
-      wavMap = collectAssetFiles(['.wav']);
+      audioMap = collectAssetFiles(['.mp3', '.wav']);
     },
     configureServer(server) {
       imageMap = collectAssetFiles(['.webp', '.png']);
-      wavMap = collectAssetFiles(['.wav']);
+      audioMap = collectAssetFiles(['.mp3', '.wav']);
       server.middlewares.use('/assets/cards', (req, res, next) => {
         const cleanUrl = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/').replace(/^\/+/, '');
         let filePath = imageMap.get(cleanUrl);
@@ -56,16 +56,19 @@ function invokationAssetsPlugin(): Plugin {
       });
       server.middlewares.use('/assets/audio', (req, res, next) => {
         const cleanUrl = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/').replace(/^\/+/, '');
-        let filePath = wavMap.get(cleanUrl);
+        let filePath = audioMap.get(cleanUrl);
         if (!filePath || !fs.existsSync(filePath)) {
-          wavMap = collectAssetFiles(['.wav']);
-          filePath = wavMap.get(cleanUrl);
+          audioMap = collectAssetFiles(['.mp3', '.wav']);
+          filePath = audioMap.get(cleanUrl);
         }
         if (!filePath || !fs.existsSync(filePath)) {
           next();
           return;
         }
-        res.setHeader('Content-Type', 'audio/wav');
+        res.setHeader(
+          'Content-Type',
+          cleanUrl.toLowerCase().endsWith('.mp3') ? 'audio/mpeg' : 'audio/wav'
+        );
         fs.createReadStream(filePath).pipe(res);
       });
     },
@@ -78,7 +81,7 @@ function invokationAssetsPlugin(): Plugin {
       for (const [name, src] of imageMap.entries()) {
         fs.copyFileSync(src, path.join(cardsDir, name));
       }
-      for (const [name, src] of wavMap.entries()) {
+      for (const [name, src] of audioMap.entries()) {
         fs.copyFileSync(src, path.join(audioDir, name));
       }
     }

@@ -4,6 +4,7 @@ import { getCardArtworkUrl, getUiAssetUrl } from '../arena/assets.js';
 interface CardFaceProps {
   instance: CardInstance;
   view: PlayerView;
+  compact?: boolean;
   className?: string;
 }
 
@@ -18,26 +19,26 @@ export function computeEffectiveForce(view: PlayerView, cardInstanceId: string):
   return Math.max(0, force);
 }
 
-export function CardFace({ instance, view, className = '' }: CardFaceProps) {
+export function CardFace({ instance, view, compact = false, className = '' }: CardFaceProps) {
   const def = getCardDefinition(instance.definitionCode);
   const effForce = def.category === 'HERO' ? computeEffectiveForce(view, instance.instanceId) : null;
   const forceModified = effForce !== null && effForce !== def.force;
 
   const categoryIcon =
     def.category === 'HERO'
-      ? 'cat-hero.png'
+      ? 'cat-hero.webp'
       : def.category === 'POWER_UP'
-        ? 'cat-powerup.png'
-        : 'cat-aligner.png';
+        ? 'cat-powerup.webp'
+        : 'cat-aligner.webp';
 
-  const typeIcon = def.heroType ? `type-${def.heroType.toLowerCase()}.png` : null;
-  const civIcon = def.civilization ? `civ-${def.civilization.toLowerCase()}.png` : null;
+  const typeIcon = def.heroType ? `type-${def.heroType.toLowerCase()}.webp` : null;
+  const civIcon = def.civilization ? `civ-${def.civilization.toLowerCase()}.webp` : null;
 
   const len = def.text.length;
   const lengthClass = len > 115 ? 'is-long' : len > 72 ? 'is-medium' : '';
 
   return (
-    <div class={`composed-card ${className}`}>
+    <div class={`composed-card ${compact ? 'is-compact' : ''} ${className}`}>
       <img
         src={getCardArtworkUrl(def.artworkFile)}
         alt={def.name}
@@ -50,20 +51,20 @@ export function CardFace({ instance, view, className = '' }: CardFaceProps) {
       {/* Right edge of illustration: Attribute Tabs matching example.png */}
       <div class="composed-card-tabs">
         <div class="card-tab">
-          <img src={getUiAssetUrl('tab-hero-blue.png')} alt="" class="tab-bg" />
+          <img src={getUiAssetUrl('tab-hero-blue.webp')} alt="" class="tab-bg" />
           <img src={getUiAssetUrl(categoryIcon)} alt={def.category} class="tab-medallion" />
         </div>
 
         {def.category === 'HERO' && def.level !== null && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-level-orange.png')} alt="" class="tab-bg" />
+            <img src={getUiAssetUrl('tab-level-orange.webp')} alt="" class="tab-bg" />
             <span class="tab-label">Lv{def.level}</span>
           </div>
         )}
 
         {def.category === 'HERO' && effForce !== null && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-force-swords.png')} alt="" class="tab-bg" />
+            <img src={getUiAssetUrl('tab-force-swords.webp')} alt="" class="tab-bg" />
             <span class={`tab-label tab-force-val ${forceModified ? 'is-buffed' : ''}`}>
               {effForce}
             </span>
@@ -72,7 +73,7 @@ export function CardFace({ instance, view, className = '' }: CardFaceProps) {
 
         {def.category === 'HERO' && def.heroType && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-type-green.png')} alt="" class="tab-bg" />
+            <img src={getUiAssetUrl('tab-type-green.webp')} alt="" class="tab-bg" />
             {typeIcon && <img src={getUiAssetUrl(typeIcon)} alt="" class="tab-medallion is-bg" />}
             <span class="tab-label tab-code">{def.heroType}</span>
           </div>
@@ -80,7 +81,7 @@ export function CardFace({ instance, view, className = '' }: CardFaceProps) {
 
         {def.category === 'HERO' && def.civilization && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-civ-navy.png')} alt="" class="tab-bg" />
+            <img src={getUiAssetUrl('tab-civ-navy.webp')} alt="" class="tab-bg" />
             {civIcon && <img src={getUiAssetUrl(civIcon)} alt="" class="tab-medallion is-bg" />}
             <span class="tab-label tab-code">{def.civilization}</span>
           </div>
@@ -88,21 +89,25 @@ export function CardFace({ instance, view, className = '' }: CardFaceProps) {
 
         {def.category === 'POWER_UP' && def.isPermanent && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-permanent.png')} alt="Permanent" class="tab-bg" />
+            <img src={getUiAssetUrl('tab-permanent.webp')} alt="Permanent" class="tab-bg" />
           </div>
         )}
       </div>
 
-      {/* Bottom parchment: Card Text + Code + Copyright */}
-      <div
-        class={`composed-card-text ${!def.hasSkill && def.category === 'HERO' ? 'is-flavor' : ''} ${lengthClass}`}
-      >
-        {def.text}
-      </div>
-      <div class="composed-card-footer">
-        <span>{def.code}</span>
-        <span>© 2026 JUAN MANUEL RIOS</span>
-      </div>
+      {!compact && (
+        <>
+          {/* Bottom parchment: Card Text + Code + Copyright */}
+          <div
+            class={`composed-card-text ${!def.hasSkill && def.category === 'HERO' ? 'is-flavor' : ''} ${lengthClass}`}
+          >
+            {def.text}
+          </div>
+          <div class="composed-card-footer">
+            <span>{def.code}</span>
+            <span>© 2026 JUAN MANUEL RIOS</span>
+          </div>
+        </>
+      )}
     </div>
   );
 }

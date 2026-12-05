@@ -16,6 +16,10 @@ describe('2.5D Projection & English i18n', () => {
       expect(col.y).toBeGreaterThan(0);
       expect(col.y).toBeLessThan(STAGE_HEIGHT);
     }
+
+    expect(layout.p2HandFan.x).toBeLessThan(STAGE_WIDTH / 4);
+    expect(layout.p2HandFan.y).toBeLessThan(STAGE_HEIGHT / 3);
+    expect(layout.handCardSize.width).toBeGreaterThan(100);
   });
 
   it('defines complete English labels for all phases, priority kinds, and Map paths', () => {
