@@ -915,7 +915,8 @@ export class ArenaScene {
     const a11y = snapshot.accessibilityEnabled;
     const sel = snapshot.selection;
 
-    hand.forEach((cardId, i) => {
+    for (let i = hand.length - 1; i >= 0; i--) {
+      const cardId = hand[i]!;
       const inst = view.visibleCards[cardId];
       if (!inst) return;
       const isSelected =
@@ -962,7 +963,7 @@ export class ArenaScene {
       });
       node.position.set(startX + i * spacing, this.layout.p1HandY - yLift);
       this.cardsLayer.addChild(node);
-    });
+    }
   }
 
   destroy(): void {

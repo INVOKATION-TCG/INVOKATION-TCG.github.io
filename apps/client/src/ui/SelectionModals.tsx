@@ -523,12 +523,27 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                 if (!inst) return null;
                 const def = getCardDefinition(inst.definitionCode);
                 return (
-                  <div key={id} class="card-pool-tile">
+                  <button
+                    key={id}
+                    type="button"
+                    class="card-pool-tile"
+                    onClick={(e) => {
+                      const faceEl = e.currentTarget.querySelector('.card-pool-face') ?? e.currentTarget;
+                      const rect = faceEl.getBoundingClientRect();
+                      controller.inspectCard(id, {
+                        x: rect.left + rect.width / 2,
+                        y: rect.top + rect.height / 2,
+                        width: rect.width,
+                        height: rect.height
+                      });
+                      controller.cancelSelection();
+                    }}
+                  >
                     <div class="card-pool-face">
                       <CardFace instance={inst} view={devView} compact />
                     </div>
                     <span class="card-pool-caption">{def.name}</span>
-                  </div>
+                  </button>
                 );
               })}
             </div>

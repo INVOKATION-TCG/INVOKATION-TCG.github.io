@@ -1,5 +1,5 @@
 import { getCardDefinition, type TurnPhase } from '@invokation/engine';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
@@ -27,12 +27,75 @@ interface HudOverlayProps {
   controller: MatchController;
 }
 
+interface StingerState {
+  id: number;
+  kind: 'turn' | 'phase';
+  tone: 'human' | 'ai';
+  kicker: string;
+  title: string;
+  subtitle: string;
+}
+
 export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const [logOpen, setLogOpen] = useState(false);
   const [musicVolume, setMusicVolume] = useState(() => Math.round(soundManager.getMusicVolume() * 100));
   const [sfxVolume, setSfxVolume] = useState(() => Math.round(soundManager.getSfxVolume() * 100));
+  const [stinger, setStinger] = useState<StingerState | null>(null);
   const settingsPopoverRef = useRef<HTMLDivElement>(null);
+  const prevTurnPhaseRef = useRef<{ turn: number; player: string; phase: TurnPhase } | null>(null);
+  const stingerSeqRef = useRef(0);
   const view = snapshot.humanView;
+
+  useEffect(() => {
+    if (!view) {
+      prevTurnPhaseRef.current = null;
+      setStinger(null);
+      return;
+    }
+
+    const prev = prevTurnPhaseRef.current;
+    const turnChanged =
+      !prev || prev.turn !== view.turnNumber || prev.player !== view.turnPlayer;
+    const phaseChanged = !prev || prev.phase !== view.phase;
+
+    prevTurnPhaseRef.current = {
+      turn: view.turnNumber,
+      player: view.turnPlayer,
+      phase: view.phase
+    };
+
+    if (!turnChanged && !phaseChanged) return;
+
+    const tone = view.turnPlayer === 'p1' ? 'human' : 'ai';
+    const turnLabel = view.turnPlayer === 'p1' ? EN_MESSAGES.yourTurn : EN_MESSAGES.opponentTurn;
+    const phaseLabel = EN_MESSAGES.phases[view.phase];
+
+    const nextStinger: StingerState = turnChanged
+      ? {
+          id: ++stingerSeqRef.current,
+          kind: 'turn',
+          tone,
+          kicker: `TURN ${view.turnNumber}`,
+          title: turnLabel.toUpperCase(),
+          subtitle: phaseLabel
+        }
+      : {
+          id: ++stingerSeqRef.current,
+          kind: 'phase',
+          tone,
+          kicker: `TURN ${view.turnNumber} · ${turnLabel.toUpperCase()}`,
+          title: phaseLabel.toUpperCase(),
+          subtitle: ''
+        };
+
+    setStinger(nextStinger);
+    const timer = window.setTimeout(() => {
+      setStinger((curr) => (curr?.id === nextStinger.id ? null : curr));
+    }, 1250);
+
+    return () => window.clearTimeout(timer);
+  }, [view?.turnNumber, view?.turnPlayer, view?.phase]);
+
   if (!view) return null;
 
   const hideSettingsPopover = () => {
@@ -344,6 +407,21 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
           </HoldToConfirmButton>
         )}
       </div>
+
+      {stinger && (
+        <div
+          key={stinger.id}
+          class={`phase-stinger-overlay is-${stinger.tone} is-${stinger.kind}`}
+          role="status"
+          aria-live="polite"
+        >
+          <div class="phase-stinger-ribbon">
+            <span class="phase-stinger-kicker">{stinger.kicker}</span>
+            <strong class="phase-stinger-title">{stinger.title}</strong>
+            {stinger.subtitle && <span class="phase-stinger-sub">{stinger.subtitle}</span>}
+          </div>
+        </div>
+      )}
     </>
   );
 }
