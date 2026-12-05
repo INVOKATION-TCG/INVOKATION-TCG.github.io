@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
@@ -12,17 +12,66 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   const cardId = snapshot.inspectedCardId;
   const view = snapshot.humanView;
 
+  const armedRef = useRef(false);
+  const lastCardIdRef = useRef<string | null>(null);
+  const cardFrameRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const [isClosing, setIsClosing] = useState(false);
+
+  if (lastCardIdRef.current !== cardId) {
+    lastCardIdRef.current = cardId;
+    armedRef.current = false;
+    if (isClosing) {
+      setIsClosing(false);
+    }
+  }
+
+  const finishClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setIsClosing(false);
+    controller.inspectCard(null);
+  };
+
+  const requestAnimatedClose = () => {
+    if (isClosing) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      finishClose();
+      return;
+    }
+    setIsClosing(true);
+    closeTimerRef.current = window.setTimeout(finishClose, 230);
+  };
+
+  useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [cardId]);
+
   useEffect(() => {
     if (!cardId) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        controller.inspectCard(null);
+        requestAnimatedClose();
         controller.cancelSelection();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [cardId, controller]);
+  }, [cardId, controller, isClosing]);
 
   if (!cardId || !view) return null;
   const inst = view.visibleCards[cardId];
@@ -34,7 +83,11 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
     if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') {
       return m.cardInstanceId === cardId;
     }
-    if (m.type === 'ACTIVATE_HERO_SKILL' || m.type === 'ACTIVATE_POWER_AREA_CARD' || m.type === 'ACTIVATE_ARK_ALIGNER') {
+    if (
+      m.type === 'ACTIVATE_HERO_SKILL' ||
+      m.type === 'ACTIVATE_POWER_AREA_CARD' ||
+      m.type === 'ACTIVATE_ARK_ALIGNER'
+    ) {
       return m.cardInstanceId === cardId;
     }
     if (m.type === 'DECLARE_ATTACK') {
@@ -79,15 +132,30 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
     Math.min(vh - cardHeight / 2 - margin, anchor.y)
   );
 
+  // Bidirectional FLIP shared-element deltas from target back to tapped source bounds
+  const srcWidth = anchor.width && anchor.width > 0 ? anchor.width : cardWidth * 0.28;
+  const srcHeight = anchor.height && anchor.height > 0 ? anchor.height : cardHeight * 0.28;
+  const heroDx = anchor.x - clampedX;
+  const heroDy = anchor.y - clampedY;
+  const heroSx = Math.max(0.12, Math.min(1, srcWidth / cardWidth));
+  const heroSy = Math.max(0.12, Math.min(1, srcHeight / cardHeight));
+
   // Place action buttons to the right (or left if near right edge)
   const actionsOnLeft = clampedX > vw * 0.62;
 
   return (
     <div
-      class="zoom-backdrop"
-      onClick={() => {
-        controller.inspectCard(null);
+      class={`zoom-backdrop ${isClosing ? 'is-closing' : ''}`}
+      onPointerDownCapture={() => {
+        armedRef.current = true;
       }}
+      onClickCapture={(e) => {
+        if (!armedRef.current && e.detail !== 0) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+      onClick={() => requestAnimatedClose()}
     >
       <div
         class={`zoom-stage ${actionsOnLeft ? 'actions-left' : 'actions-right'}`}
@@ -98,18 +166,29 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
         onClick={(e) => e.stopPropagation()}
       >
         <div
-          class="zoom-card-frame"
+          key={cardId}
+          ref={cardFrameRef}
+          class={`zoom-card-frame ${isClosing ? 'is-closing' : ''}`}
           style={{
             width: `${cardWidth}px`,
-            height: `${cardHeight}px`
+            height: `${cardHeight}px`,
+            '--hero-dx': `${heroDx}px`,
+            '--hero-dy': `${heroDy}px`,
+            '--hero-sx': String(heroSx),
+            '--hero-sy': String(heroSy)
+          } as Record<string, string>}
+          onClick={() => requestAnimatedClose()}
+          onAnimationEnd={(e) => {
+            if (isClosing && e.target === e.currentTarget) {
+              finishClose();
+            }
           }}
-          onClick={() => controller.inspectCard(null)}
         >
           <CardFace instance={inst} view={view} />
         </div>
 
         {snapshot.selection.kind === 'IDLE' && (cardActions.length > 0 || columnStackInfo !== null) && (
-          <div class="zoom-actions">
+          <div class={`zoom-actions ${isClosing ? 'is-closing' : ''}`}>
             {cardActions.length > 0 && (
               <button
                 type="button"
@@ -137,7 +216,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
             <button
               type="button"
               class="ghost-btn"
-              onClick={() => controller.inspectCard(null)}
+              onClick={() => requestAnimatedClose()}
             >
               {EN_MESSAGES.close}
             </button>

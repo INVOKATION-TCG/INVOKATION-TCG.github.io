@@ -15,7 +15,6 @@ export interface LocaleMessages {
   bluffHint: string;
   musicVolumeLabel: string;
   sfxVolumeLabel: string;
-  holdHint: string;
   holdToAdvanceHint: string;
   rollDice: string;
   advancePhase: string;
@@ -84,7 +83,6 @@ export const EN_MESSAGES: LocaleMessages = {
   bluffHint: 'Pause at empty priority windows',
   musicVolumeLabel: 'Music',
   sfxVolumeLabel: 'Sound Effects',
-  holdHint: 'Hold',
   holdToAdvanceHint: 'Hold to confirm',
   rollDice: 'Roll Dice',
   advancePhase: 'Next Phase',

@@ -71,6 +71,8 @@ export interface UiLogEntry {
 export interface ScreenAnchor {
   x: number;
   y: number;
+  width?: number;
+  height?: number;
 }
 
 export interface PendingExplosionEvent {

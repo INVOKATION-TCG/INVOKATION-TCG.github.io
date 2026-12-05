@@ -12,6 +12,9 @@ interface SelectionModalsProps {
 
 export function SelectionModals({ snapshot, controller }: SelectionModalsProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const armedRef = useRef(false);
+  const wasOpenRef = useRef(false);
+  const lastPreviewCardIdRef = useRef<string | null>(null);
   const sel = snapshot.selection;
   const view = snapshot.humanView;
 
@@ -24,6 +27,11 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
     sel.kind === 'INSPECT_ZONE' ||
     sel.kind === 'DEV_AI_HAND';
 
+  if (isModalOpen && !wasOpenRef.current) {
+    armedRef.current = false;
+  }
+  wasOpenRef.current = isModalOpen;
+
   useEffect(() => {
     const el = dialogRef.current;
     if (!el) return;
@@ -33,6 +41,97 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
       el.close();
     }
   }, [isModalOpen]);
+
+  const clearPoolTransitionNames = () => {
+    dialogRef.current?.querySelectorAll<HTMLElement>('.card-pool-face').forEach((node) => {
+      node.style.viewTransitionName = '';
+    });
+  };
+
+  const runPoolCardViewTransition = (
+    nextCardId: string | null,
+    clickedTileFace?: HTMLElement | null
+  ) => {
+    const doc =
+      typeof document !== 'undefined'
+        ? (document as Document & {
+            startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void> };
+          })
+        : null;
+
+    if (!doc?.startViewTransition) {
+      const closingId =
+        sel.kind === 'SELECT_CARD_POOL'
+          ? (sel.previewCardId ?? lastPreviewCardIdRef.current)
+          : lastPreviewCardIdRef.current;
+      controller.previewPoolCard(nextCardId);
+      if (nextCardId === null && closingId) {
+        requestAnimationFrame(() => {
+          dialogRef.current
+            ?.querySelector<HTMLElement>(`[data-pool-card-id="${closingId}"]`)
+            ?.focus();
+        });
+      }
+      return;
+    }
+
+    clearPoolTransitionNames();
+
+    if (nextCardId !== null) {
+      lastPreviewCardIdRef.current = nextCardId;
+      if (clickedTileFace) {
+        clickedTileFace.style.viewTransitionName = 'card-hero';
+      }
+      const transition = doc.startViewTransition(
+        () =>
+          new Promise<void>((resolve) => {
+            controller.previewPoolCard(nextCardId);
+            requestAnimationFrame(() => {
+              if (clickedTileFace) {
+                clickedTileFace.style.viewTransitionName = '';
+              }
+              requestAnimationFrame(() => resolve());
+            });
+          })
+      );
+      void transition.finished.finally(() => {
+        clearPoolTransitionNames();
+        dialogRef.current?.querySelector<HTMLElement>('.pool-preview-details .primary-btn')?.focus();
+      });
+      return;
+    }
+
+    const closingId =
+      sel.kind === 'SELECT_CARD_POOL'
+        ? (sel.previewCardId ?? lastPreviewCardIdRef.current)
+        : lastPreviewCardIdRef.current;
+
+    const transition = doc.startViewTransition(
+      () =>
+        new Promise<void>((resolve) => {
+          controller.previewPoolCard(null);
+          requestAnimationFrame(() => {
+            const tileFace = closingId
+              ? dialogRef.current?.querySelector<HTMLElement>(
+                  `[data-pool-card-id="${closingId}"] .card-pool-face`
+                )
+              : null;
+            if (tileFace) {
+              tileFace.style.viewTransitionName = 'card-hero';
+            }
+            requestAnimationFrame(() => resolve());
+          });
+        })
+    );
+    void transition.finished.finally(() => {
+      clearPoolTransitionNames();
+      if (closingId) {
+        dialogRef.current
+          ?.querySelector<HTMLElement>(`[data-pool-card-id="${closingId}"]`)
+          ?.focus();
+      }
+    });
+  };
 
   if (!view || !isModalOpen) {
     return <dialog ref={dialogRef} class="game-dialog" />;
@@ -53,6 +152,15 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
       class={dialogClass}
       aria-labelledby="modal-title"
       {...({ closedby: isBlocking ? 'none' : 'any' } as Record<string, unknown>)}
+      onPointerDownCapture={() => {
+        armedRef.current = true;
+      }}
+      onClickCapture={(e) => {
+        if (!armedRef.current && e.detail !== 0) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
       onCancel={(e) => {
         if (isBlocking) {
           e.preventDefault();
@@ -141,7 +249,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                     <button
                       type="button"
                       class="ghost-btn"
-                      onClick={() => controller.previewPoolCard(null)}
+                      onClick={() => runPoolCardViewTransition(null)}
                     >
                       {EN_MESSAGES.backToPool}
                     </button>
@@ -167,8 +275,14 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                       <button
                         key={id}
                         type="button"
+                        data-pool-card-id={id}
                         class="card-pool-tile"
-                        onClick={() => controller.previewPoolCard(id)}
+                        onClick={(e) =>
+                          runPoolCardViewTransition(
+                            id,
+                            e.currentTarget.querySelector<HTMLElement>('.card-pool-face')
+                          )
+                        }
                         aria-label={`${def.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
                       >
                         <div class="card-pool-face">
@@ -355,8 +469,15 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   key={id}
                   type="button"
                   class="zone-card-tile"
-                  onClick={() => {
-                    controller.inspectCard(id);
+                  onClick={(e) => {
+                    const imgEl = e.currentTarget.querySelector('img') ?? e.currentTarget;
+                    const rect = imgEl.getBoundingClientRect();
+                    controller.inspectCard(id, {
+                      x: rect.left + rect.width / 2,
+                      y: rect.top + rect.height / 2,
+                      width: rect.width,
+                      height: rect.height
+                    });
                     controller.cancelSelection();
                   }}
                 >

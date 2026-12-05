@@ -250,7 +250,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                   >
                     <span class="phase-dot" aria-hidden="true" />
                     <span>{step.shortLabel}</span>
-                    <small>{EN_MESSAGES.holdHint} ›</small>
+                    <small aria-hidden="true">›</small>
                   </HoldToConfirmButton>
                 ) : (
                   <span class="phase-rail-label">
@@ -341,7 +341,6 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
             onConfirm={() => controller.advancePhase()}
           >
             <span>{EN_MESSAGES.advancePhase}</span>
-            <small class="hold-sub-hint">{EN_MESSAGES.holdHint}</small>
           </HoldToConfirmButton>
         )}
       </div>

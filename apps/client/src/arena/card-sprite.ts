@@ -10,7 +10,7 @@ export interface CardRenderOptions {
   faceDown?: boolean;
   highlight?: 'NONE' | 'PLAYABLE' | 'TARGET' | 'SELECTED';
   disabled?: boolean;
-  onTap?: (anchor: { x: number; y: number }) => void;
+  onTap?: (anchor: { x: number; y: number; width: number; height: number }) => void;
   onTextureLoaded?: () => void;
 }
 
@@ -163,7 +163,15 @@ export function createCardNode(opts: CardRenderOptions): Container {
     root.on('pointertap', (e) => {
       e.stopPropagation();
       const globalPos = root.getGlobalPosition();
-      onTap({ x: globalPos.x, y: globalPos.y });
+      const wt = root.worldTransform;
+      const scaleX = Math.hypot(wt.a, wt.b) || 1;
+      const scaleY = Math.hypot(wt.c, wt.d) || 1;
+      onTap({
+        x: globalPos.x,
+        y: globalPos.y,
+        width: w * scaleX,
+        height: h * scaleY
+      });
     });
   }
 
