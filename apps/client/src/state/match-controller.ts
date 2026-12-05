@@ -2,6 +2,7 @@ import {
   applyMove,
   chooseAIMove,
   createMatch,
+  getAllDeckRecipes,
   getCardDefinition,
   getDeckRecipe,
   getLegalMoves,
@@ -18,6 +19,7 @@ import {
 } from '@invokation/engine';
 import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
+import { loadUserPreferences, saveUserPreferences } from './user-preferences.js';
 import type {
   ClientSnapshot,
   InteractionSelectionState,
@@ -39,12 +41,15 @@ export class ClientMatchController implements MatchController {
   private logSeqCounter = 0;
   private explosionSeqCounter = 0;
   private readonly aiDelayMs: number;
+  private readonly validDeckIds: readonly string[];
 
   constructor(options?: { aiDelayMs?: number }) {
     this.aiDelayMs = options?.aiDelayMs ?? AI_STEP_DELAY_MS;
+    this.validDeckIds = getAllDeckRecipes().map((d) => d.id);
     const devParam =
       typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('dev') === '1';
+      new URLSearchParams(window.location?.search ?? '').get('dev') === '1';
+    const prefs = loadUserPreferences(this.validDeckIds);
     this.snapshot = {
       screen: 'MENU',
       humanView: null,
@@ -53,14 +58,14 @@ export class ClientMatchController implements MatchController {
       inspectedAnchor: null,
       selection: { kind: 'IDLE' },
       aiThinking: false,
-      bluffEnabled: true,
-      accessibilityEnabled: true,
-      selectedPlayerDeckId: 'gladiators-heart',
-      selectedAiDeckId: 'mages-wisdom',
+      bluffEnabled: prefs.bluffEnabled,
+      accessibilityEnabled: prefs.accessibilityEnabled,
+      selectedPlayerDeckId: prefs.selectedPlayerDeckId,
+      selectedAiDeckId: prefs.selectedAiDeckId,
       log: [],
       errorMessage: null,
       pendingExplosion: null,
-      devRevealAiHand: devParam,
+      devRevealAiHand: devParam || prefs.devRevealAiHand,
       devAiHandIds: [],
       devAiCards: {}
     };
@@ -86,6 +91,10 @@ export class ClientMatchController implements MatchController {
   }
 
   setDeckSelection(playerDeckId: string, aiDeckId: string): void {
+    saveUserPreferences(
+      { selectedPlayerDeckId: playerDeckId, selectedAiDeckId: aiDeckId },
+      this.validDeckIds
+    );
     this.emit({ selectedPlayerDeckId: playerDeckId, selectedAiDeckId: aiDeckId });
   }
 
@@ -135,6 +144,7 @@ export class ClientMatchController implements MatchController {
 
   toggleDevRevealAiHand(): void {
     const nextReveal = !this.snapshot.devRevealAiHand;
+    saveUserPreferences({ devRevealAiHand: nextReveal });
     const devMirror = this.computeDevAiMirror(this.matchState, nextReveal);
     this.emit({
       devRevealAiHand: nextReveal,
@@ -174,14 +184,18 @@ export class ClientMatchController implements MatchController {
   toggleBluffMode(): void {
     const nextEnabled = !this.snapshot.bluffEnabled;
     if (!this.matchState) {
+      saveUserPreferences({ bluffEnabled: nextEnabled });
       this.emit({ bluffEnabled: nextEnabled });
       return;
     }
     this.applyHumanOrSystemMove('p1', { type: 'SET_BLUFF_MODE', enabled: nextEnabled });
+    saveUserPreferences({ bluffEnabled: this.snapshot.bluffEnabled });
   }
 
   toggleAccessibilityMode(): void {
-    this.emit({ accessibilityEnabled: !this.snapshot.accessibilityEnabled });
+    const nextEnabled = !this.snapshot.accessibilityEnabled;
+    saveUserPreferences({ accessibilityEnabled: nextEnabled });
+    this.emit({ accessibilityEnabled: nextEnabled });
   }
 
   inspectCard(cardInstanceId: string | null, anchor: ScreenAnchor | null = null): void {

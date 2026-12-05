@@ -1,0 +1,163 @@
+export interface UserPreferences {
+  accessibilityEnabled: boolean;
+  bluffEnabled: boolean;
+  devRevealAiHand: boolean;
+  selectedPlayerDeckId: string;
+  selectedAiDeckId: string;
+  musicVolume: number;
+  sfxVolume: number;
+}
+
+export const USER_PREFERENCES_STORAGE_KEY = 'invokation.userPreferences.v1';
+
+export const DEFAULT_USER_PREFERENCES: Readonly<UserPreferences> = {
+  accessibilityEnabled: true,
+  bluffEnabled: true,
+  devRevealAiHand: false,
+  selectedPlayerDeckId: 'gladiators-heart',
+  selectedAiDeckId: 'mages-wisdom',
+  musicVolume: 0.7,
+  sfxVolume: 0.8
+};
+
+const LEGACY_MUSIC_VOLUME_KEY = 'invokation.audio.musicVolume';
+const LEGACY_SFX_VOLUME_KEY = 'invokation.audio.sfxVolume';
+
+function getStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return typeof window.localStorage !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clampVolume(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.min(1, Math.max(0, value));
+}
+
+function parseLegacyVolume(storage: Storage | null, key: string, fallback: number): number {
+  if (!storage) return fallback;
+  try {
+    const raw = storage.getItem(key);
+    if (raw === null || raw.trim() === '') return fallback;
+    return clampVolume(Number(raw), fallback);
+  } catch {
+    return fallback;
+  }
+}
+
+function sanitizeDeckId(
+  value: unknown,
+  fallback: string,
+  validDeckIds?: readonly string[]
+): string {
+  if (typeof value !== 'string' || value.trim() === '') {
+    return fallback;
+  }
+  if (validDeckIds && validDeckIds.length > 0 && !validDeckIds.includes(value)) {
+    return fallback;
+  }
+  return value;
+}
+
+export function loadUserPreferences(validDeckIds?: readonly string[]): UserPreferences {
+  const storage = getStorage();
+  let parsed: Record<string, unknown> = {};
+
+  if (storage) {
+    try {
+      const raw = storage.getItem(USER_PREFERENCES_STORAGE_KEY);
+      if (raw) {
+        const candidate: unknown = JSON.parse(raw);
+        if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
+          parsed = candidate as Record<string, unknown>;
+        }
+      }
+    } catch {
+      parsed = {};
+    }
+  }
+
+  return {
+    accessibilityEnabled:
+      typeof parsed.accessibilityEnabled === 'boolean'
+        ? parsed.accessibilityEnabled
+        : DEFAULT_USER_PREFERENCES.accessibilityEnabled,
+    bluffEnabled:
+      typeof parsed.bluffEnabled === 'boolean'
+        ? parsed.bluffEnabled
+        : DEFAULT_USER_PREFERENCES.bluffEnabled,
+    devRevealAiHand:
+      typeof parsed.devRevealAiHand === 'boolean'
+        ? parsed.devRevealAiHand
+        : DEFAULT_USER_PREFERENCES.devRevealAiHand,
+    selectedPlayerDeckId: sanitizeDeckId(
+      parsed.selectedPlayerDeckId,
+      DEFAULT_USER_PREFERENCES.selectedPlayerDeckId,
+      validDeckIds
+    ),
+    selectedAiDeckId: sanitizeDeckId(
+      parsed.selectedAiDeckId,
+      DEFAULT_USER_PREFERENCES.selectedAiDeckId,
+      validDeckIds
+    ),
+    musicVolume:
+      typeof parsed.musicVolume === 'number'
+        ? clampVolume(parsed.musicVolume, DEFAULT_USER_PREFERENCES.musicVolume)
+        : parseLegacyVolume(storage, LEGACY_MUSIC_VOLUME_KEY, DEFAULT_USER_PREFERENCES.musicVolume),
+    sfxVolume:
+      typeof parsed.sfxVolume === 'number'
+        ? clampVolume(parsed.sfxVolume, DEFAULT_USER_PREFERENCES.sfxVolume)
+        : parseLegacyVolume(storage, LEGACY_SFX_VOLUME_KEY, DEFAULT_USER_PREFERENCES.sfxVolume)
+  };
+}
+
+export function saveUserPreferences(
+  patch: Partial<UserPreferences>,
+  validDeckIds?: readonly string[]
+): UserPreferences {
+  const current = loadUserPreferences(validDeckIds);
+  const next: UserPreferences = {
+    accessibilityEnabled:
+      typeof patch.accessibilityEnabled === 'boolean'
+        ? patch.accessibilityEnabled
+        : current.accessibilityEnabled,
+    bluffEnabled:
+      typeof patch.bluffEnabled === 'boolean' ? patch.bluffEnabled : current.bluffEnabled,
+    devRevealAiHand:
+      typeof patch.devRevealAiHand === 'boolean'
+        ? patch.devRevealAiHand
+        : current.devRevealAiHand,
+    selectedPlayerDeckId:
+      patch.selectedPlayerDeckId !== undefined
+        ? sanitizeDeckId(patch.selectedPlayerDeckId, current.selectedPlayerDeckId, validDeckIds)
+        : current.selectedPlayerDeckId,
+    selectedAiDeckId:
+      patch.selectedAiDeckId !== undefined
+        ? sanitizeDeckId(patch.selectedAiDeckId, current.selectedAiDeckId, validDeckIds)
+        : current.selectedAiDeckId,
+    musicVolume:
+      patch.musicVolume !== undefined
+        ? clampVolume(patch.musicVolume, current.musicVolume)
+        : current.musicVolume,
+    sfxVolume:
+      patch.sfxVolume !== undefined
+        ? clampVolume(patch.sfxVolume, current.sfxVolume)
+        : current.sfxVolume
+  };
+
+  const storage = getStorage();
+  if (storage) {
+    try {
+      storage.setItem(USER_PREFERENCES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }
+
+  return next;
+}

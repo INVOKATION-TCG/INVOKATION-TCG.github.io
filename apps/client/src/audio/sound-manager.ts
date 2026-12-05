@@ -1,3 +1,10 @@
+import {
+  DEFAULT_USER_PREFERENCES,
+  clampVolume,
+  loadUserPreferences,
+  saveUserPreferences
+} from '../state/user-preferences.js';
+
 type PixiSoundInstance = typeof import('@pixi/sound').sound;
 
 export type SoundId =
@@ -21,38 +28,8 @@ const SOUND_FILES: Record<SoundId, { url: string; volume: number; loop?: boolean
   'sfx-victory': { url: '/assets/audio/sfx-victory.wav', volume: 0.6 }
 };
 
-export const DEFAULT_MUSIC_VOLUME = 0.7;
-export const DEFAULT_SFX_VOLUME = 0.8;
-
-const STORAGE_KEY_MUSIC = 'invokation.audio.musicVolume';
-const STORAGE_KEY_SFX = 'invokation.audio.sfxVolume';
-
-function clampVolume(value: number, fallback: number): number {
-  if (!Number.isFinite(value)) return fallback;
-  return Math.min(1, Math.max(0, value));
-}
-
-function readStoredVolume(key: string, fallback: number): number {
-  if (typeof window === 'undefined') return fallback;
-  try {
-    if (typeof window.localStorage === 'undefined') return fallback;
-    const raw = window.localStorage.getItem(key);
-    if (raw === null || raw.trim() === '') return fallback;
-    return clampVolume(Number(raw), fallback);
-  } catch {
-    return fallback;
-  }
-}
-
-function writeStoredVolume(key: string, volume: number): void {
-  if (typeof window === 'undefined') return;
-  try {
-    if (typeof window.localStorage === 'undefined') return;
-    window.localStorage.setItem(key, String(volume));
-  } catch {
-    // Ignore storage quota / privacy mode errors
-  }
-}
+export const DEFAULT_MUSIC_VOLUME = DEFAULT_USER_PREFERENCES.musicVolume;
+export const DEFAULT_SFX_VOLUME = DEFAULT_USER_PREFERENCES.sfxVolume;
 
 export class SoundManager {
   private soundApi: PixiSoundInstance | null = null;
@@ -62,8 +39,9 @@ export class SoundManager {
   private bgmRequested = false;
 
   constructor() {
-    this.musicVolume = readStoredVolume(STORAGE_KEY_MUSIC, DEFAULT_MUSIC_VOLUME);
-    this.sfxVolume = readStoredVolume(STORAGE_KEY_SFX, DEFAULT_SFX_VOLUME);
+    const prefs = loadUserPreferences();
+    this.musicVolume = prefs.musicVolume;
+    this.sfxVolume = prefs.sfxVolume;
   }
 
   private isMusicId(id: SoundId): boolean {
@@ -159,7 +137,7 @@ export class SoundManager {
 
   setMusicVolume(volume: number): number {
     this.musicVolume = clampVolume(volume, this.musicVolume);
-    writeStoredVolume(STORAGE_KEY_MUSIC, this.musicVolume);
+    saveUserPreferences({ musicVolume: this.musicVolume });
     try {
       if (this.soundApi?.exists('bgm-arena')) {
         this.soundApi.volume('bgm-arena', this.getEffectiveVolume('bgm-arena'));
@@ -179,7 +157,7 @@ export class SoundManager {
 
   setSfxVolume(volume: number): number {
     this.sfxVolume = clampVolume(volume, this.sfxVolume);
-    writeStoredVolume(STORAGE_KEY_SFX, this.sfxVolume);
+    saveUserPreferences({ sfxVolume: this.sfxVolume });
     if (this.soundApi) {
       for (const alias of Object.keys(SOUND_FILES) as SoundId[]) {
         if (this.isMusicId(alias)) continue;
