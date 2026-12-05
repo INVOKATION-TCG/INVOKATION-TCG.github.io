@@ -5,7 +5,7 @@ import { CARD_REVERSE_FILENAME, requestCardTexture } from './assets.js';
 const CARD_ART_CROP_RATIO = 0.712;
 const CROPPED_CARD_TEXTURES = new WeakMap<Texture, Texture>();
 
-function getCroppedCardTexture(baseTex: Texture): Texture {
+export function getCroppedCardTexture(baseTex: Texture): Texture {
   const cached = CROPPED_CARD_TEXTURES.get(baseTex);
   if (cached) return cached;
   const cropH = Math.max(1, Math.round(baseTex.frame.height * CARD_ART_CROP_RATIO));
@@ -82,7 +82,7 @@ export function createCardNode(opts: CardRenderOptions): Container {
     sprite.width = w - 6;
     sprite.height = h - 6;
     if (disabled) {
-      sprite.tint = 0x8f9bb3;
+      sprite.tint = 0xb8c4d9;
     }
     root.addChild(sprite);
   } else if (def && !faceDown) {
@@ -189,10 +189,10 @@ export function createCardNode(opts: CardRenderOptions): Container {
   if (disabled) {
     const veil = new Graphics();
     veil.roundRect(-w / 2, -h / 2, w, h, 7);
-    veil.fill({ color: 0x090d16, alpha: 0.52 });
-    veil.stroke({ color: 0x334155, width: 1.5, alpha: 0.85 });
+    veil.fill({ color: 0x090d16, alpha: 0.26 });
+    veil.stroke({ color: 0x334155, width: 1.5, alpha: 0.6 });
     root.addChild(veil);
-    root.alpha = 0.78;
+    root.alpha = 0.9;
   }
 
   if (onTap) {

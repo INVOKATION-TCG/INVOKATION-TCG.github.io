@@ -759,6 +759,15 @@ button:focus-visible {
   font-weight: 500;
 }
 
+.composed-card-text.is-map-rules {
+  white-space: pre-line;
+  text-align: left;
+  align-items: safe flex-start;
+  justify-content: flex-start;
+  font-size: clamp(8px, 3.6cqi, 10.8px);
+  line-height: 1.18;
+}
+
 .composed-card-footer {
   position: absolute;
   inset-block-end: 4.8%;

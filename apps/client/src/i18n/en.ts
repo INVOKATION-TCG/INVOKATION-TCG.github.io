@@ -50,6 +50,8 @@ export interface LocaleMessages {
   phases: Record<TurnPhase, string>;
   priorityKinds: Record<PriorityWindowKind, string>;
   mapPaths: Record<MapPathId, { title: string; desc: string }>;
+  heroMapTitle: string;
+  heroMapDescription: string;
   prompts: {
     selectColumnInvoke: string;
     selectColumnRepair: string;
@@ -139,6 +141,9 @@ export const EN_MESSAGES: LocaleMessages = {
     HERALD: { title: 'Herald Path', desc: 'Add Hero from Ark to Hand' },
     MAGE: { title: 'Mage Path', desc: 'Add any card from Ark to Hand' }
   },
+  heroMapTitle: "The Hero's Map",
+  heroMapDescription:
+    "Warrior's Path: Add a Lv4 or lower Hero from your deck to your hand.\nMerchant Path: Add a Power-up or Aligner card from your deck to your hand.\nHerald Path: Add a Hero from your Ark to your hand.\nMage Path: Add a card from your Ark to your hand.",
   prompts: {
     selectColumnInvoke: 'Tap a highlighted Column to invoke this Hero',
     selectColumnRepair: 'Tap a highlighted Discontinuous Column to repair',

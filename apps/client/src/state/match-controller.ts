@@ -55,6 +55,7 @@ export class ClientMatchController implements MatchController {
       humanView: null,
       humanLegalMoves: [],
       inspectedCardId: null,
+      inspectedMap: false,
       inspectedAnchor: null,
       selection: { kind: 'IDLE' },
       aiThinking: false,
@@ -131,6 +132,7 @@ export class ClientMatchController implements MatchController {
       humanView: null,
       humanLegalMoves: [],
       inspectedCardId: null,
+      inspectedMap: false,
       inspectedAnchor: null,
       selection: { kind: 'IDLE' },
       aiThinking: false,
@@ -160,6 +162,7 @@ export class ClientMatchController implements MatchController {
     if (!this.snapshot.devRevealAiHand || !this.snapshot.humanView) return;
     this.emit({
       inspectedCardId: null,
+      inspectedMap: false,
       inspectedAnchor: null,
       selection: { kind: 'DEV_AI_HAND' }
     });
@@ -201,7 +204,18 @@ export class ClientMatchController implements MatchController {
   inspectCard(cardInstanceId: string | null, anchor: ScreenAnchor | null = null): void {
     this.emit({
       inspectedCardId: cardInstanceId,
+      inspectedMap: false,
       inspectedAnchor: cardInstanceId ? anchor : null
+    });
+  }
+
+  inspectMap(anchor: ScreenAnchor | null = null): void {
+    soundManager.play('sfx-card-tap');
+    this.emit({
+      inspectedCardId: null,
+      inspectedMap: true,
+      inspectedAnchor: anchor,
+      errorMessage: null
     });
   }
 
@@ -262,7 +276,7 @@ export class ClientMatchController implements MatchController {
     }
 
     // Clear zoom when executing action selection
-    this.emit({ inspectedCardId: null, inspectedAnchor: null, errorMessage: null });
+    this.emit({ inspectedCardId: null, inspectedMap: false, inspectedAnchor: null, errorMessage: null });
 
     // Find legal moves originating from this card
     const matching = this.snapshot.humanLegalMoves.filter((d) => {

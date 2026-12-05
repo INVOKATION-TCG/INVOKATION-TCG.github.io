@@ -9,7 +9,7 @@ import {
 import { Container, Graphics, Sprite, Text, type Application } from 'pixi.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { ARENA_BG_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
-import { createCardNode } from './card-sprite.js';
+import { createCardNode, getCroppedCardTexture } from './card-sprite.js';
 import { createDie25DNode } from './dice-sprite.js';
 import {
   computeArenaLayout,
@@ -482,16 +482,35 @@ export class ArenaScene {
       { id: 'WARRIOR', code: 'q1', label: 'WAR', dx: 1, dy: 1 }
     ];
 
+    const openMapZoom = (targetContainer: Container) => {
+      const globalPos = targetContainer.getGlobalPosition();
+      const wt = targetContainer.worldTransform;
+      const scaleX = Math.hypot(wt.a, wt.b) || 1;
+      const scaleY = Math.hypot(wt.c, wt.d) || 1;
+      this.controller.inspectMap({
+        x: globalPos.x,
+        y: globalPos.y,
+        width: slot.width * scaleX,
+        height: slot.height * scaleY
+      });
+    };
+
     const frame = new Graphics();
     frame.roundRect(-slot.width / 2, -slot.height / 2, slot.width, slot.height, 8);
     frame.fill({ color: 0x1a140d, alpha: 0.92 });
     frame.stroke({ color: 0xd4a442, width: 2 });
     frame.position.set(slot.x, slot.y);
+    frame.eventMode = 'static';
+    frame.cursor = 'pointer';
+    frame.on('pointertap', (e) => {
+      e.stopPropagation();
+      openMapZoom(frame);
+    });
     this.boardLayer.addChild(frame);
 
     const mapTex = requestCardTexture(HERO_MAP_FILENAME, () => this.rerenderLast());
     if (mapTex) {
-      const sprite = new Sprite(mapTex);
+      const sprite = new Sprite(getCroppedCardTexture(mapTex));
       sprite.anchor.set(0.5);
       sprite.width = slot.width - 4;
       sprite.height = slot.height - 4;
@@ -499,10 +518,24 @@ export class ArenaScene {
       this.boardLayer.addChild(sprite);
     }
 
-    // Interactive quadrant overlays aligned over the central wheel of MAWIIT0035.png
+    const mapTitleTxt = new Text({
+      text: "The Hero's Map",
+      style: {
+        fontFamily: '"Arial Narrow", system-ui, sans-serif',
+        fontSize: Math.max(8, Math.round(slot.width * 0.082)),
+        fontWeight: '800',
+        fill: 0x0f172a,
+        align: 'center'
+      }
+    });
+    mapTitleTxt.anchor.set(0.5);
+    mapTitleTxt.position.set(slot.x, slot.y - slot.height * 0.375);
+    this.boardLayer.addChild(mapTitleTxt);
+
+    // Interactive quadrant overlays aligned over the central wheel of cropped MAWIIT0035.webp
     const qw = (slot.width - 14) / 2;
-    const qh = (slot.height * 0.44) / 2;
-    const wheelCenterY = slot.y - slot.height * 0.04;
+    const qh = (slot.height * 0.56) / 2;
+    const wheelCenterY = slot.y + slot.height * 0.09;
 
     for (const q of paths) {
       const isUsed = used[q.id];
@@ -519,7 +552,7 @@ export class ArenaScene {
       qBox.roundRect(-qw / 2, -qh / 2, qw, qh, 4);
       qBox.fill({
         color: isUsed || isDimmedMap ? 0x090d14 : canUse ? 0xfbbf24 : 0x000000,
-        alpha: isUsed ? 0.65 : canUse ? 0.28 : isDimmedMap ? 0.44 : 0.04
+        alpha: isUsed ? 0.62 : canUse ? 0.28 : isDimmedMap ? 0.22 : 0.04
       });
       qBox.stroke({
         color: canUse ? 0xfbbf24 : isUsed ? 0x64748b : 0xfde68a,
@@ -566,6 +599,13 @@ export class ArenaScene {
         qBox.on('pointertap', (e) => {
           e.stopPropagation();
           this.controller.selectMapPath(q.id);
+        });
+      } else {
+        qBox.eventMode = 'static';
+        qBox.cursor = 'pointer';
+        qBox.on('pointertap', (e) => {
+          e.stopPropagation();
+          openMapZoom(frame);
         });
       }
 
