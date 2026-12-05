@@ -259,62 +259,7 @@ function main() {
     });
   }
 
-  // Construct 38-card Alpha test decks (<= 3 copies per card name, 100% alphaImplemented)
-  const alphaGladiators: DeckRecipe = {
-    id: 'gladiators-heart-alpha',
-    name: "Gladiator's Heart (Alpha)",
-    cards: [
-      { code: 'GLHEIT0008', quantity: 3 },
-      { code: 'GLHEIT0009', quantity: 3 },
-      { code: 'GLHEIT0010', quantity: 3 },
-      { code: 'GLHEIT0006', quantity: 3 },
-      { code: 'GLHEIT0007', quantity: 2 },
-      { code: 'GLHEIT0030', quantity: 2 },
-      { code: 'GLHEIT0005', quantity: 3 },
-      { code: 'GLHEIT0029', quantity: 2 },
-      { code: 'GLHEIT0022', quantity: 2 },
-      { code: 'GLHEIT0027', quantity: 2 },
-      { code: 'GLHEIT0001', quantity: 1 },
-      { code: 'GLHEIT0026', quantity: 1 },
-      { code: 'GLHEIT0024', quantity: 1 },
-      { code: 'GLHEIT0002', quantity: 1 },
-      { code: 'GLHEIT0034', quantity: 1 },
-      { code: 'GLHEIT0020', quantity: 2 },
-      { code: 'MAWIEN0025', quantity: 1 },
-      { code: 'MAWIEN0031', quantity: 2 },
-      { code: 'MAWIIT0036', quantity: 1 },
-      { code: 'MAWIEN0032', quantity: 1 },
-      { code: 'GLHEIT0018', quantity: 1 }
-    ]
-  };
-
-  const alphaMages: DeckRecipe = {
-    id: 'mages-wisdom-alpha',
-    name: "Mage's Wisdom (Alpha)",
-    cards: [
-      { code: 'MAWIEN0005', quantity: 3 },
-      { code: 'MAWIEN0006', quantity: 3 },
-      { code: 'MAWIEN0007', quantity: 3 },
-      { code: 'MAWIEN0008', quantity: 2 },
-      { code: 'MAWIEN0009', quantity: 2 },
-      { code: 'MAWIEN0001', quantity: 2 },
-      { code: 'MAWIEN0021', quantity: 2 },
-      { code: 'MAWIEN0011', quantity: 3 },
-      { code: 'MAWIEN0022', quantity: 2 },
-      { code: 'MAWIEN0012', quantity: 2 },
-      { code: 'MAWIEN0023', quantity: 1 },
-      { code: 'MAWIEN0013', quantity: 2 },
-      { code: 'MAWIEN0030', quantity: 2 },
-      { code: 'MAWIEN0025', quantity: 2 },
-      { code: 'MAWIEN0029', quantity: 2 },
-      { code: 'MAWIEN0020', quantity: 1 },
-      { code: 'MAWIEN0031', quantity: 2 },
-      { code: 'MAWIIT0036', quantity: 1 },
-      { code: 'MAWIEN0032', quantity: 1 }
-    ]
-  };
-
-  for (const deck of [alphaGladiators, alphaMages, ...officialDecks]) {
+  for (const deck of officialDecks) {
     const total = deck.cards.reduce((sum, c) => sum + c.quantity, 0);
     if (total < 38 || total > 55) {
       throw new Error(`Invalid deck size for ${deck.id}: ${total}`);
@@ -330,12 +275,12 @@ function main() {
   fs.writeFileSync(path.join(OUT_DIR, 'cards.json'), JSON.stringify(cardsOut, null, 2) + '\n', 'utf-8');
   fs.writeFileSync(
     path.join(OUT_DIR, 'decks.json'),
-    JSON.stringify([alphaGladiators, alphaMages, ...officialDecks], null, 2) + '\n',
+    JSON.stringify(officialDecks, null, 2) + '\n',
     'utf-8'
   );
 
   console.log(
-    `Generated ${cardsOut.length} unique cards (${cardsOut.filter((c) => c.alphaImplemented).length} Alpha-implemented) and 4 deck recipes.`
+    `Generated ${cardsOut.length} unique cards (${cardsOut.filter((c) => c.alphaImplemented).length} implemented) and ${officialDecks.length} deck recipes.`
   );
 }
 

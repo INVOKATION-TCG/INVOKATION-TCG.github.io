@@ -5,8 +5,8 @@ import type { MatchState, TurnPhase } from '../src/types.js';
 function createRolledStateAtPhase(phase: TurnPhase, seed = 500): MatchState {
   let state = createMatch({
     seed,
-    p1Deck: getDeckRecipe('mages-wisdom-alpha'),
-    p2Deck: getDeckRecipe('gladiators-heart-alpha'),
+    p1Deck: getDeckRecipe('mages-wisdom'),
+    p2Deck: getDeckRecipe('gladiators-heart'),
     startingPlayer: 'p1',
     bluffMode: { p1: false, p2: false }
   });

@@ -5,8 +5,8 @@ import type { MatchState } from '../src/types.js';
 function setupInvocationMatch(seed = 70): MatchState {
   let state = createMatch({
     seed,
-    p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-    p2Deck: getDeckRecipe('mages-wisdom-alpha'),
+    p1Deck: getDeckRecipe('gladiators-heart'),
+    p2Deck: getDeckRecipe('mages-wisdom'),
     startingPlayer: 'p1',
     bluffMode: { p1: true, p2: true }
   });

@@ -9,8 +9,8 @@ import {
 import type { MatchState } from '../src/types.js';
 
 function setupInvocationPhase(
-  p1DeckId = 'mages-wisdom-alpha',
-  p2DeckId = 'gladiators-heart-alpha',
+  p1DeckId = 'mages-wisdom',
+  p2DeckId = 'gladiators-heart',
   seed = 401
 ): MatchState {
   let state = createMatch({
@@ -36,7 +36,7 @@ function setupInvocationPhase(
 
 describe('US1: Full Un-capped Deck & Ark Search Enumeration (Rulebook 10.1.2)', () => {
   it('enumerates EVERY Level 1 Hero in deck for Merchant of Corinth (>3 targets) and adds exact chosen card', () => {
-    let state = setupInvocationPhase('mages-wisdom-alpha', 'gladiators-heart-alpha', 402);
+    let state = setupInvocationPhase('mages-wisdom', 'gladiators-heart', 402);
     const merchant = Object.values(state.cards).find(
       (c) => c.ownerId === 'p1' && c.definitionCode === 'MAWIEN0025'
     )!;
@@ -92,7 +92,7 @@ describe('US1: Full Un-capped Deck & Ark Search Enumeration (Rulebook 10.1.2)', 
   });
 
   it('enumerates EVERY Level 1 Celtic Hero in deck with all ±1 Red/Blue and no-align options for Apprentice Mage', () => {
-    let state = setupInvocationPhase('mages-wisdom-alpha', 'gladiators-heart-alpha', 403);
+    let state = setupInvocationPhase('mages-wisdom', 'gladiators-heart', 403);
     const apprentice = Object.values(state.cards).find(
       (c) => c.ownerId === 'p1' && c.definitionCode === 'MAWIEN0001'
     )!;
@@ -139,7 +139,7 @@ describe('US1: Full Un-capped Deck & Ark Search Enumeration (Rulebook 10.1.2)', 
   });
 
   it('enumerates all matching Roman Beast/Warrior Heroes and all legal columns for Gladiator Makarunga and Ark Heralds', () => {
-    let state = setupInvocationPhase('gladiators-heart-alpha', 'mages-wisdom-alpha', 404);
+    let state = setupInvocationPhase('gladiators-heart', 'mages-wisdom', 404);
     const makarunga = Object.values(state.cards).find(
       (c) => c.ownerId === 'p1' && c.definitionCode === 'GLHEIT0027'
     )!;
@@ -164,7 +164,9 @@ describe('US1: Full Un-capped Deck & Ark Search Enumeration (Rulebook 10.1.2)', 
 
     // Test POST_FALL for Makarunga with 2 empty columns (Col 2 and Col 3)
     const usedIds = new Set([makarunga.instanceId, ...p1RomLv1s.map((c) => c.instanceId), ego.instanceId, lv2Hero.instanceId]);
-    const restDeck = state.players.p1.deck.filter((id) => !usedIds.has(id));
+    const restDeck = state.players.p1.deck.filter(
+      (id) => !usedIds.has(id) && getCardDefinition(state.cards[id]!.definitionCode).level !== 6
+    );
     state = {
       ...state,
       phase: 'BATTLE',
@@ -231,7 +233,7 @@ describe('US1: Full Un-capped Deck & Ark Search Enumeration (Rulebook 10.1.2)', 
 
 describe("US3: Complete 4-Path Hero's Map (q1-q4, Rulebook 2.4 & 13.5.1)", () => {
   it('enables Warrior (q1) and Merchant (q2) on Turn 1 with empty Ark while locking Herald (q3) and Mage (q4)', () => {
-    const state = setupInvocationPhase('mages-wisdom-alpha', 'gladiators-heart-alpha', 410);
+    const state = setupInvocationPhase('mages-wisdom', 'gladiators-heart', 410);
     const legal = getLegalMoves(state, 'p1').filter((d) => d.move.type === 'ACTIVATE_MAP_PATH');
 
     const paths = new Set(
@@ -265,7 +267,7 @@ describe("US3: Complete 4-Path Hero's Map (q1-q4, Rulebook 2.4 & 13.5.1)", () =>
   });
 
   it('allows up to 2 Map Paths per turn while all 3 Columns are empty, then drops to 1 Path/turn once a Column is occupied', () => {
-    let state = setupInvocationPhase('mages-wisdom-alpha', 'gladiators-heart-alpha', 411);
+    let state = setupInvocationPhase('mages-wisdom', 'gladiators-heart', 411);
 
     // 1st Map Path: Merchant (q2) while all 3 Columns are empty
     const merchMove = getLegalMoves(state, 'p1').find(
@@ -347,7 +349,7 @@ describe("US3: Complete 4-Path Hero's Map (q1-q4, Rulebook 2.4 & 13.5.1)", () =>
   });
 
   it('dynamically unlocks Mage (q4) when any card enters Ark and Herald (q3) when a Hero enters Ark', () => {
-    let state = setupInvocationPhase('mages-wisdom-alpha', 'gladiators-heart-alpha', 412);
+    let state = setupInvocationPhase('mages-wisdom', 'gladiators-heart', 412);
     const nonHeroInDeck = state.players.p1.deck.find((id) => {
       const cat = getCardDefinition(state.cards[id]!.definitionCode).category;
       return cat === 'POWER_UP' || cat === 'ALIGNER';
@@ -402,7 +404,7 @@ describe("US3: Complete 4-Path Hero's Map (q1-q4, Rulebook 2.4 & 13.5.1)", () =>
 
 describe("US3: Complete 4-Path Hero's Map Availability & Limits (Rulebook 2.4 & 13.5.1)", () => {
   it('enables Warrior (q1) and Merchant (q2) at match start while Ark is empty and unlocks Mage (q4) & Herald (q3) dynamically', () => {
-    let state = setupInvocationPhase('mages-wisdom-alpha', 'gladiators-heart-alpha', 601);
+    let state = setupInvocationPhase('mages-wisdom', 'gladiators-heart', 601);
 
     const startMapMoves = getLegalMoves(state, 'p1').filter((d) => d.move.type === 'ACTIVATE_MAP_PATH');
     const pathsAtStart = new Set(
@@ -461,7 +463,7 @@ describe("US3: Complete 4-Path Hero's Map Availability & Limits (Rulebook 2.4 & 
   });
 
   it('allows 2 distinct Map Paths in the same turn only while all 3 Columns are empty, then locks consumed Paths for the Challenge', () => {
-    let state = setupInvocationPhase('mages-wisdom-alpha', 'gladiators-heart-alpha', 602);
+    let state = setupInvocationPhase('mages-wisdom', 'gladiators-heart', 602);
     const merchantMove = getLegalMoves(state, 'p1').find(
       (d) => d.move.type === 'ACTIVATE_MAP_PATH' && d.move.pathId === 'MERCHANT'
     )!;

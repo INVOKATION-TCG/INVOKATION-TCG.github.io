@@ -10,8 +10,8 @@ import type { MatchState } from '../src/types.js';
 function setupBattleState(seed = 50): MatchState {
   let state = createMatch({
     seed,
-    p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-    p2Deck: getDeckRecipe('mages-wisdom-alpha'),
+    p1Deck: getDeckRecipe('gladiators-heart'),
+    p2Deck: getDeckRecipe('mages-wisdom'),
     startingPlayer: 'p1',
     bluffMode: { p1: false, p2: false }
   });
@@ -78,7 +78,7 @@ describe('US2: Combat, Alpha Heroes, Discontinuous Columns & Force Modifiers', (
 
     // Equal Force tie: neither falls
     const p1Lion = p1Cards.find((c) => c.definitionCode === 'GLHEIT0009')!; // 9F
-    const p1Slave2 = p1Cards.filter((c) => c.definitionCode === 'GLHEIT0008')[1]!; // 8F
+    const p1Slave2 = p1Cards.find((c) => c.definitionCode === 'GLHEIT0008')!; // 8F
     state = {
       ...state,
       cards: {
@@ -159,8 +159,8 @@ describe('US2: Combat, Alpha Heroes, Discontinuous Columns & Force Modifiers', (
   it('expires WHILE_ALPHA modifier as soon as a Hero ceases to be Alpha', () => {
     let state = createMatch({
       seed: 55,
-      p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-      p2Deck: getDeckRecipe('mages-wisdom-alpha'),
+      p1Deck: getDeckRecipe('gladiators-heart'),
+      p2Deck: getDeckRecipe('mages-wisdom'),
       startingPlayer: 'p1',
       bluffMode: { p1: false, p2: false }
     });

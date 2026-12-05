@@ -13,8 +13,8 @@ import type { MatchState } from '../src/types.js';
 function setupInvocation(seed = 90): MatchState {
   let s = createMatch({
     seed,
-    p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-    p2Deck: getDeckRecipe('mages-wisdom-alpha'),
+    p1Deck: getDeckRecipe('gladiators-heart'),
+    p2Deck: getDeckRecipe('mages-wisdom'),
     startingPlayer: 'p1',
     bluffMode: { p1: false, p2: false }
   });
@@ -42,7 +42,7 @@ describe('US4: Card Catalog Integrity & Representative Alpha Subset Effects', ()
     const cards = getAllCardDefinitions();
     const decks = getAllDeckRecipes();
     expect(cards.length).toBeGreaterThanOrEqual(60);
-    expect(decks).toHaveLength(4);
+    expect(decks).toHaveLength(2);
     for (const deck of decks) {
       const res = validateDeckRecipe(deck);
       expect(res.valid, `${deck.id}: ${res.errors.join(', ')}`).toBe(true);
@@ -195,8 +195,8 @@ describe('US4: Card Catalog Integrity & Representative Alpha Subset Effects', ()
   it('executes Gladiator Lacertus reactive invocation destruction and Harnessing Chance attack lock', () => {
     let s = createMatch({
       seed: 93,
-      p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-      p2Deck: getDeckRecipe('gladiators-heart-alpha'),
+      p1Deck: getDeckRecipe('gladiators-heart'),
+      p2Deck: getDeckRecipe('gladiators-heart'),
       startingPlayer: 'p1',
       bluffMode: { p1: false, p2: false }
     });

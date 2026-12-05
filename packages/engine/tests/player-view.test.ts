@@ -5,8 +5,8 @@ describe('US5: PlayerView Hidden-Information Sanitization', () => {
   it('never leaks opponent hand card definitions or deck card order', () => {
     const state = createMatch({
       seed: 123,
-      p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-      p2Deck: getDeckRecipe('mages-wisdom-alpha'),
+      p1Deck: getDeckRecipe('gladiators-heart'),
+      p2Deck: getDeckRecipe('mages-wisdom'),
       startingPlayer: 'p1'
     });
 

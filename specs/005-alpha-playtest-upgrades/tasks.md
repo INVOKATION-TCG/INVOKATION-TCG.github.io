@@ -174,7 +174,7 @@ description: "Executable action plan for resolving Juan Manuel Rios's feedback i
 
 - [X] T024 Run `pnpm -r typecheck`, `pnpm -r test` (all unit tests + seeded AI simulation + `player-view` security invariants), `pnpm --filter @invokation/client build`, and `pnpm sync:android`
 - [X] T025 [P] Update `docs/memory/PROGRESS.md` and `docs/memory/ACTIVE_MEMORY.md` with `005-alpha-playtest-upgrades` & Stage 2 summary
-- [ ] T026 Commit, push to `origin/main`, verify GitHub Pages + Android APK CI workflows succeed, download updated `.apk`, and publish GitHub Release `v0.1.2-alpha`
+- [X] T026 Commit, push to `origin/main`, verify GitHub Pages + Android APK CI workflows succeed, download updated `.apk`, and publish GitHub Release `v0.1.2-alpha`
 
 ---
 

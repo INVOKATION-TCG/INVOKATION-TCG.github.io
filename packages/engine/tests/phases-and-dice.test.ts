@@ -10,8 +10,8 @@ import type { MatchState } from '../src/types.js';
 function makeTestMatch(seed = 42, bluff = false): MatchState {
   return createMatch({
     seed,
-    p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-    p2Deck: getDeckRecipe('mages-wisdom-alpha'),
+    p1Deck: getDeckRecipe('gladiators-heart'),
+    p2Deck: getDeckRecipe('mages-wisdom'),
     startingPlayer: 'p1',
     bluffMode: { p1: bluff, p2: bluff }
   });
@@ -33,8 +33,8 @@ describe('US1: Turn Loop, Dice Limits, Bluff Mode & Lv8 Victory', () => {
   it('sets up Turn 0 with 8 cards each and starts Turn 1 in DICE with bluffMode=true by default', () => {
     const state = createMatch({
       seed: 101,
-      p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-      p2Deck: getDeckRecipe('mages-wisdom-alpha'),
+      p1Deck: getDeckRecipe('gladiators-heart'),
+      p2Deck: getDeckRecipe('mages-wisdom'),
       startingPlayer: 'p1'
     });
 

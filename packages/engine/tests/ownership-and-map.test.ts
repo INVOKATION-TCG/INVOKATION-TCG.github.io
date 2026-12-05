@@ -1,17 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { applyMove, createMatch, getDeckRecipe } from '../src/index.js';
+import { applyMove, createMatch, getCardDefinition, getDeckRecipe } from '../src/index.js';
 import type { MatchState } from '../src/types.js';
 
 function setupCleanInvocation(seed = 80): MatchState {
   let state = createMatch({
     seed,
-    p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-    p2Deck: getDeckRecipe('mages-wisdom-alpha'),
+    p1Deck: getDeckRecipe('gladiators-heart'),
+    p2Deck: getDeckRecipe('mages-wisdom'),
     startingPlayer: 'p1',
     bluffMode: { p1: false, p2: false }
   });
+  while (state.priority.kind !== 'NONE') {
+    state = applyMove(state, state.priority.holder, { type: 'PASS_PRIORITY' });
+  }
   state = applyMove(state, 'p1', { type: 'ROLL_DICE' });
+  while (state.priority.kind !== 'NONE') {
+    state = applyMove(state, state.priority.holder, { type: 'PASS_PRIORITY' });
+  }
   state = applyMove(state, 'p1', { type: 'ADVANCE_PHASE' });
+  while (state.priority.kind !== 'NONE') {
+    state = applyMove(state, state.priority.holder, { type: 'PASS_PRIORITY' });
+  }
   return state;
 }
 
@@ -46,11 +55,17 @@ describe('US2 & US3: Ownership vs. Command and Hero Map Special Sequences', () =
     };
 
     state = applyMove(state, 'p1', { type: 'ADVANCE_PHASE' }); // -> BATTLE
+    while (state.priority.kind !== 'NONE') {
+      state = applyMove(state, state.priority.holder, { type: 'PASS_PRIORITY' });
+    }
     state = applyMove(state, 'p1', {
       type: 'DECLARE_ATTACK',
       attackerInstanceId: p1Warrior.instanceId,
       targetInstanceId: p2Borrowed.instanceId
     });
+    while (state.priority.kind !== 'NONE') {
+      state = applyMove(state, state.priority.holder, { type: 'PASS_PRIORITY' });
+    }
 
     // Owned by p2 -> must go to p2 Ark, NOT p1 Ark
     expect(state.players.p2.ark).toContain(p2Borrowed.instanceId);
@@ -60,8 +75,8 @@ describe('US2 & US3: Ownership vs. Command and Hero Map Special Sequences', () =
   it('allows 2 Hero Map Paths per turn when all 3 columns are empty and resolves without opponent response', () => {
     let state = createMatch({
       seed: 82,
-      p1Deck: getDeckRecipe('gladiators-heart-alpha'),
-      p2Deck: getDeckRecipe('mages-wisdom-alpha'),
+      p1Deck: getDeckRecipe('gladiators-heart'),
+      p2Deck: getDeckRecipe('mages-wisdom'),
       startingPlayer: 'p1',
       bluffMode: { p1: true, p2: true }
     });
@@ -72,11 +87,12 @@ describe('US2 & US3: Ownership vs. Command and Hero Map Special Sequences', () =
     state = applyMove(state, 'p2', { type: 'PASS_PRIORITY' });
 
     const lv1Target = state.players.p1.deck.find(
-      (id) => state.cards[id]!.definitionCode === 'GLHEIT0008'
+      (id) => getCardDefinition(state.cards[id]!.definitionCode).level === 1
     )!;
-    const pwrTarget = state.players.p1.deck.find(
-      (id) => state.cards[id]!.definitionCode === 'GLHEIT0020'
-    )!;
+    const pwrTarget = state.players.p1.deck.find((id) => {
+      const cat = getCardDefinition(state.cards[id]!.definitionCode).category;
+      return cat === 'POWER_UP' || cat === 'ALIGNER';
+    })!;
 
     // 1st Map Path resolves immediately (unrespondable), then post-Map priority passes to p2
     state = applyMove(state, 'p1', {

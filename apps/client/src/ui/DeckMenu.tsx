@@ -11,9 +11,7 @@ interface DeckMenuProps {
 
 const PLAYABLE_DECK_IDS = [
   'gladiators-heart',
-  'mages-wisdom',
-  'gladiators-heart-alpha',
-  'mages-wisdom-alpha'
+  'mages-wisdom'
 ];
 
 export function DeckMenu({ snapshot, controller }: DeckMenuProps) {

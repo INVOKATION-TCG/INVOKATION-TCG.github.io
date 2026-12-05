@@ -9,8 +9,8 @@ import {
 
 describe('US5: Heuristic AI Full-Match Stress Simulation', () => {
   it('completes 50 seeded AI-vs-AI matches from Turn 0 to valid Win/Draw with zero illegal moves or loops', () => {
-    const p1Deck = getDeckRecipe('gladiators-heart-alpha');
-    const p2Deck = getDeckRecipe('mages-wisdom-alpha');
+    const p1Deck = getDeckRecipe('gladiators-heart');
+    const p2Deck = getDeckRecipe('mages-wisdom');
 
     for (let seed = 1; seed <= 50; seed++) {
       let state = createMatch({

@@ -4,7 +4,7 @@ import { ClientMatchController } from '../src/state/match-controller.js';
 describe('ClientMatchController', () => {
   it('starts a match with sanitized PlayerView, default bluff=true, and toggles Bluff Mode live', () => {
     const controller = new ClientMatchController({ aiDelayMs: 0 });
-    controller.setDeckSelection('gladiators-heart-alpha', 'mages-wisdom-alpha');
+    controller.setDeckSelection('gladiators-heart', 'mages-wisdom');
     controller.startMatch(100);
 
     let snap = controller.getSnapshot();
@@ -54,7 +54,7 @@ describe('ClientMatchController', () => {
 
   it('opens SELECT_COLUMN when selecting an invokable Hero in hand and executes invocation', () => {
     const controller = new ClientMatchController({ aiDelayMs: 0 });
-    controller.setDeckSelection('gladiators-heart-alpha', 'mages-wisdom-alpha');
+    controller.setDeckSelection('gladiators-heart', 'mages-wisdom');
     controller.startMatch(303);
     controller.toggleBluffMode();
 
@@ -101,7 +101,7 @@ describe('ClientMatchController', () => {
 
   it('produces distinct target labels for multi-target cards like Merchant of Corinth and executes dispatchExplicitMove cleanly', () => {
     const controller = new ClientMatchController({ aiDelayMs: 0 });
-    controller.setDeckSelection('mages-wisdom-alpha', 'gladiators-heart-alpha');
+    controller.setDeckSelection('mages-wisdom', 'gladiators-heart');
     controller.startMatch(777);
     controller.toggleBluffMode();
 
@@ -142,7 +142,7 @@ describe('ClientMatchController', () => {
 
   it('opens SELECT_CARD_POOL for Apprentice Mage deck search with two-step die alignment & step-back', () => {
     const controller = new ClientMatchController({ aiDelayMs: 0 });
-    controller.setDeckSelection('mages-wisdom-alpha', 'gladiators-heart-alpha');
+    controller.setDeckSelection('mages-wisdom', 'gladiators-heart');
     let found = false;
 
     for (let seed = 10; seed <= 40; seed++) {
@@ -218,7 +218,7 @@ describe('ClientMatchController', () => {
 
   it("opens SELECT_CARD_POOL for both Turn 1 Map Paths (q1 Warrior & q2 Merchant) and adds the picked card", () => {
     const controller = new ClientMatchController({ aiDelayMs: 0 });
-    controller.setDeckSelection('mages-wisdom-alpha', 'gladiators-heart-alpha');
+    controller.setDeckSelection('mages-wisdom', 'gladiators-heart');
     controller.startMatch(415);
     controller.toggleBluffMode();
 
@@ -278,7 +278,7 @@ describe('ClientMatchController', () => {
 
   it('activates Trident of Alignment in Invocation Phase with visual discard selection -> ±3 -> Power Slot', () => {
     const controller = new ClientMatchController({ aiDelayMs: 0 });
-    controller.setDeckSelection('mages-wisdom-alpha', 'gladiators-heart-alpha');
+    controller.setDeckSelection('mages-wisdom', 'gladiators-heart');
     let tested = false;
 
     for (let seed = 1; seed <= 40; seed++) {
