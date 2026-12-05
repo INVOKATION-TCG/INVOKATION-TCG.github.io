@@ -8,14 +8,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ASSETS_DIR = path.resolve(__dirname, '../../assets');
 
-function collectAssetFiles(extFilter: string): Map<string, string> {
+function collectAssetFiles(extFilters: string[]): Map<string, string> {
   const map = new Map<string, string>();
   const walk = (dir: string) => {
     if (!fs.existsSync(dir)) return;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.toLowerCase().endsWith(extFilter)) {
+      else if (extFilters.some((ext) => entry.name.toLowerCase().endsWith(ext))) {
         map.set(entry.name, full);
       }
     }
@@ -25,37 +25,40 @@ function collectAssetFiles(extFilter: string): Map<string, string> {
 }
 
 function invokationAssetsPlugin(): Plugin {
-  let pngMap = new Map<string, string>();
+  let imageMap = new Map<string, string>();
   let wavMap = new Map<string, string>();
 
   return {
     name: 'invokation-assets-plugin',
     buildStart() {
-      pngMap = collectAssetFiles('.png');
-      wavMap = collectAssetFiles('.wav');
+      imageMap = collectAssetFiles(['.webp', '.png']);
+      wavMap = collectAssetFiles(['.wav']);
     },
     configureServer(server) {
-      pngMap = collectAssetFiles('.png');
-      wavMap = collectAssetFiles('.wav');
+      imageMap = collectAssetFiles(['.webp', '.png']);
+      wavMap = collectAssetFiles(['.wav']);
       server.middlewares.use('/assets/cards', (req, res, next) => {
         const cleanUrl = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/').replace(/^\/+/, '');
-        let filePath = pngMap.get(cleanUrl);
+        let filePath = imageMap.get(cleanUrl);
         if (!filePath || !fs.existsSync(filePath)) {
-          pngMap = collectAssetFiles('.png');
-          filePath = pngMap.get(cleanUrl);
+          imageMap = collectAssetFiles(['.webp', '.png']);
+          filePath = imageMap.get(cleanUrl);
         }
         if (!filePath || !fs.existsSync(filePath)) {
           next();
           return;
         }
-        res.setHeader('Content-Type', 'image/png');
+        res.setHeader(
+          'Content-Type',
+          cleanUrl.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/png'
+        );
         fs.createReadStream(filePath).pipe(res);
       });
       server.middlewares.use('/assets/audio', (req, res, next) => {
         const cleanUrl = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/').replace(/^\/+/, '');
         let filePath = wavMap.get(cleanUrl);
         if (!filePath || !fs.existsSync(filePath)) {
-          wavMap = collectAssetFiles('.wav');
+          wavMap = collectAssetFiles(['.wav']);
           filePath = wavMap.get(cleanUrl);
         }
         if (!filePath || !fs.existsSync(filePath)) {
@@ -72,7 +75,7 @@ function invokationAssetsPlugin(): Plugin {
       const audioDir = path.join(outDir, 'assets', 'audio');
       fs.mkdirSync(cardsDir, { recursive: true });
       fs.mkdirSync(audioDir, { recursive: true });
-      for (const [name, src] of pngMap.entries()) {
+      for (const [name, src] of imageMap.entries()) {
         fs.copyFileSync(src, path.join(cardsDir, name));
       }
       for (const [name, src] of wavMap.entries()) {

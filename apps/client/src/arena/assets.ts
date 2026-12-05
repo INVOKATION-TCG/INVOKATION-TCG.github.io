@@ -4,11 +4,11 @@ const TEXTURE_PROMISES = new Map<string, Promise<Texture | null>>();
 const LOADED_TEXTURES = new Map<string, Texture>();
 
 export const CARD_REVERSE_FILENAME = 'Card Reverse.png';
-export const HERO_MAP_FILENAME = 'MAWIIT0035.png';
+export const HERO_MAP_FILENAME = 'MAWIIT0035.webp';
 export const ARENA_BG_FILENAME = 'colosseum-arena-bg.png';
 export const DECK_COVER_BY_ID: Record<string, string> = {
-  'gladiators-heart': 'Deck Cover GLHE text.png',
-  'mages-wisdom': 'deck cover_MAWI text.png'
+  'gladiators-heart': 'Deck Cover GLHE text.webp',
+  'mages-wisdom': 'deck cover_MAWI text.webp'
 };
 
 export function getCardArtworkUrl(filename: string): string {
