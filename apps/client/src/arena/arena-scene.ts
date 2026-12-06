@@ -808,20 +808,19 @@ export class ArenaScene {
 
     const boxW = 210;
     const boxH = 66;
-    const box = new Graphics();
-    box.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 12);
-    box.fill({ color: 0x1a1209, alpha: 0.78 });
-    box.stroke({ color: canRoll ? 0xfbbf24 : 0x926a35, width: canRoll ? 2.5 : 1.8 });
-    box.position.set(slot.x, slot.y);
     if (canRoll) {
-      box.eventMode = 'static';
-      box.cursor = 'pointer';
-      box.on('pointertap', (e) => {
+      const hitArea = new Graphics();
+      hitArea.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 12);
+      hitArea.fill({ color: 0x000000, alpha: 0.001 });
+      hitArea.position.set(slot.x, slot.y);
+      hitArea.eventMode = 'static';
+      hitArea.cursor = 'pointer';
+      hitArea.on('pointertap', (e) => {
         e.stopPropagation();
         this.controller.rollDice();
       });
+      this.diceLayer.addChild(hitArea);
     }
-    this.diceLayer.addChild(box);
 
     let blueDisplay = view.dice.blueValue;
     let redDisplay = view.dice.redValue;
