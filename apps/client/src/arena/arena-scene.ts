@@ -45,6 +45,7 @@ interface ActiveHandDrag {
   isDragging: boolean;
   isArmed: boolean;
   hoveredColumnIndex: ColumnIndex | null;
+  hoveredPowerSlotIndex: PowerSlotIndex | null;
   ghostNode: Container | null;
   overlayGfx: Graphics | null;
   sourceNode: Container;
@@ -1019,49 +1020,110 @@ export class ArenaScene {
     };
   }
 
-  private findHoveredValidColumn(stageX: number, stageY: number, cardId: string): ColumnIndex | null {
+  private getValidDropTargetsForCard(cardId: string): {
+    columns: ColumnIndex[];
+    powerSlots: PowerSlotIndex[];
+  } {
     const snapshot = this.lastSnapshot;
-    if (!snapshot) return null;
-    const matching = snapshot.humanLegalMoves.filter((d) => {
+    const view = snapshot?.humanView;
+    if (!snapshot || !view) return { columns: [], powerSlots: [] };
+
+    const colSet = new Set<ColumnIndex>();
+    const powerSlotSet = new Set<PowerSlotIndex>();
+    let hasPowerCardMove = false;
+
+    for (const d of snapshot.humanLegalMoves) {
       const m = d.move;
-      if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') {
-        return m.cardInstanceId === cardId;
-      }
-      if (
-        m.type === 'ACTIVATE_HERO_SKILL' ||
-        m.type === 'ACTIVATE_POWER_AREA_CARD' ||
-        m.type === 'ACTIVATE_ARK_ALIGNER'
-      ) {
-        return m.cardInstanceId === cardId;
-      }
-      if (m.type === 'DECLARE_ATTACK') {
-        return m.attackerInstanceId === cardId;
-      }
-      return false;
-    });
-    if (matching.length === 0) return null;
-    const allInvoke = matching.every((d) => d.move.type === 'INVOKE_HERO');
-    const allRepair = matching.every((d) => d.move.type === 'REPAIR_COLUMN');
-    if (!allInvoke && !allRepair) return null;
-
-    const validCols = new Set<ColumnIndex>();
-    for (const d of matching) {
-      if (d.move.type === 'INVOKE_HERO' || d.move.type === 'REPAIR_COLUMN') {
-        validCols.add(d.move.columnIndex);
+      if ((m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') && m.cardInstanceId === cardId) {
+        colSet.add(m.columnIndex);
+      } else if (m.type === 'ACTIVATE_POWER_AREA_CARD' && m.cardInstanceId === cardId) {
+        hasPowerCardMove = true;
+        powerSlotSet.add(m.slotIndex);
       }
     }
 
-    for (const colIdx of [0, 1, 2] as const) {
-      if (!validCols.has(colIdx)) continue;
-      const slot = this.layout.columns.p1[colIdx];
-      if (
-        Math.abs(stageX - slot.x) <= slot.width / 2 + 18 &&
-        Math.abs(stageY - slot.y) <= slot.height / 2 + 18
-      ) {
-        return colIdx;
+    let powerSlots: PowerSlotIndex[] = [];
+    if (hasPowerCardMove) {
+      if (view.sequence.active) {
+        powerSlots = Array.from(powerSlotSet);
+      } else {
+        const inst = view.visibleCards[cardId];
+        const def = inst ? getCardDefinition(inst.definitionCode) : null;
+        if (def?.isPermanent) {
+          const ownPermSlots: PowerSlotIndex[] = [];
+          for (const s of [0, 1] as const) {
+            const stack = view.powerArea[s].stack;
+            const topId = stack[stack.length - 1];
+            const topInst = topId ? view.visibleCards[topId] : undefined;
+            if (
+              topInst &&
+              topInst.commanderId === 'p1' &&
+              getCardDefinition(topInst.definitionCode).isPermanent
+            ) {
+              ownPermSlots.push(s);
+            }
+          }
+          powerSlots = ownPermSlots.length > 0 ? ownPermSlots : [0, 1];
+        } else {
+          powerSlots = [0, 1];
+        }
       }
     }
-    return null;
+
+    return {
+      columns: Array.from(colSet),
+      powerSlots
+    };
+  }
+
+  private hitTestBoardSlot(
+    x: number,
+    y: number,
+    slot: ProjectedSlot,
+    extraTop: number,
+    pad = 24
+  ): boolean {
+    return (
+      Math.abs(x - slot.x) <= slot.width / 2 + pad &&
+      y >= slot.y - slot.height / 2 - extraTop - pad &&
+      y <= slot.y + slot.height / 2 + pad
+    );
+  }
+
+  private findHoveredDropTarget(
+    pointerX: number,
+    pointerY: number,
+    ghostX: number,
+    ghostY: number,
+    cardId: string
+  ): { columnIndex: ColumnIndex | null; powerSlotIndex: PowerSlotIndex | null } {
+    const view = this.lastSnapshot?.humanView;
+    if (!view) return { columnIndex: null, powerSlotIndex: null };
+
+    const { columns, powerSlots } = this.getValidDropTargetsForCard(cardId);
+    const probePoints = [
+      { x: pointerX, y: pointerY },
+      { x: ghostX, y: ghostY }
+    ];
+
+    for (const pt of probePoints) {
+      for (const colIdx of columns) {
+        const slot = this.layout.columns.p1[colIdx];
+        const stackExtraTop = Math.max(0, (view.self.columns[colIdx]?.cards.length ?? 0) - 1) * 10;
+        if (this.hitTestBoardSlot(pt.x, pt.y, slot, stackExtraTop)) {
+          return { columnIndex: colIdx, powerSlotIndex: null };
+        }
+      }
+      for (const pIdx of powerSlots) {
+        const slot = this.layout.powerArea[pIdx];
+        const stackExtraTop = Math.max(0, (view.powerArea[pIdx]?.stack.length ?? 0) - 1) * 6;
+        if (this.hitTestBoardSlot(pt.x, pt.y, slot, stackExtraTop)) {
+          return { columnIndex: null, powerSlotIndex: pIdx };
+        }
+      }
+    }
+
+    return { columnIndex: null, powerSlotIndex: null };
   }
 
   private startHandCardPointer(
@@ -1095,6 +1157,7 @@ export class ArenaScene {
       isDragging: false,
       isArmed: false,
       hoveredColumnIndex: null,
+      hoveredPowerSlotIndex: null,
       ghostNode: null,
       overlayGfx: null,
       sourceNode
@@ -1142,11 +1205,12 @@ export class ArenaScene {
     drag.ghostNode!.rotation = Math.max(-0.08, Math.min(0.08, (targetX - drag.cardOriginX) * 0.0005));
 
     const liftY = drag.cardOriginY - targetY;
-    drag.isArmed = liftY >= 68;
+    const hit = this.findHoveredDropTarget(pt.x, pt.y, targetX, targetY, drag.cardId);
+    const overValidSlot = hit.columnIndex !== null || hit.powerSlotIndex !== null;
+    drag.isArmed = liftY >= 68 || overValidSlot;
     drag.ghostNode!.scale.set(drag.isArmed ? 1.12 : 1.06);
-    drag.hoveredColumnIndex = drag.isArmed
-      ? this.findHoveredValidColumn(targetX, targetY, drag.cardId)
-      : null;
+    drag.hoveredColumnIndex = drag.isArmed ? hit.columnIndex : null;
+    drag.hoveredPowerSlotIndex = drag.isArmed ? hit.powerSlotIndex : null;
 
     this.updateDragVisuals(drag);
   };
@@ -1156,6 +1220,44 @@ export class ArenaScene {
     const ghost = drag.ghostNode;
     if (!g || !ghost) return;
     g.clear();
+
+    // Subtle target outlines for valid drop Columns / Power Area Slots
+    const { columns, powerSlots } = this.getValidDropTargetsForCard(drag.cardId);
+    for (const colIdx of columns) {
+      const slot = this.layout.columns.p1[colIdx];
+      const isHovered = drag.hoveredColumnIndex === colIdx;
+      g.roundRect(
+        slot.x - slot.width / 2 - (isHovered ? 5 : 2),
+        slot.y - slot.height / 2 - (isHovered ? 5 : 2),
+        slot.width + (isHovered ? 10 : 4),
+        slot.height + (isHovered ? 10 : 4),
+        10
+      );
+      if (isHovered) {
+        g.fill({ color: 0xfbbf24, alpha: 0.22 });
+        g.stroke({ color: 0xfbbf24, width: 3.4, alpha: 0.98 });
+      } else {
+        g.stroke({ color: 0xfbbf24, width: 1.8, alpha: 0.45 });
+      }
+    }
+
+    for (const pIdx of powerSlots) {
+      const slot = this.layout.powerArea[pIdx];
+      const isHovered = drag.hoveredPowerSlotIndex === pIdx;
+      g.roundRect(
+        slot.x - slot.width / 2 - (isHovered ? 5 : 2),
+        slot.y - slot.height / 2 - (isHovered ? 5 : 2),
+        slot.width + (isHovered ? 10 : 4),
+        slot.height + (isHovered ? 10 : 4),
+        10
+      );
+      if (isHovered) {
+        g.fill({ color: 0x38bdf8, alpha: 0.22 });
+        g.stroke({ color: 0x38bdf8, width: 3.4, alpha: 0.98 });
+      } else {
+        g.stroke({ color: 0x38bdf8, width: 1.8, alpha: 0.48 });
+      }
+    }
 
     // Threshold line separating hand area from play area
     g.moveTo(160, 560);
@@ -1170,20 +1272,11 @@ export class ArenaScene {
       const gw = drag.cardW * 1.16;
       const gh = drag.cardH * 1.16;
       g.roundRect(ghost.x - gw / 2 - 4, ghost.y - gh / 2 - 4, gw + 8, gh + 8, 12);
-      g.stroke({ color: 0xfbbf24, width: 3.5, alpha: 0.75 });
-
-      if (drag.hoveredColumnIndex !== null) {
-        const slot = this.layout.columns.p1[drag.hoveredColumnIndex];
-        g.roundRect(
-          slot.x - slot.width / 2 - 5,
-          slot.y - slot.height / 2 - 5,
-          slot.width + 10,
-          slot.height + 10,
-          10
-        );
-        g.fill({ color: 0xfbbf24, alpha: 0.16 });
-        g.stroke({ color: 0xfbbf24, width: 3.2, alpha: 0.96 });
-      }
+      g.stroke({
+        color: drag.hoveredPowerSlotIndex !== null ? 0x38bdf8 : 0xfbbf24,
+        width: 3.5,
+        alpha: 0.75
+      });
     }
   }
 
@@ -1197,7 +1290,11 @@ export class ArenaScene {
     if (!drag.isDragging) {
       this.controller.selectHandOrArenaCard(drag.cardId, drag.anchor);
     } else if (drag.isArmed) {
-      this.controller.playCardByDrag(drag.cardId, drag.hoveredColumnIndex);
+      this.controller.playCardByDrag(
+        drag.cardId,
+        drag.hoveredColumnIndex,
+        drag.hoveredPowerSlotIndex
+      );
     } else {
       this.rerenderLast();
     }

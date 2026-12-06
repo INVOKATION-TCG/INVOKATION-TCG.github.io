@@ -130,7 +130,11 @@ export interface MatchController {
   stepBackSelection(): void;
   cancelSelection(): void;
   selectHandOrArenaCard(cardInstanceId: string, anchor?: ScreenAnchor | null): void;
-  playCardByDrag(cardInstanceId: string, dropColumnIndex?: ColumnIndex | null): void;
+  playCardByDrag(
+    cardInstanceId: string,
+    dropColumnIndex?: ColumnIndex | null,
+    dropPowerSlotIndex?: PowerSlotIndex | null
+  ): void;
   selectColumn(columnIndex: ColumnIndex): void;
   selectPowerSlot(slotIndex: PowerSlotIndex): void;
   selectMapPath(pathId: MapPathId): void;

@@ -660,11 +660,12 @@ describe('ClientMatchController', () => {
       expect(snap.inspectedCardId).toBeNull();
       expect(snap.selection.kind).toBe('SELECT_COLUMN');
 
-      // Now drag-drop directly onto a valid Column
+      // Drag-drop directly onto a valid Column skips SELECT_COLUMN
       controller.cancelSelection();
       controller.playCardByDrag(cardId, targetCol);
       snap = controller.getSnapshot();
       expect(snap.humanView!.self.columns[targetCol]!.cards).toContain(cardId);
+      expect(snap.selection.kind).toBe('IDLE');
 
       // New match resets hasUsedDragPlay
       controller.startMatch(seed + 1);
@@ -676,5 +677,79 @@ describe('ClientMatchController', () => {
 
     controller.dispose();
     throw new Error('Expected at least one seed with a direct INVOKE_HERO move in Turn 1 Invocation');
+  });
+
+  it('skips SELECT_POWER_SLOT when dropped directly on a valid Power Area slot, and asks only when dropped elsewhere', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setDeckSelection('mages-wisdom', 'gladiators-heart');
+
+    for (let seed = 1; seed <= 80; seed++) {
+      controller.startMatch(seed);
+      while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+      let snap = controller.getSnapshot();
+      if (snap.humanView!.priority.kind !== 'NONE') {
+        controller.passPriority();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.phase === 'DICE' && !snap.humanView!.dice.rolledThisTurn) {
+        controller.rollDice();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.phase === 'DICE') {
+        controller.advancePhase();
+        while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.priority.kind !== 'NONE') {
+        controller.passPriority();
+        snap = controller.getSnapshot();
+      }
+
+      // Find a non-permanent Power-up/Aligner in hand with a single direct effect option (e.g. Unicorn's Gift or Two Rivers or Corinth)
+      const nonPermPowerMove = snap.humanLegalMoves.find((d) => {
+        if (d.move.type !== 'ACTIVATE_POWER_AREA_CARD') return false;
+        const inst = snap.humanView!.visibleCards[d.move.cardInstanceId];
+        if (!inst) return false;
+        const def = getCardDefinition(inst.definitionCode);
+        return !def.isPermanent;
+      });
+      if (!nonPermPowerMove || nonPermPowerMove.move.type !== 'ACTIVATE_POWER_AREA_CARD') continue;
+
+      const cardId = nonPermPowerMove.move.cardInstanceId;
+
+      // 1. Dragging WITHOUT a valid Power Slot still prompts SELECT_POWER_SLOT (when single option or after picking option)
+      controller.playCardByDrag(cardId, null, null);
+      snap = controller.getSnapshot();
+      if (snap.selection.kind === 'SELECT_CARD_POOL') {
+        controller.pickCardFromPool(snap.selection.cardInstanceIds[0]!);
+        snap = controller.getSnapshot();
+      }
+      if (snap.selection.kind === 'SELECT_EFFECT_TARGET') {
+        controller.chooseEffectOption(snap.selection.options[0]!);
+        snap = controller.getSnapshot();
+      }
+      expect(snap.selection.kind).toBe('SELECT_POWER_SLOT');
+
+      // Cancel and drag directly onto Power Area Slot 1 (index 1): must skip SELECT_POWER_SLOT!
+      controller.cancelSelection();
+      controller.playCardByDrag(cardId, null, 1);
+      snap = controller.getSnapshot();
+      if (snap.selection.kind === 'SELECT_CARD_POOL') {
+        controller.pickCardFromPool(snap.selection.cardInstanceIds[0]!);
+        snap = controller.getSnapshot();
+      }
+      if (snap.selection.kind === 'SELECT_EFFECT_TARGET') {
+        controller.chooseEffectOption(snap.selection.options[0]!);
+        snap = controller.getSnapshot();
+      }
+      expect(snap.selection.kind).not.toBe('SELECT_POWER_SLOT');
+      expect(snap.humanView!.powerArea[1].stack).toContain(cardId);
+
+      controller.dispose();
+      return;
+    }
+
+    controller.dispose();
+    throw new Error('Expected at least one seed with a non-permanent Power Area card in Turn 1 Invocation');
   });
 });

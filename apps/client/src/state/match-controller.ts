@@ -43,6 +43,7 @@ export class ClientMatchController implements MatchController {
   private readonly aiDelayMs: number;
   private readonly validDeckIds: readonly string[];
   private pausedLog: UiLogEntry[] = [];
+  private pendingDropPowerSlot: PowerSlotIndex | null = null;
 
   constructor(options?: { aiDelayMs?: number }) {
     this.aiDelayMs = options?.aiDelayMs ?? AI_STEP_DELAY_MS;
@@ -106,6 +107,7 @@ export class ClientMatchController implements MatchController {
     this.clearAiTimer();
     this.logSeqCounter = 0;
     this.pausedLog = [];
+    this.pendingDropPowerSlot = null;
     const p1Deck = getDeckRecipe(this.snapshot.selectedPlayerDeckId);
     const p2Deck = getDeckRecipe(this.snapshot.selectedAiDeckId);
     const state = createMatch({
@@ -154,6 +156,7 @@ export class ClientMatchController implements MatchController {
   returnToMenu(): void {
     this.clearAiTimer();
     soundManager.stopAmbientBgm();
+    this.pendingDropPowerSlot = null;
     const canResume = this.matchState !== null && this.matchState.winner === null;
     if (canResume) {
       this.pausedLog = this.snapshot.log;
@@ -275,6 +278,7 @@ export class ClientMatchController implements MatchController {
       }
       return;
     }
+    this.pendingDropPowerSlot = null;
     this.emit({ selection: { kind: 'IDLE' }, errorMessage: null });
   }
 
@@ -310,6 +314,14 @@ export class ClientMatchController implements MatchController {
       });
       return;
     }
+
+    this.pendingDropPowerSlot = null;
+    this.beginCardPlaySelection(cardInstanceId);
+  }
+
+  private beginCardPlaySelection(cardInstanceId: string): void {
+    if (!this.matchState || !this.snapshot.humanView) return;
+    const view = this.snapshot.humanView;
 
     // Clear zoom when executing action selection
     this.emit({ inspectedCardId: null, inspectedMap: false, inspectedAnchor: null, errorMessage: null });
@@ -379,7 +391,11 @@ export class ClientMatchController implements MatchController {
     this.openOtherCardEffectSelection(cardInstanceId, otherMoves);
   }
 
-  playCardByDrag(cardInstanceId: string, dropColumnIndex?: ColumnIndex | null): void {
+  playCardByDrag(
+    cardInstanceId: string,
+    dropColumnIndex?: ColumnIndex | null,
+    dropPowerSlotIndex?: PowerSlotIndex | null
+  ): void {
     if (!this.matchState || !this.snapshot.humanView) return;
 
     const matching = this.snapshot.humanLegalMoves.filter((d) => {
@@ -411,27 +427,27 @@ export class ClientMatchController implements MatchController {
     });
 
     if (dropColumnIndex !== undefined && dropColumnIndex !== null) {
-      if (matching.every((d) => d.move.type === 'INVOKE_HERO')) {
-        const direct = matching.find(
-          (d) => d.move.type === 'INVOKE_HERO' && d.move.columnIndex === dropColumnIndex
-        );
-        if (direct) {
-          this.dispatchExplicitMove(direct.move);
-          return;
-        }
+      const directInvoke = matching.find(
+        (d) => d.move.type === 'INVOKE_HERO' && d.move.columnIndex === dropColumnIndex
+      );
+      if (directInvoke) {
+        this.pendingDropPowerSlot = null;
+        this.dispatchExplicitMove(directInvoke.move);
+        return;
       }
-      if (matching.every((d) => d.move.type === 'REPAIR_COLUMN')) {
-        const direct = matching.find(
-          (d) => d.move.type === 'REPAIR_COLUMN' && d.move.columnIndex === dropColumnIndex
-        );
-        if (direct) {
-          this.dispatchExplicitMove(direct.move);
-          return;
-        }
+      const directRepair = matching.find(
+        (d) => d.move.type === 'REPAIR_COLUMN' && d.move.columnIndex === dropColumnIndex
+      );
+      if (directRepair) {
+        this.pendingDropPowerSlot = null;
+        this.dispatchExplicitMove(directRepair.move);
+        return;
       }
     }
 
-    this.selectHandOrArenaCard(cardInstanceId);
+    this.pendingDropPowerSlot =
+      dropPowerSlotIndex !== undefined && dropPowerSlotIndex !== null ? dropPowerSlotIndex : null;
+    this.beginCardPlaySelection(cardInstanceId);
   }
 
   selectCardActionKind(
@@ -728,6 +744,21 @@ export class ClientMatchController implements MatchController {
     return parts.length > 0 ? parts.join(' · ') : opt.label;
   }
 
+  private getValidPowerSlotsForCard(view: PlayerView, isPermanent: boolean): PowerSlotIndex[] {
+    if (!isPermanent) return [0, 1];
+    const permSlots: PowerSlotIndex[] = [];
+    for (const s of [0, 1] as const) {
+      const stack = view.powerArea[s].stack;
+      const topId = stack[stack.length - 1];
+      if (!topId) continue;
+      const topInst = view.visibleCards[topId];
+      if (topInst && topInst.commanderId === 'p1' && getCardDefinition(topInst.definitionCode).isPermanent) {
+        permSlots.push(s);
+      }
+    }
+    return permSlots.length > 0 ? permSlots : [0, 1];
+  }
+
   private commitOrPickPowerSlot(
     descriptor: LegalMoveDescriptor,
     stepBackState?: InteractionSelectionState
@@ -742,12 +773,23 @@ export class ClientMatchController implements MatchController {
     ) {
       const inst = this.getCardFromView(view, move.cardInstanceId);
       const def = inst ? getCardDefinition(inst.definitionCode) : null;
+      const validSlots = this.getValidPowerSlotsForCard(view, Boolean(def?.isPermanent));
+      if (this.pendingDropPowerSlot !== null && validSlots.includes(this.pendingDropPowerSlot)) {
+        const chosenSlot = this.pendingDropPowerSlot;
+        this.pendingDropPowerSlot = null;
+        this.dispatchExplicitMove({
+          ...move,
+          slotIndex: chosenSlot,
+          targets: { ...move.targets, powerSlotIndex: chosenSlot }
+        });
+        return;
+      }
       if (def && !def.isPermanent) {
         this.emit({
           selection: {
             kind: 'SELECT_POWER_SLOT',
             cardInstanceId: move.cardInstanceId,
-            validSlots: [0, 1],
+            validSlots,
             options: [descriptor],
             stepBackState
           },
@@ -969,6 +1011,9 @@ export class ClientMatchController implements MatchController {
 
   private applyHumanOrSystemMove(playerId: 'p1' | 'p2', move: Move): void {
     if (!this.matchState) return;
+    if (playerId === 'p1') {
+      this.pendingDropPowerSlot = null;
+    }
     try {
       const prevState = this.matchState;
       const prevLogLen = prevState.log.length;
@@ -1245,6 +1290,7 @@ export class ClientMatchController implements MatchController {
   dispose(): void {
     this.clearAiTimer();
     soundManager.stopAmbientBgm();
+    this.pendingDropPowerSlot = null;
     this.listeners.clear();
   }
 }
