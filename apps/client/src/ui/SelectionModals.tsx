@@ -370,10 +370,10 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
             <button
               type="button"
               class="primary-btn"
-              disabled={sel.selectedIds.length < sel.minCount}
+              disabled={sel.selectedIds.length < sel.minCount || sel.selectedIds.length > sel.maxCount}
               onClick={() => controller.confirmMultiCards()}
             >
-              {EN_MESSAGES.confirmMultiShuffle} ({sel.selectedIds.length})
+              {sel.confirmLabel ?? EN_MESSAGES.confirmMultiShuffle} ({sel.selectedIds.length})
             </button>
           </div>
         </div>

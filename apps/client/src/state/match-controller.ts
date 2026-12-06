@@ -42,6 +42,7 @@ export class ClientMatchController implements MatchController {
   private explosionSeqCounter = 0;
   private readonly aiDelayMs: number;
   private readonly validDeckIds: readonly string[];
+  private pausedLog: UiLogEntry[] = [];
 
   constructor(options?: { aiDelayMs?: number }) {
     this.aiDelayMs = options?.aiDelayMs ?? AI_STEP_DELAY_MS;
@@ -53,6 +54,7 @@ export class ClientMatchController implements MatchController {
     this.snapshot = {
       screen: 'MENU',
       humanView: null,
+      hasActiveMatch: false,
       humanLegalMoves: [],
       inspectedCardId: null,
       inspectedMap: false,
@@ -102,6 +104,7 @@ export class ClientMatchController implements MatchController {
   startMatch(seed = Date.now() & 0x7fffffff): void {
     this.clearAiTimer();
     this.logSeqCounter = 0;
+    this.pausedLog = [];
     const p1Deck = getDeckRecipe(this.snapshot.selectedPlayerDeckId);
     const p2Deck = getDeckRecipe(this.snapshot.selectedAiDeckId);
     const state = createMatch({
@@ -123,12 +126,42 @@ export class ClientMatchController implements MatchController {
     this.scheduleAiIfNeeded();
   }
 
+  resumeMatch(): void {
+    if (!this.matchState || this.matchState.winner !== null) return;
+    this.syncFromMatchState(null, { kind: 'IDLE' }, this.pausedLog);
+    soundManager.startAmbientBgm();
+    this.scheduleAiIfNeeded();
+  }
+
+  surrender(): void {
+    if (!this.matchState || this.matchState.winner !== null) return;
+    this.clearAiTimer();
+    this.matchState = applyMove(this.matchState, 'p1', { type: 'SURRENDER' });
+    const nextLog: UiLogEntry[] = [
+      ...this.snapshot.log,
+      {
+        seq: ++this.logSeqCounter,
+        turn: this.matchState.turnNumber,
+        text: 'You surrendered the match.',
+        actor: 'p1'
+      }
+    ];
+    this.syncFromMatchState(null, { kind: 'IDLE' }, nextLog);
+  }
+
   returnToMenu(): void {
     this.clearAiTimer();
     soundManager.stopAmbientBgm();
-    this.matchState = null;
+    const canResume = this.matchState !== null && this.matchState.winner === null;
+    if (canResume) {
+      this.pausedLog = this.snapshot.log;
+    } else {
+      this.matchState = null;
+      this.pausedLog = [];
+    }
     this.emit({
       screen: 'MENU',
+      hasActiveMatch: canResume,
       humanView: null,
       humanLegalMoves: [],
       inspectedCardId: null,
@@ -427,7 +460,37 @@ export class ClientMatchController implements MatchController {
             candidateIds: candidates,
             selectedIds: [],
             minCount: 1,
-            maxCount: candidates.length
+            maxCount: candidates.length,
+            moveKind: 'POWER_UP',
+            confirmLabel: EN_MESSAGES.confirmMultiShuffle
+          },
+          errorMessage: null
+        });
+        return;
+      }
+    }
+
+    if (sourceDef?.code === 'GLHEIT0024') {
+      const candidates = this.sortPickerIds(
+        view,
+        view.self.hand.filter((id) => {
+          const inst = this.getCardFromView(view, id);
+          return inst ? getCardDefinition(inst.definitionCode).name.includes('Gladiator') : false;
+        })
+      );
+      if (candidates.length >= 2) {
+        this.emit({
+          selection: {
+            kind: 'SELECT_MULTI_CARDS',
+            cardInstanceId,
+            title: sourceDef.name,
+            subtitle: EN_MESSAGES.prompts.selectIppolitoShuffle,
+            candidateIds: candidates,
+            selectedIds: [],
+            minCount: 2,
+            maxCount: 2,
+            moveKind: 'HERO_SKILL',
+            confirmLabel: EN_MESSAGES.confirmIppolitoShuffle
           },
           errorMessage: null
         });
@@ -810,6 +873,14 @@ export class ClientMatchController implements MatchController {
     const sel = this.snapshot.selection;
     if (sel.kind !== 'SELECT_MULTI_CARDS') return;
     if (sel.selectedIds.length < sel.minCount || sel.selectedIds.length > sel.maxCount) return;
+    if (sel.moveKind === 'HERO_SKILL') {
+      this.dispatchExplicitMove({
+        type: 'ACTIVATE_HERO_SKILL',
+        cardInstanceId: sel.cardInstanceId,
+        targets: { selectedInstanceIds: sel.selectedIds }
+      });
+      return;
+    }
     const descriptor: LegalMoveDescriptor = {
       move: {
         type: 'ACTIVATE_POWER_AREA_CARD',
@@ -954,6 +1025,7 @@ export class ClientMatchController implements MatchController {
 
     this.emit({
       screen: 'MATCH',
+      hasActiveMatch: this.matchState.winner === null,
       humanView,
       humanLegalMoves,
       inspectedCardId: null,

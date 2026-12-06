@@ -6,6 +6,9 @@ export interface LocaleMessages {
   chooseDeck: string;
   aiDeckLabel: string;
   startMatch: string;
+  resumeMatch: string;
+  newMatch: string;
+  surrenderBtn: string;
   rematch: string;
   backToMenu: string;
   optionsTitle: string;
@@ -31,6 +34,7 @@ export interface LocaleMessages {
   devAiHandHint: string;
   declinePrompt: string;
   confirmMultiShuffle: string;
+  confirmIppolitoShuffle: string;
   close: string;
   aiThinking: string;
   yourTurn: string;
@@ -65,6 +69,7 @@ export interface LocaleMessages {
     selectSecondaryOption: string;
     chooseAction: string;
     selectMultiShuffle: string;
+    selectIppolitoShuffle: string;
     discardExcess: (count: number) => string;
   };
   winReasons: Record<string, string>;
@@ -76,6 +81,9 @@ export const EN_MESSAGES: LocaleMessages = {
   chooseDeck: 'Choose Your Deck',
   aiDeckLabel: 'AI Opponent Deck',
   startMatch: 'Enter the Arena',
+  resumeMatch: 'Resume Match',
+  newMatch: 'New Match',
+  surrenderBtn: 'Surrender',
   rematch: 'Rematch',
   backToMenu: 'Deck Menu',
   optionsTitle: 'Options',
@@ -101,6 +109,7 @@ export const EN_MESSAGES: LocaleMessages = {
   devAiHandHint: 'Reveal AI hand locally',
   declinePrompt: 'Decline / Skip',
   confirmMultiShuffle: 'Shuffle Selected & Draw',
+  confirmIppolitoShuffle: 'Shuffle 2 & Draw 3',
   close: 'Close',
   aiThinking: 'AI thinking…',
   yourTurn: 'Your Turn',
@@ -157,11 +166,13 @@ export const EN_MESSAGES: LocaleMessages = {
     selectSecondaryOption: 'Choose how to apply this effect',
     chooseAction: 'Choose Card Action',
     selectMultiShuffle: 'Select 1 or more cards from your hand to shuffle into your Deck and draw the same amount',
+    selectIppolitoShuffle: 'Select 2 "Gladiator" cards from your hand (including Magnus Ippolito) to shuffle into your Deck and draw 3',
     discardExcess: (count: number) => `End of Turn Hand Limit: Discard ${count} card(s) down to 11`
   },
   winReasons: {
     LV8_COLUMN: 'Completed a continuous Lv1 → Lv8 Column of Invocation!',
     DECK_OUT: 'A Challenger could not draw from an empty Deck.',
-    SIMULTANEOUS_DRAW: 'Both Challengers satisfied a decisive condition simultaneously.'
+    SIMULTANEOUS_DRAW: 'Both Challengers satisfied a decisive condition simultaneously.',
+    SURRENDER: 'A Challenger surrendered the match.'
   }
 };

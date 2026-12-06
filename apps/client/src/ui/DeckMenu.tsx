@@ -157,13 +157,34 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
             </label>
           </div>
 
-          <button
-            type="button"
-            class="primary-btn start-btn"
-            onClick={() => controller.startMatch()}
-          >
-            {EN_MESSAGES.startMatch}
-          </button>
+          <div class="menu-actions">
+            {snapshot.hasActiveMatch ? (
+              <>
+                <button
+                  type="button"
+                  class="ghost-btn"
+                  onClick={() => controller.startMatch()}
+                >
+                  {EN_MESSAGES.newMatch}
+                </button>
+                <button
+                  type="button"
+                  class="primary-btn start-btn"
+                  onClick={() => controller.resumeMatch()}
+                >
+                  {EN_MESSAGES.resumeMatch}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                class="primary-btn start-btn"
+                onClick={() => controller.startMatch()}
+              >
+                {EN_MESSAGES.startMatch}
+              </button>
+            )}
+          </div>
         </footer>
       </section>
 

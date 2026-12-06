@@ -3,7 +3,7 @@
     "code": "GLHEIT0001",
     "name": "Gladiator Lionheart",
     "category": "HERO",
-    "text": "Arena: You can Align your blue die by ±4.",
+    "text": "Arena: Once per turn, you can Align your blue die by ±4.",
     "artworkFile": "GLHEIT0001.webp",
     "level": 6,
     "force": 56,

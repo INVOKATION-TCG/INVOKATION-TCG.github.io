@@ -222,6 +222,24 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.danger-btn {
+  background: rgba(185, 28, 28, 0.86);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fee2e2;
+}
+
+.danger-btn:hover {
+  background: rgba(220, 38, 38, 0.94);
+  border-color: #fca5a5;
+}
+
 .primary-btn {
   background: linear-gradient(135deg, #d97706, #f59e0b);
   color: #090d14;
@@ -791,9 +809,12 @@ button:focus-visible {
 }
 
 .composed-card.is-compact .composed-card-base {
-  block-size: 140.45%;
-  object-fit: cover;
-  object-position: top;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: auto;
+  object-fit: fill;
 }
 
 .composed-card.is-compact .composed-card-title {
@@ -877,8 +898,10 @@ dialog.game-dialog.is-card-picker {
 }
 
 .card-pool-face {
+  position: relative;
   inline-size: 100%;
   aspect-ratio: 1343 / 1335;
+  flex-shrink: 0;
   border-radius: 7px;
   overflow: clip;
 }

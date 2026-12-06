@@ -46,6 +46,8 @@ export type InteractionSelectionState =
       selectedIds: string[];
       minCount: number;
       maxCount: number;
+      moveKind?: 'POWER_UP' | 'HERO_SKILL';
+      confirmLabel?: string;
       stepBackState?: InteractionSelectionState;
     }
   | {
@@ -87,6 +89,7 @@ export interface PendingExplosionEvent {
 export interface ClientSnapshot {
   screen: 'MENU' | 'MATCH';
   humanView: PlayerView | null;
+  hasActiveMatch: boolean;
   humanLegalMoves: LegalMoveDescriptor[];
   inspectedCardId: string | null;
   inspectedMap: boolean;
@@ -110,6 +113,8 @@ export interface MatchController {
   subscribe(listener: (snapshot: ClientSnapshot) => void): () => void;
   setDeckSelection(playerDeckId: string, aiDeckId: string): void;
   startMatch(seed?: number): void;
+  resumeMatch(): void;
+  surrender(): void;
   returnToMenu(): void;
   toggleBluffMode(): void;
   toggleAccessibilityMode(): void;

@@ -1,3 +1,4 @@
+import { getCardDefinition } from '@invokation/engine';
 import { describe, expect, it } from 'vitest';
 import { ClientMatchController } from '../src/state/match-controller.js';
 
@@ -490,5 +491,117 @@ describe('ClientMatchController', () => {
     expect(snap.devAiHandIds).toHaveLength(0);
 
     controller.dispose();
+  });
+
+  it('preserves active match on returnToMenu() so Deck Menu can resume, and supports surrender()', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    expect(controller.getSnapshot().hasActiveMatch).toBe(false);
+
+    controller.startMatch(801);
+    while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+    const initialTurn = controller.getSnapshot().humanView!.turnNumber;
+    expect(controller.getSnapshot().hasActiveMatch).toBe(true);
+    expect(controller.getSnapshot().screen).toBe('MATCH');
+
+    // Opening Deck Menu keeps the active match paused
+    controller.returnToMenu();
+    let snap = controller.getSnapshot();
+    expect(snap.screen).toBe('MENU');
+    expect(snap.hasActiveMatch).toBe(true);
+    expect(snap.humanView).toBeNull();
+
+    // Resuming restores the exact match instead of starting over
+    controller.resumeMatch();
+    snap = controller.getSnapshot();
+    expect(snap.screen).toBe('MATCH');
+    expect(snap.hasActiveMatch).toBe(true);
+    expect(snap.humanView!.turnNumber).toBe(initialTurn);
+
+    // Surrender ends match cleanly and disables resume after returning to menu
+    controller.surrender();
+    snap = controller.getSnapshot();
+    expect(snap.humanView!.winner).toBe('p2');
+    expect(snap.humanView!.winReason).toBe('SURRENDER');
+    expect(snap.hasActiveMatch).toBe(false);
+
+    controller.returnToMenu();
+    expect(controller.getSnapshot().hasActiveMatch).toBe(false);
+
+    controller.dispose();
+  });
+
+  it('opens SELECT_MULTI_CARDS picker for Gladiator Magnus Ippolito including himself', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setDeckSelection('gladiators-heart', 'mages-wisdom');
+    for (let seed = 1; seed <= 80; seed++) {
+      controller.startMatch(seed);
+      while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+      let snap = controller.getSnapshot();
+      if (snap.humanView!.priority.kind !== 'NONE') {
+        controller.passPriority();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.phase === 'DICE' && !snap.humanView!.dice.rolledThisTurn) {
+        controller.rollDice();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.phase === 'DICE') {
+        controller.advancePhase();
+        while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.priority.kind !== 'NONE') {
+        controller.passPriority();
+        snap = controller.getSnapshot();
+      }
+
+      const ippolitoMove = snap.humanLegalMoves.find(
+        (d) =>
+          d.move.type === 'ACTIVATE_HERO_SKILL' &&
+          getCardDefinition(snap.humanView!.visibleCards[d.move.cardInstanceId]!.definitionCode).code === 'GLHEIT0024'
+      );
+      if (!ippolitoMove || ippolitoMove.move.type !== 'ACTIVATE_HERO_SKILL') continue;
+
+      const ippolitoId = ippolitoMove.move.cardInstanceId;
+      controller.selectHandOrArenaCard(ippolitoId);
+      snap = controller.getSnapshot();
+      if (snap.selection.kind === 'CHOOSE_CARD_ACTION') {
+        controller.selectCardActionKind(ippolitoId, 'OTHER');
+        snap = controller.getSnapshot();
+      }
+
+      expect(snap.selection.kind).toBe('SELECT_MULTI_CARDS');
+      if (snap.selection.kind === 'SELECT_MULTI_CARDS') {
+        expect(snap.selection.minCount).toBe(2);
+        expect(snap.selection.maxCount).toBe(2);
+        expect(snap.selection.moveKind).toBe('HERO_SKILL');
+        expect(snap.selection.candidateIds).toContain(ippolitoId);
+
+        const secondId = snap.selection.candidateIds.find((id) => id !== ippolitoId)!;
+        const handBefore = snap.humanView!.self.hand.length;
+        controller.toggleMultiCard(ippolitoId);
+        controller.toggleMultiCard(secondId);
+        controller.confirmMultiCards();
+        let seqGuard = 0;
+        while (
+          (controller.getSnapshot().aiThinking ||
+            controller.getSnapshot().humanView!.priority.kind !== 'NONE') &&
+          seqGuard < 20
+        ) {
+          if (controller.getSnapshot().aiThinking) {
+            controller.stepAiOnce();
+          } else {
+            controller.passPriority();
+          }
+          seqGuard++;
+        }
+        expect(controller.getSnapshot().humanView!.self.hand.length).toBe(handBefore + 1);
+      }
+      controller.dispose();
+      return;
+    }
+
+    controller.dispose();
+    throw new Error('Expected at least one seed where GLHEIT0024 can activate in Turn 1 Invocation');
   });
 });

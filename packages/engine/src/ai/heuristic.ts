@@ -348,25 +348,31 @@ function appendRecoveryMovesForView(view: PlayerView, moves: LegalMoveDescriptor
         label: `Activate ${def.name}`
       });
     } else if (def.code === 'GLHEIT0035') {
-      for (const did of view.self.deck) {
-        const dInst = view.searchableDeckCards[did];
-        if (!dInst) continue;
-        const dd = getCardDefinition(dInst.definitionCode);
-        if (dd.category !== 'HERO' || dd.civilization !== 'ROM' || dd.level === null || dd.level > 3) continue;
-        const colIdx = ([0, 1, 2] as const).find(
-          (c) => !view.self.columns[c].lockedForInvocationsThisTurn && dd.level === getColumnTopLevel(view, view.self.columns[c].cards) + 1
-        );
-        if (colIdx !== undefined) {
-          moves.push({
-            move: {
-              type: 'ACTIVATE_POWER_AREA_CARD',
-              cardInstanceId: cardId,
-              slotIndex: slot,
-              targets: { targetCardInstanceId: did, columnIndex: colIdx, powerSlotIndex: slot }
-            },
-            label: `Activate ${def.name}`
-          });
-          break;
+      const subjectToDice = view.turnPlayer === view.viewerId;
+      const redLimit = view.dice.redLimitCleared ? 1 : Math.max(1, view.dice.redValue);
+      const blueRem = view.dice.blueValue < 1 ? 0 : Math.max(0, view.dice.blueValue - view.dice.invocationsUsed);
+      if (!subjectToDice || (!view.self.cannotInvokeRestOfTurn && blueRem > 0)) {
+        for (const did of view.self.deck) {
+          const dInst = view.searchableDeckCards[did];
+          if (!dInst) continue;
+          const dd = getCardDefinition(dInst.definitionCode);
+          if (dd.category !== 'HERO' || dd.civilization !== 'ROM' || dd.level === null || dd.level > 3) continue;
+          if (subjectToDice && dd.level < redLimit) continue;
+          const colIdx = ([0, 1, 2] as const).find(
+            (c) => !view.self.columns[c].lockedForInvocationsThisTurn && dd.level === getColumnTopLevel(view, view.self.columns[c].cards) + 1
+          );
+          if (colIdx !== undefined) {
+            moves.push({
+              move: {
+                type: 'ACTIVATE_POWER_AREA_CARD',
+                cardInstanceId: cardId,
+                slotIndex: slot,
+                targets: { targetCardInstanceId: did, columnIndex: colIdx, powerSlotIndex: slot }
+              },
+              label: `Activate ${def.name}`
+            });
+            break;
+          }
         }
       }
     } else if (def.code === 'GLHEIT0038') {

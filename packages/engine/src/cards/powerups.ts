@@ -11,10 +11,15 @@ import {
 import type { ColumnIndex, EffectTargets, MatchState, PlayerId } from '../types.js';
 import type { CardEffectHandler } from './registry.js';
 
-function getLegalColsForDeckHero(state: MatchState, playerId: PlayerId, heroId: string): ColumnIndex[] {
+function getLegalColsForDeckHero(
+  state: MatchState,
+  playerId: PlayerId,
+  heroId: string,
+  subjectToDice = false
+): ColumnIndex[] {
   const cols: ColumnIndex[] = [];
   for (const colIdx of [0, 1, 2] as const) {
-    if (canInvokeIntoColumn(state, playerId, heroId, colIdx, { subjectToDice: false, sourceZone: 'DECK' }).ok) {
+    if (canInvokeIntoColumn(state, playerId, heroId, colIdx, { subjectToDice, sourceZone: 'DECK' }).ok) {
       cols.push(colIdx);
     }
   }
@@ -465,6 +470,7 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
   {
     code: 'GLHEIT0035', // Gladiator's Pugio: Invoke Lv<=3 Roman Hero from deck with +5F
     canActivate(state, playerId, _id, targets) {
+      const subjectToDice = state.turnPlayer === playerId && state.phase !== 'BATTLE';
       const eligible = state.players[playerId].deck.filter((id) => {
         const d = getCardDefinition(state.cards[id]!.definitionCode);
         return (
@@ -472,7 +478,7 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
           d.civilization === 'ROM' &&
           d.level !== null &&
           d.level <= 3 &&
-          getLegalColsForDeckHero(state, playerId, id).length > 0
+          getLegalColsForDeckHero(state, playerId, id, subjectToDice).length > 0
         );
       });
       if (eligible.length === 0) return false;
@@ -480,7 +486,7 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
         if (!eligible.includes(targets.targetCardInstanceId)) return false;
         if (targets.columnIndex !== undefined) {
           return canInvokeIntoColumn(state, playerId, targets.targetCardInstanceId, targets.columnIndex, {
-            subjectToDice: false,
+            subjectToDice,
             sourceZone: 'DECK'
           }).ok;
         }
@@ -488,11 +494,12 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
       return true;
     },
     enumerateTargets(state, playerId) {
+      const subjectToDice = state.turnPlayer === playerId && state.phase !== 'BATTLE';
       const out: EffectTargets[] = [];
       for (const id of state.players[playerId].deck) {
         const d = getCardDefinition(state.cards[id]!.definitionCode);
         if (d.category !== 'HERO' || d.civilization !== 'ROM' || d.level === null || d.level > 3) continue;
-        for (const colIdx of getLegalColsForDeckHero(state, playerId, id)) {
+        for (const colIdx of getLegalColsForDeckHero(state, playerId, id, subjectToDice)) {
           out.push({ targetCardInstanceId: id, columnIndex: colIdx });
         }
       }
@@ -500,14 +507,15 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;
+      const subjectToDice = state.turnPlayer === pid && state.phase !== 'BATTLE';
       const targetId = entry.targets.targetCardInstanceId;
       if (!targetId || !state.players[pid].deck.includes(targetId)) return state;
-      const colIdx = entry.targets.columnIndex ?? getLegalColsForDeckHero(state, pid, targetId)[0];
+      const colIdx = entry.targets.columnIndex ?? getLegalColsForDeckHero(state, pid, targetId, subjectToDice)[0];
       if (colIdx === undefined) return state;
-      if (!canInvokeIntoColumn(state, pid, targetId, colIdx, { subjectToDice: false, sourceZone: 'DECK' }).ok) {
+      if (!canInvokeIntoColumn(state, pid, targetId, colIdx, { subjectToDice, sourceZone: 'DECK' }).ok) {
         return state;
       }
-      let next = placeHeroIntoColumn(state, pid, targetId, colIdx, { subjectToDice: false, sourceZone: 'DECK' }, sendToOwnerArk);
+      let next = placeHeroIntoColumn(state, pid, targetId, colIdx, { subjectToDice, sourceZone: 'DECK' }, sendToOwnerArk);
       const [shuffled, rngState] = shuffleSeeded(next.players[pid].deck, next.rngState);
       const invokedInst = next.cards[targetId]!;
       next = {

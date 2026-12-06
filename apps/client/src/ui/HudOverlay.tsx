@@ -277,6 +277,18 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
             <hr class="settings-divider" />
 
+            <HoldToConfirmButton
+              className="danger-btn settings-action-btn"
+              holdMs={650}
+              ariaLabel="Hold to surrender the match"
+              onConfirm={() => {
+                hideSettingsPopover();
+                controller.surrender();
+              }}
+            >
+              <span>{EN_MESSAGES.surrenderBtn}</span>
+            </HoldToConfirmButton>
+
             <button
               type="button"
               class="ghost-btn settings-action-btn"

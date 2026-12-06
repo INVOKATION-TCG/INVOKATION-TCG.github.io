@@ -253,7 +253,7 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
     }
   },
   {
-    code: 'GLHEIT0001', // Gladiator Lionheart: Arena: Align your blue die by ±4
+    code: 'GLHEIT0001', // Gladiator Lionheart: Arena: Once per turn, align your blue die by ±4
     canActivate(state, playerId, cardInstanceId) {
       if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
       return state.turnPlayer === playerId && state.dice.rolledThisTurn;
@@ -304,27 +304,40 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
     }
   },
   {
-    code: 'GLHEIT0024', // Gladiator Magnus Ippolito: Hand: Once/turn reveal: shuffle 2 Gladiators, draw 3
-    canActivate(state, playerId, cardInstanceId) {
+    code: 'GLHEIT0024', // Gladiator Magnus Ippolito: Hand: Once/turn reveal: shuffle 2 Gladiators (incl. self), draw 3
+    canActivate(state, playerId, cardInstanceId, targets) {
       if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
-      const glads = state.players[playerId].hand.filter((id) => {
-        if (id === cardInstanceId) return false;
-        return getCardDefinition(state.cards[id]!.definitionCode).name.includes('Gladiator');
-      });
-      return glads.length >= 2;
+      const glads = state.players[playerId].hand.filter((id) =>
+        getCardDefinition(state.cards[id]!.definitionCode).name.includes('Gladiator')
+      );
+      if (glads.length < 2) return false;
+      if (targets?.selectedInstanceIds) {
+        const unique = Array.from(new Set(targets.selectedInstanceIds));
+        return unique.length === 2 && unique.every((id) => glads.includes(id));
+      }
+      return true;
     },
-    enumerateTargets(state, playerId, cardInstanceId) {
-      const glads = state.players[playerId].hand.filter((id) => {
-        if (id === cardInstanceId) return false;
-        return getCardDefinition(state.cards[id]!.definitionCode).name.includes('Gladiator');
-      });
+    enumerateTargets(state, playerId) {
+      const glads = state.players[playerId].hand.filter((id) =>
+        getCardDefinition(state.cards[id]!.definitionCode).name.includes('Gladiator')
+      );
       if (glads.length < 2) return [];
-      return [{ selectedInstanceIds: [glads[0]!, glads[1]!] }];
+      const pairs: EffectTargets[] = [];
+      for (let i = 0; i < glads.length; i++) {
+        for (let j = i + 1; j < glads.length; j++) {
+          pairs.push({ selectedInstanceIds: [glads[i]!, glads[j]!] });
+        }
+      }
+      return pairs;
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;
       const p = state.players[pid];
-      const toShuffle = (entry.targets.selectedInstanceIds ?? []).filter((id) => p.hand.includes(id));
+      const toShuffle = Array.from(new Set(entry.targets.selectedInstanceIds ?? [])).filter(
+        (id) =>
+          p.hand.includes(id) &&
+          getCardDefinition(state.cards[id]!.definitionCode).name.includes('Gladiator')
+      );
       if (toShuffle.length < 2) return state;
       let newHand = p.hand;
       let newDeck = p.deck;

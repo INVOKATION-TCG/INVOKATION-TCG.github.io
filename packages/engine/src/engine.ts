@@ -375,6 +375,24 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
     throw new Error(`Match already ended (${state.winner}: ${state.winReason})`);
   }
 
+  if (move.type === 'SURRENDER') {
+    const winner = opponentOf(playerId);
+    const next: MatchState = {
+      ...state,
+      winner,
+      winReason: 'SURRENDER',
+      priority: {
+        kind: 'NONE',
+        holder: winner,
+        pendingAttack: null,
+        pendingFallIds: [],
+        pendingInvokedHeroId: null
+      },
+      pendingPrompts: []
+    };
+    return appendLog(next, 'SURRENDER', playerId);
+  }
+
   if (move.type === 'PASS_PRIORITY') {
     const next = passPriorityInternal(state, playerId);
     return advanceEmptyPriorityIfBluffDisabled(next);

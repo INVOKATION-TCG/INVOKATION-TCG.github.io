@@ -252,7 +252,8 @@ export type Move =
   | { type: 'DISCARD_CARDS'; cardInstanceIds: string[] }
   | { type: 'SET_BLUFF_MODE'; enabled: boolean }
   | { type: 'ADVANCE_PHASE' }
-  | { type: 'PASS_PRIORITY' };
+  | { type: 'PASS_PRIORITY' }
+  | { type: 'SURRENDER' };
 
 export interface LegalMoveDescriptor {
   move: Move;
