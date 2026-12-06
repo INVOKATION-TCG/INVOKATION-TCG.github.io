@@ -94,6 +94,7 @@ export interface ClientSnapshot {
   inspectedCardId: string | null;
   inspectedMap: boolean;
   inspectedAnchor: ScreenAnchor | null;
+  hasUsedDragPlay: boolean;
   selection: InteractionSelectionState;
   aiThinking: boolean;
   bluffEnabled: boolean;
@@ -129,6 +130,7 @@ export interface MatchController {
   stepBackSelection(): void;
   cancelSelection(): void;
   selectHandOrArenaCard(cardInstanceId: string, anchor?: ScreenAnchor | null): void;
+  playCardByDrag(cardInstanceId: string, dropColumnIndex?: ColumnIndex | null): void;
   selectColumn(columnIndex: ColumnIndex): void;
   selectPowerSlot(slotIndex: PowerSlotIndex): void;
   selectMapPath(pathId: MapPathId): void;

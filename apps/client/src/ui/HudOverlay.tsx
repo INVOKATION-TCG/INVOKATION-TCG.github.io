@@ -4,6 +4,7 @@ import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { HoldToConfirmButton } from './HoldToConfirmButton.js';
+import { SwipeUpHint } from './SwipeUpHint.js';
 
 const PHASE_RAIL_ORDER: Array<{ id: TurnPhase; shortLabel: string }> = [
   { id: 'DICE', shortLabel: 'Dice' },
@@ -110,6 +111,25 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const priorityActive = view.priority.kind !== 'NONE';
   const promptBanner = getSelectionBanner(snapshot);
   const nextPhase = NEXT_RAIL_PHASE[view.phase];
+
+  const handSet = new Set(view.self.hand);
+  const hasPlayableHandCard = snapshot.humanLegalMoves.some((d) => {
+    const m = d.move;
+    return (
+      (m.type === 'INVOKE_HERO' ||
+        m.type === 'REPAIR_COLUMN' ||
+        m.type === 'ACTIVATE_HERO_SKILL' ||
+        m.type === 'ACTIVATE_POWER_AREA_CARD') &&
+      handSet.has(m.cardInstanceId)
+    );
+  });
+  const showHandDragHint =
+    !snapshot.hasUsedDragPlay &&
+    snapshot.selection.kind === 'IDLE' &&
+    !snapshot.inspectedCardId &&
+    !snapshot.inspectedMap &&
+    !snapshot.aiThinking &&
+    hasPlayableHandCard;
 
   return (
     <>
@@ -419,6 +439,10 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
           </HoldToConfirmButton>
         )}
       </div>
+
+      {showHandDragHint && (
+        <SwipeUpHint variant="hand" label={EN_MESSAGES.dragCardUpHint} />
+      )}
 
       {stinger && (
         <div

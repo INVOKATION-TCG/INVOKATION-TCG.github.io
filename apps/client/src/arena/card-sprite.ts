@@ -1,5 +1,5 @@
 import { getCardDefinition, type CardInstance } from '@invokation/engine';
-import { Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { CARD_REVERSE_FILENAME, requestCardTexture } from './assets.js';
 
 const CARD_ART_CROP_RATIO = 0.712;
@@ -26,6 +26,10 @@ export interface CardRenderOptions {
   highlight?: 'NONE' | 'PLAYABLE' | 'TARGET' | 'SELECTED';
   disabled?: boolean;
   onTap?: (anchor: { x: number; y: number; width: number; height: number }) => void;
+  onPointerDown?: (
+    event: FederatedPointerEvent,
+    anchor: { x: number; y: number; width: number; height: number }
+  ) => void;
   onTextureLoaded?: () => void;
 }
 
@@ -38,7 +42,7 @@ const CATEGORY_COLORS: Record<string, number> = {
 
 export function createCardNode(opts: CardRenderOptions): Container {
   const root = new Container();
-  const { width: w, height: h, instance, faceDown, highlight = 'NONE', disabled = false, onTap, onTextureLoaded } = opts;
+  const { width: w, height: h, instance, faceDown, highlight = 'NONE', disabled = false, onTap, onPointerDown, onTextureLoaded } = opts;
 
   const def = instance ? getCardDefinition(instance.definitionCode) : null;
   const accentColor = def ? (CATEGORY_COLORS[def.category] ?? 0x64748b) : 0x475569;
@@ -197,22 +201,34 @@ export function createCardNode(opts: CardRenderOptions): Container {
     root.alpha = 0.9;
   }
 
-  if (onTap) {
-    root.eventMode = 'static';
-    root.cursor = 'pointer';
-    root.on('pointertap', (e) => {
-      e.stopPropagation();
+  if (onTap || onPointerDown) {
+    const computeAnchor = () => {
       const globalPos = root.getGlobalPosition();
       const wt = root.worldTransform;
       const scaleX = Math.hypot(wt.a, wt.b) || 1;
       const scaleY = Math.hypot(wt.c, wt.d) || 1;
-      onTap({
+      return {
         x: globalPos.x,
         y: globalPos.y,
         width: w * scaleX,
         height: h * scaleY
+      };
+    };
+
+    root.eventMode = 'static';
+    root.cursor = 'pointer';
+    if (onPointerDown) {
+      root.on('pointerdown', (e) => {
+        e.stopPropagation();
+        onPointerDown(e, computeAnchor());
       });
-    });
+    }
+    if (onTap) {
+      root.on('pointertap', (e) => {
+        e.stopPropagation();
+        onTap(computeAnchor());
+      });
+    }
   }
 
   return root;

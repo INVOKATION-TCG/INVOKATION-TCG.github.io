@@ -59,6 +59,7 @@ export class ClientMatchController implements MatchController {
       inspectedCardId: null,
       inspectedMap: false,
       inspectedAnchor: null,
+      hasUsedDragPlay: false,
       selection: { kind: 'IDLE' },
       aiThinking: false,
       bluffEnabled: prefs.bluffEnabled,
@@ -114,6 +115,7 @@ export class ClientMatchController implements MatchController {
       bluffMode: { p1: this.snapshot.bluffEnabled, p2: false }
     });
     this.matchState = state;
+    this.emit({ hasUsedDragPlay: false });
     this.syncFromMatchState(null, { kind: 'IDLE' }, [
       {
         seq: ++this.logSeqCounter,
@@ -167,6 +169,7 @@ export class ClientMatchController implements MatchController {
       inspectedCardId: null,
       inspectedMap: false,
       inspectedAnchor: null,
+      hasUsedDragPlay: false,
       selection: { kind: 'IDLE' },
       aiThinking: false,
       log: [],
@@ -374,6 +377,61 @@ export class ClientMatchController implements MatchController {
     }
 
     this.openOtherCardEffectSelection(cardInstanceId, otherMoves);
+  }
+
+  playCardByDrag(cardInstanceId: string, dropColumnIndex?: ColumnIndex | null): void {
+    if (!this.matchState || !this.snapshot.humanView) return;
+
+    const matching = this.snapshot.humanLegalMoves.filter((d) => {
+      const m = d.move;
+      if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') {
+        return m.cardInstanceId === cardInstanceId;
+      }
+      if (
+        m.type === 'ACTIVATE_HERO_SKILL' ||
+        m.type === 'ACTIVATE_POWER_AREA_CARD' ||
+        m.type === 'ACTIVATE_ARK_ALIGNER'
+      ) {
+        return m.cardInstanceId === cardInstanceId;
+      }
+      if (m.type === 'DECLARE_ATTACK') {
+        return m.attackerInstanceId === cardInstanceId;
+      }
+      return false;
+    });
+
+    if (matching.length === 0) return;
+
+    this.emit({
+      hasUsedDragPlay: true,
+      inspectedCardId: null,
+      inspectedMap: false,
+      inspectedAnchor: null,
+      errorMessage: null
+    });
+
+    if (dropColumnIndex !== undefined && dropColumnIndex !== null) {
+      if (matching.every((d) => d.move.type === 'INVOKE_HERO')) {
+        const direct = matching.find(
+          (d) => d.move.type === 'INVOKE_HERO' && d.move.columnIndex === dropColumnIndex
+        );
+        if (direct) {
+          this.dispatchExplicitMove(direct.move);
+          return;
+        }
+      }
+      if (matching.every((d) => d.move.type === 'REPAIR_COLUMN')) {
+        const direct = matching.find(
+          (d) => d.move.type === 'REPAIR_COLUMN' && d.move.columnIndex === dropColumnIndex
+        );
+        if (direct) {
+          this.dispatchExplicitMove(direct.move);
+          return;
+        }
+      }
+    }
+
+    this.selectHandOrArenaCard(cardInstanceId);
   }
 
   selectCardActionKind(

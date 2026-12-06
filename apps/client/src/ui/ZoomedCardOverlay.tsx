@@ -3,6 +3,7 @@ import { HERO_MAP_FILENAME, getCardArtworkUrl } from '../arena/assets.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
+import { SwipeUpHint } from './SwipeUpHint.js';
 
 interface ZoomedCardOverlayProps {
   snapshot: ClientSnapshot;
@@ -19,13 +20,34 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   const lastCardIdRef = useRef<string | null>(null);
   const cardFrameRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    dragging: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [dragOffsetY, setDragOffsetY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [hasDraggedOnce, setHasDraggedOnce] = useState(false);
 
   if (lastCardIdRef.current !== activeKey) {
     lastCardIdRef.current = activeKey;
     armedRef.current = false;
+    dragStateRef.current = null;
+    suppressClickRef.current = false;
     if (isClosing) {
       setIsClosing(false);
+    }
+    if (dragOffsetY !== 0) {
+      setDragOffsetY(0);
+    }
+    if (isDragging) {
+      setIsDragging(false);
+    }
+    if (hasDraggedOnce) {
+      setHasDraggedOnce(false);
     }
   }
 
@@ -152,6 +174,26 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
 
   // Place action buttons to the right (or left if near right edge)
   const actionsOnLeft = clampedX > vw * 0.62;
+  const canDragToPlay = Boolean(
+    snapshot.selection.kind === 'IDLE' && cardId && !isMap && cardActions.length > 0 && !isClosing
+  );
+  const isDragArmed = isDragging && dragOffsetY <= -65;
+
+  const finishZoomDrag = (commit: boolean, pointerId?: number) => {
+    const ds = dragStateRef.current;
+    if (!ds || (pointerId !== undefined && pointerId !== ds.pointerId)) return;
+    const wasDragging = ds.dragging;
+    dragStateRef.current = null;
+    if (wasDragging) {
+      suppressClickRef.current = true;
+    }
+    const armed = wasDragging && dragOffsetY <= -65;
+    setIsDragging(false);
+    setDragOffsetY(0);
+    if (commit && armed && cardId) {
+      controller.playCardByDrag(cardId);
+    }
+  };
 
   return (
     <div
@@ -178,16 +220,62 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
         <div
           key={activeKey}
           ref={cardFrameRef}
-          class={`zoom-card-frame ${isClosing ? 'is-closing' : ''}`}
+          class={`zoom-card-frame ${isClosing ? 'is-closing' : ''} ${canDragToPlay ? 'is-draggable' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragArmed ? 'is-drag-armed' : ''} ${hasDraggedOnce ? 'has-dragged' : ''}`}
           style={{
             width: `${cardWidth}px`,
             height: `${cardHeight}px`,
+            transform:
+              isDragging || dragOffsetY !== 0
+                ? `translate3d(0, ${dragOffsetY}px, 0) scale(${isDragArmed ? 1.04 : 1})`
+                : undefined,
             '--hero-dx': `${heroDx}px`,
             '--hero-dy': `${heroDy}px`,
             '--hero-sx': String(heroSx),
             '--hero-sy': String(heroSy)
           } as Record<string, string>}
-          onClick={() => requestAnimatedClose()}
+          onPointerDown={(e) => {
+            if (!canDragToPlay) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            const textBox = (e.target as HTMLElement | null)?.closest('.composed-card-text') as HTMLElement | null;
+            if (textBox && textBox.scrollHeight > textBox.clientHeight + 2) return;
+            dragStateRef.current = {
+              pointerId: e.pointerId,
+              startX: e.clientX,
+              startY: e.clientY,
+              dragging: false
+            };
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // Ignore synthetic events without active pointer capture
+            }
+          }}
+          onPointerMove={(e) => {
+            const ds = dragStateRef.current;
+            if (!ds || e.pointerId !== ds.pointerId) return;
+            const dx = e.clientX - ds.startX;
+            const dy = e.clientY - ds.startY;
+            if (!ds.dragging) {
+              if (dy < -6 && Math.hypot(dx, dy) >= 10) {
+                ds.dragging = true;
+                setIsDragging(true);
+                setHasDraggedOnce(true);
+              } else {
+                return;
+              }
+            }
+            setDragOffsetY(Math.max(-150, Math.min(18, dy)));
+          }}
+          onPointerUp={(e) => finishZoomDrag(true, e.pointerId)}
+          onPointerCancel={(e) => finishZoomDrag(false, e.pointerId)}
+          onLostPointerCapture={() => finishZoomDrag(false)}
+          onClick={() => {
+            if (suppressClickRef.current) {
+              suppressClickRef.current = false;
+              return;
+            }
+            requestAnimatedClose();
+          }}
           onAnimationEnd={(e) => {
             if (isClosing && e.target === e.currentTarget) {
               finishClose();
@@ -218,16 +306,19 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
         {snapshot.selection.kind === 'IDLE' && cardId && (cardActions.length > 0 || columnStackInfo !== null) && (
           <div class={`zoom-actions ${isClosing ? 'is-closing' : ''}`}>
             {cardActions.length > 0 && (
-              <button
-                type="button"
-                class="primary-btn"
-                onClick={() => {
-                  controller.inspectCard(null);
-                  controller.selectHandOrArenaCard(cardId);
-                }}
-              >
-                Use Card ({cardActions.length})
-              </button>
+              <>
+                <button
+                  type="button"
+                  class="primary-btn"
+                  onClick={() => {
+                    controller.inspectCard(null);
+                    controller.selectHandOrArenaCard(cardId);
+                  }}
+                >
+                  Use Card ({cardActions.length})
+                </button>
+                <SwipeUpHint variant="zoom" label={EN_MESSAGES.swipeUpToPlay} />
+              </>
             )}
             {columnStackInfo && (
               <button

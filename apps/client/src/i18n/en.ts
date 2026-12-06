@@ -35,6 +35,8 @@ export interface LocaleMessages {
   declinePrompt: string;
   confirmMultiShuffle: string;
   confirmIppolitoShuffle: string;
+  dragCardUpHint: string;
+  swipeUpToPlay: string;
   close: string;
   aiThinking: string;
   yourTurn: string;
@@ -110,6 +112,8 @@ export const EN_MESSAGES: LocaleMessages = {
   declinePrompt: 'Decline / Skip',
   confirmMultiShuffle: 'Shuffle Selected & Draw',
   confirmIppolitoShuffle: 'Shuffle 2 & Draw 3',
+  dragCardUpHint: 'Drag card up to play',
+  swipeUpToPlay: 'or drag card up',
   close: 'Close',
   aiThinking: 'AI thinking…',
   yourTurn: 'Your Turn',

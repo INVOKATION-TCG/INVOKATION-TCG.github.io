@@ -1655,3 +1655,122 @@ dialog.game-dialog::backdrop {
     transform: translate3d(44px, 0, 0) scale(1.02);
   }
 }
+
+/* Drag-Up Card Interaction & Animated Finger Hint */
+.zoom-card-frame.is-draggable {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.zoom-card-frame.is-dragging {
+  cursor: grabbing;
+  animation: none;
+  transition: none;
+}
+
+.zoom-card-frame.has-dragged:not(.is-closing) {
+  animation: none;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
+}
+
+.zoom-card-frame.is-drag-armed {
+  box-shadow:
+    0 20px 54px rgba(0, 0, 0, 0.85),
+    0 0 0 3px #fbbf24,
+    0 0 28px rgba(56, 189, 248, 0.72);
+}
+
+.swipe-up-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.swipe-up-hint.is-hand {
+  position: fixed;
+  inset-block-end: calc(21dvh + env(safe-area-inset-bottom, 0px));
+  inset-inline-start: calc(14px + env(safe-area-inset-left, 0px));
+  z-index: 12;
+  padding: 0.32rem 0.65rem 0.32rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(251, 191, 36, 0.68);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
+  color: #fde68a;
+  font-size: 0.73rem;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+
+.swipe-up-hint.is-zoom {
+  justify-content: center;
+  padding: 0.15rem 0.25rem 0.05rem;
+  color: #bae6fd;
+  font-size: 0.71rem;
+  font-weight: 700;
+}
+
+.swipe-up-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.swipe-up-hint.is-zoom .swipe-up-icon svg {
+  inline-size: 20px;
+  block-size: 23px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .swipe-up-finger {
+    animation: swipe-finger-up 1.55s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    transform-origin: center;
+  }
+
+  .swipe-chevron-mid {
+    animation: swipe-trail-pulse 1.55s ease-out infinite;
+  }
+
+  .swipe-chevron-top {
+    animation: swipe-trail-pulse 1.55s ease-out 0.18s infinite;
+  }
+}
+
+@keyframes swipe-finger-up {
+  0%,
+  12% {
+    opacity: 0.92;
+    transform: translate3d(0, 3px, 0);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0);
+  }
+  82%,
+  100% {
+    opacity: 0.68;
+    transform: translate3d(0, 3px, 0);
+  }
+}
+
+@keyframes swipe-trail-pulse {
+  0%,
+  20% {
+    opacity: 0.25;
+    transform: translate3d(0, 2px, 0);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0);
+  }
+  100% {
+    opacity: 0.15;
+    transform: translate3d(0, -5px, 0);
+  }
+}

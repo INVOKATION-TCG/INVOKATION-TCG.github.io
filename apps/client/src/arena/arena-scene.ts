@@ -6,8 +6,8 @@ import {
   type PlayerView,
   type PowerSlotIndex
 } from '@invokation/engine';
-import { Container, Graphics, Sprite, Text, type Application } from 'pixi.js';
-import type { ClientSnapshot, MatchController } from '../state/types.js';
+import { Container, Graphics, Sprite, Text, type Application, type FederatedPointerEvent } from 'pixi.js';
+import type { ClientSnapshot, MatchController, ScreenAnchor } from '../state/types.js';
 import { ARENA_BG_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
 import { createCardNode, getCroppedCardTexture } from './card-sprite.js';
 import { createDie25DNode } from './dice-sprite.js';
@@ -30,6 +30,26 @@ function getCardEffectiveForceFromView(view: PlayerView, cardId: string): number
   return Math.max(0, force);
 }
 
+interface ActiveHandDrag {
+  cardId: string;
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  startStageX: number;
+  startStageY: number;
+  cardOriginX: number;
+  cardOriginY: number;
+  cardW: number;
+  cardH: number;
+  anchor: ScreenAnchor;
+  isDragging: boolean;
+  isArmed: boolean;
+  hoveredColumnIndex: ColumnIndex | null;
+  ghostNode: Container | null;
+  overlayGfx: Graphics | null;
+  sourceNode: Container;
+}
+
 export class ArenaScene {
   private readonly bgLayer = new Container();
   private readonly root = new Container();
@@ -37,6 +57,7 @@ export class ArenaScene {
   private readonly cardsLayer = new Container();
   private readonly diceLayer = new Container();
   private readonly fxLayer = new Container();
+  private readonly dragLayer = new Container();
   private readonly layout = computeArenaLayout();
   private lastSnapshot: ClientSnapshot | null = null;
   private lastRolledSignature = '';
@@ -45,6 +66,7 @@ export class ArenaScene {
   private readonly diceAnimDurationMs = 600;
   private lastExplosionSeq = 0;
   private activeExplosion: { startMs: number; points: Array<{ x: number; y: number }> } | null = null;
+  private activeHandDrag: ActiveHandDrag | null = null;
 
   constructor(
     private readonly app: Application,
@@ -54,6 +76,7 @@ export class ArenaScene {
     this.root.addChild(this.cardsLayer);
     this.root.addChild(this.diceLayer);
     this.root.addChild(this.fxLayer);
+    this.root.addChild(this.dragLayer);
     this.app.stage.addChild(this.bgLayer);
     this.app.stage.addChild(this.root);
 
@@ -95,6 +118,7 @@ export class ArenaScene {
     this.drawPerspectiveArenaMat();
 
     if (snapshot.screen !== 'MATCH' || !snapshot.humanView) {
+      this.cancelHandDrag(false);
       this.diceLayer.removeChildren();
       this.fxLayer.removeChildren();
       this.activeExplosion = null;
@@ -102,6 +126,13 @@ export class ArenaScene {
       this.lastRolledSignature = '';
       this.diceAnimActive = false;
       return;
+    }
+
+    if (
+      this.activeHandDrag &&
+      (snapshot.selection.kind !== 'IDLE' || !snapshot.humanView.self.hand.includes(this.activeHandDrag.cardId))
+    ) {
+      this.cancelHandDrag(false);
     }
 
     const view = snapshot.humanView;
@@ -951,6 +982,10 @@ export class ArenaScene {
         highlight = isSelected ? 'SELECTED' : 'NONE';
       }
 
+      const canDrag = sel.kind === 'IDLE' && isPlayable;
+      const cardX = startX + i * spacing;
+      const cardY = this.layout.p1HandY - yLift;
+
       const node = createCardNode({
         width: cardW,
         height: cardH,
@@ -958,15 +993,241 @@ export class ArenaScene {
         effectiveForce: getCardEffectiveForceFromView(view, cardId),
         highlight,
         disabled,
-        onTap: (anchor) => this.controller.selectHandOrArenaCard(cardId, anchor),
+        onTap: canDrag ? undefined : (anchor) => this.controller.selectHandOrArenaCard(cardId, anchor),
+        onPointerDown: canDrag
+          ? (e, anchor) => this.startHandCardPointer(cardId, e, anchor, node, cardX, cardY, cardW, cardH)
+          : undefined,
         onTextureLoaded: () => this.rerenderLast()
       });
-      node.position.set(startX + i * spacing, this.layout.p1HandY - yLift);
+      node.position.set(cardX, cardY);
+      if (this.activeHandDrag?.isDragging && this.activeHandDrag.cardId === cardId) {
+        node.alpha = 0.22;
+        this.activeHandDrag.sourceNode = node;
+      }
       this.cardsLayer.addChild(node);
     }
   }
 
+  private clientToStage(clientX: number, clientY: number): { x: number; y: number } {
+    const rect = (this.app.canvas as HTMLCanvasElement | undefined)?.getBoundingClientRect?.();
+    const localX = rect ? clientX - rect.left : clientX;
+    const localY = rect ? clientY - rect.top : clientY;
+    const scale = this.root.scale.x || 1;
+    return {
+      x: (localX - this.root.position.x) / scale,
+      y: (localY - this.root.position.y) / scale
+    };
+  }
+
+  private findHoveredValidColumn(stageX: number, stageY: number, cardId: string): ColumnIndex | null {
+    const snapshot = this.lastSnapshot;
+    if (!snapshot) return null;
+    const matching = snapshot.humanLegalMoves.filter((d) => {
+      const m = d.move;
+      if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') {
+        return m.cardInstanceId === cardId;
+      }
+      if (
+        m.type === 'ACTIVATE_HERO_SKILL' ||
+        m.type === 'ACTIVATE_POWER_AREA_CARD' ||
+        m.type === 'ACTIVATE_ARK_ALIGNER'
+      ) {
+        return m.cardInstanceId === cardId;
+      }
+      if (m.type === 'DECLARE_ATTACK') {
+        return m.attackerInstanceId === cardId;
+      }
+      return false;
+    });
+    if (matching.length === 0) return null;
+    const allInvoke = matching.every((d) => d.move.type === 'INVOKE_HERO');
+    const allRepair = matching.every((d) => d.move.type === 'REPAIR_COLUMN');
+    if (!allInvoke && !allRepair) return null;
+
+    const validCols = new Set<ColumnIndex>();
+    for (const d of matching) {
+      if (d.move.type === 'INVOKE_HERO' || d.move.type === 'REPAIR_COLUMN') {
+        validCols.add(d.move.columnIndex);
+      }
+    }
+
+    for (const colIdx of [0, 1, 2] as const) {
+      if (!validCols.has(colIdx)) continue;
+      const slot = this.layout.columns.p1[colIdx];
+      if (
+        Math.abs(stageX - slot.x) <= slot.width / 2 + 18 &&
+        Math.abs(stageY - slot.y) <= slot.height / 2 + 18
+      ) {
+        return colIdx;
+      }
+    }
+    return null;
+  }
+
+  private startHandCardPointer(
+    cardId: string,
+    e: FederatedPointerEvent,
+    anchor: ScreenAnchor,
+    sourceNode: Container,
+    cardOriginX: number,
+    cardOriginY: number,
+    cardW: number,
+    cardH: number
+  ): void {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (this.activeHandDrag) {
+      this.cancelHandDrag(false);
+    }
+
+    const stageStart = this.clientToStage(e.clientX, e.clientY);
+    this.activeHandDrag = {
+      cardId,
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startStageX: stageStart.x,
+      startStageY: stageStart.y,
+      cardOriginX,
+      cardOriginY,
+      cardW,
+      cardH,
+      anchor,
+      isDragging: false,
+      isArmed: false,
+      hoveredColumnIndex: null,
+      ghostNode: null,
+      overlayGfx: null,
+      sourceNode
+    };
+
+    window.addEventListener('pointermove', this.handleWindowPointerMove);
+    window.addEventListener('pointerup', this.handleWindowPointerUp);
+    window.addEventListener('pointercancel', this.handleWindowPointerCancel);
+  }
+
+  private handleWindowPointerMove = (ev: PointerEvent): void => {
+    const drag = this.activeHandDrag;
+    if (!drag || ev.pointerId !== drag.pointerId) return;
+
+    const dist = Math.hypot(ev.clientX - drag.startClientX, ev.clientY - drag.startClientY);
+    if (!drag.isDragging) {
+      if (dist < 10) return;
+      const view = this.lastSnapshot?.humanView;
+      const inst = view?.visibleCards[drag.cardId];
+      if (!view || !inst) {
+        this.cancelHandDrag(false);
+        return;
+      }
+      drag.isDragging = true;
+      if (!drag.sourceNode.destroyed) {
+        drag.sourceNode.alpha = 0.22;
+      }
+      const overlayGfx = new Graphics();
+      const ghostNode = createCardNode({
+        width: drag.cardW,
+        height: drag.cardH,
+        instance: inst,
+        effectiveForce: getCardEffectiveForceFromView(view, drag.cardId),
+        highlight: 'SELECTED'
+      });
+      this.dragLayer.addChild(overlayGfx, ghostNode);
+      drag.overlayGfx = overlayGfx;
+      drag.ghostNode = ghostNode;
+    }
+
+    const pt = this.clientToStage(ev.clientX, ev.clientY);
+    const targetX = drag.cardOriginX + (pt.x - drag.startStageX);
+    const targetY = drag.cardOriginY + (pt.y - drag.startStageY);
+    drag.ghostNode!.position.set(targetX, targetY);
+    drag.ghostNode!.rotation = Math.max(-0.08, Math.min(0.08, (targetX - drag.cardOriginX) * 0.0005));
+
+    const liftY = drag.cardOriginY - targetY;
+    drag.isArmed = liftY >= 68;
+    drag.ghostNode!.scale.set(drag.isArmed ? 1.12 : 1.06);
+    drag.hoveredColumnIndex = drag.isArmed
+      ? this.findHoveredValidColumn(targetX, targetY, drag.cardId)
+      : null;
+
+    this.updateDragVisuals(drag);
+  };
+
+  private updateDragVisuals(drag: ActiveHandDrag): void {
+    const g = drag.overlayGfx;
+    const ghost = drag.ghostNode;
+    if (!g || !ghost) return;
+    g.clear();
+
+    // Threshold line separating hand area from play area
+    g.moveTo(160, 560);
+    g.lineTo(1120, 560);
+    g.stroke({
+      color: drag.isArmed ? 0xfbbf24 : 0x38bdf8,
+      width: drag.isArmed ? 2.6 : 1.6,
+      alpha: drag.isArmed ? 0.78 : 0.34
+    });
+
+    if (drag.isArmed) {
+      const gw = drag.cardW * 1.16;
+      const gh = drag.cardH * 1.16;
+      g.roundRect(ghost.x - gw / 2 - 4, ghost.y - gh / 2 - 4, gw + 8, gh + 8, 12);
+      g.stroke({ color: 0xfbbf24, width: 3.5, alpha: 0.75 });
+
+      if (drag.hoveredColumnIndex !== null) {
+        const slot = this.layout.columns.p1[drag.hoveredColumnIndex];
+        g.roundRect(
+          slot.x - slot.width / 2 - 5,
+          slot.y - slot.height / 2 - 5,
+          slot.width + 10,
+          slot.height + 10,
+          10
+        );
+        g.fill({ color: 0xfbbf24, alpha: 0.16 });
+        g.stroke({ color: 0xfbbf24, width: 3.2, alpha: 0.96 });
+      }
+    }
+  }
+
+  private handleWindowPointerUp = (ev: PointerEvent): void => {
+    const drag = this.activeHandDrag;
+    if (!drag || ev.pointerId !== drag.pointerId) return;
+
+    this.cleanupHandDragListenersAndVisuals();
+    this.activeHandDrag = null;
+
+    if (!drag.isDragging) {
+      this.controller.selectHandOrArenaCard(drag.cardId, drag.anchor);
+    } else if (drag.isArmed) {
+      this.controller.playCardByDrag(drag.cardId, drag.hoveredColumnIndex);
+    } else {
+      this.rerenderLast();
+    }
+  };
+
+  private handleWindowPointerCancel = (ev: PointerEvent): void => {
+    const drag = this.activeHandDrag;
+    if (!drag || ev.pointerId !== drag.pointerId) return;
+    this.cancelHandDrag(true);
+  };
+
+  private cleanupHandDragListenersAndVisuals(): void {
+    window.removeEventListener('pointermove', this.handleWindowPointerMove);
+    window.removeEventListener('pointerup', this.handleWindowPointerUp);
+    window.removeEventListener('pointercancel', this.handleWindowPointerCancel);
+    this.dragLayer.removeChildren();
+  }
+
+  private cancelHandDrag(rerender: boolean): void {
+    if (!this.activeHandDrag) return;
+    const wasDragging = this.activeHandDrag.isDragging;
+    this.cleanupHandDragListenersAndVisuals();
+    this.activeHandDrag = null;
+    if (rerender && wasDragging) {
+      this.rerenderLast();
+    }
+  }
+
   destroy(): void {
+    this.cancelHandDrag(false);
     this.app.ticker.remove(this.handleTick);
     this.app.renderer.off('resize', this.handleResize);
     window.removeEventListener('resize', this.handleResize);

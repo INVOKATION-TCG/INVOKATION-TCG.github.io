@@ -604,4 +604,77 @@ describe('ClientMatchController', () => {
     controller.dispose();
     throw new Error('Expected at least one seed where GLHEIT0024 can activate in Turn 1 Invocation');
   });
+
+  it('plays playable hand card directly via playCardByDrag without zooming and marks hasUsedDragPlay', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setDeckSelection('gladiators-heart', 'mages-wisdom');
+    for (let seed = 1; seed <= 40; seed++) {
+      controller.startMatch(seed);
+      while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+      let snap = controller.getSnapshot();
+      expect(snap.hasUsedDragPlay).toBe(false);
+
+      if (snap.humanView!.priority.kind !== 'NONE') {
+        controller.passPriority();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.phase === 'DICE' && !snap.humanView!.dice.rolledThisTurn) {
+        controller.rollDice();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.phase === 'DICE') {
+        controller.advancePhase();
+        while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+        snap = controller.getSnapshot();
+      }
+      if (snap.humanView!.priority.kind !== 'NONE') {
+        controller.passPriority();
+        snap = controller.getSnapshot();
+      }
+
+      const invokeMoves = snap.humanLegalMoves.filter((d) => d.move.type === 'INVOKE_HERO');
+      const onlyInvokeHero = invokeMoves.find((d) => {
+        if (d.move.type !== 'INVOKE_HERO') return false;
+        const cid = d.move.cardInstanceId;
+        return snap.humanLegalMoves.every(
+          (other) =>
+            !(
+              (other.move.type === 'REPAIR_COLUMN' ||
+                other.move.type === 'ACTIVATE_HERO_SKILL' ||
+                other.move.type === 'ACTIVATE_POWER_AREA_CARD' ||
+                other.move.type === 'ACTIVATE_ARK_ALIGNER') &&
+              other.move.cardInstanceId === cid
+            )
+        );
+      });
+      if (!onlyInvokeHero || onlyInvokeHero.move.type !== 'INVOKE_HERO') continue;
+
+      const cardId = onlyInvokeHero.move.cardInstanceId;
+      const targetCol = onlyInvokeHero.move.columnIndex;
+
+      // Simulate dragging from Zoomed Overlay without clicking "Use Card"
+      controller.inspectCard(cardId, { x: 200, y: 200 });
+      controller.playCardByDrag(cardId);
+      snap = controller.getSnapshot();
+      expect(snap.hasUsedDragPlay).toBe(true);
+      expect(snap.inspectedCardId).toBeNull();
+      expect(snap.selection.kind).toBe('SELECT_COLUMN');
+
+      // Now drag-drop directly onto a valid Column
+      controller.cancelSelection();
+      controller.playCardByDrag(cardId, targetCol);
+      snap = controller.getSnapshot();
+      expect(snap.humanView!.self.columns[targetCol]!.cards).toContain(cardId);
+
+      // New match resets hasUsedDragPlay
+      controller.startMatch(seed + 1);
+      expect(controller.getSnapshot().hasUsedDragPlay).toBe(false);
+
+      controller.dispose();
+      return;
+    }
+
+    controller.dispose();
+    throw new Error('Expected at least one seed with a direct INVOKE_HERO move in Turn 1 Invocation');
+  });
 });
