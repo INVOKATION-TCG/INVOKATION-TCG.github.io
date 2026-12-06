@@ -496,10 +496,13 @@ describe('ClientMatchController', () => {
   it('preserves active match on returnToMenu() so Deck Menu can resume, and supports surrender()', () => {
     const controller = new ClientMatchController({ aiDelayMs: 0 });
     expect(controller.getSnapshot().hasActiveMatch).toBe(false);
+    expect(controller.getSnapshot().matchSessionId).toBe(0);
 
     controller.startMatch(801);
     while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
     const initialTurn = controller.getSnapshot().humanView!.turnNumber;
+    const firstSessionId = controller.getSnapshot().matchSessionId;
+    expect(firstSessionId).toBeGreaterThan(0);
     expect(controller.getSnapshot().hasActiveMatch).toBe(true);
     expect(controller.getSnapshot().screen).toBe('MATCH');
 
@@ -509,13 +512,19 @@ describe('ClientMatchController', () => {
     expect(snap.screen).toBe('MENU');
     expect(snap.hasActiveMatch).toBe(true);
     expect(snap.humanView).toBeNull();
+    expect(snap.matchSessionId).toBe(firstSessionId);
 
-    // Resuming restores the exact match instead of starting over
+    // Resuming restores the exact match and session ID instead of re-dealing
     controller.resumeMatch();
     snap = controller.getSnapshot();
     expect(snap.screen).toBe('MATCH');
     expect(snap.hasActiveMatch).toBe(true);
     expect(snap.humanView!.turnNumber).toBe(initialTurn);
+    expect(snap.matchSessionId).toBe(firstSessionId);
+
+    // Starting another match increments matchSessionId
+    controller.startMatch(802);
+    expect(controller.getSnapshot().matchSessionId).toBeGreaterThan(firstSessionId);
 
     // Surrender ends match cleanly and disables resume after returning to menu
     controller.surrender();

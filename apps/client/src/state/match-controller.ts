@@ -44,6 +44,7 @@ export class ClientMatchController implements MatchController {
   private readonly validDeckIds: readonly string[];
   private pausedLog: UiLogEntry[] = [];
   private pendingDropPowerSlot: PowerSlotIndex | null = null;
+  private matchSessionSeq = 0;
 
   constructor(options?: { aiDelayMs?: number }) {
     this.aiDelayMs = options?.aiDelayMs ?? AI_STEP_DELAY_MS;
@@ -54,6 +55,7 @@ export class ClientMatchController implements MatchController {
     const prefs = loadUserPreferences(this.validDeckIds);
     this.snapshot = {
       screen: 'MENU',
+      matchSessionId: 0,
       humanView: null,
       hasActiveMatch: false,
       humanLegalMoves: [],
@@ -117,7 +119,8 @@ export class ClientMatchController implements MatchController {
       bluffMode: { p1: this.snapshot.bluffEnabled, p2: false }
     });
     this.matchState = state;
-    this.emit({ hasUsedDragPlay: false });
+    const nextSessionId = ++this.matchSessionSeq;
+    this.emit({ hasUsedDragPlay: false, matchSessionId: nextSessionId });
     this.syncFromMatchState(null, { kind: 'IDLE' }, [
       {
         seq: ++this.logSeqCounter,

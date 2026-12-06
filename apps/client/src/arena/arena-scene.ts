@@ -8,6 +8,7 @@ import {
 } from '@invokation/engine';
 import { Container, Graphics, Sprite, Text, type Application, type FederatedPointerEvent } from 'pixi.js';
 import type { ClientSnapshot, MatchController, ScreenAnchor } from '../state/types.js';
+import { soundManager } from '../audio/sound-manager.js';
 import { ARENA_BG_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
 import { createCardNode, getCroppedCardTexture } from './card-sprite.js';
 import { createDie25DNode } from './dice-sprite.js';
@@ -51,6 +52,26 @@ interface ActiveHandDrag {
   sourceNode: Container;
 }
 
+interface ActiveDealAnim {
+  owner: PlayerId;
+  cardId?: string;
+  startMs: number;
+  durationMs: number;
+  fromX: number;
+  fromY: number;
+  fromScaleX: number;
+  fromScaleY: number;
+  targetX: number;
+  targetY: number;
+  startRotation: number;
+  arcHeight: number;
+  playSound: boolean;
+  soundPlayed: boolean;
+  container: Container;
+  backNode: Container;
+  frontNode: Container | null;
+}
+
 export class ArenaScene {
   private readonly bgLayer = new Container();
   private readonly root = new Container();
@@ -58,6 +79,7 @@ export class ArenaScene {
   private readonly cardsLayer = new Container();
   private readonly diceLayer = new Container();
   private readonly fxLayer = new Container();
+  private readonly dealLayer = new Container();
   private readonly dragLayer = new Container();
   private readonly layout = computeArenaLayout();
   private lastSnapshot: ClientSnapshot | null = null;
@@ -68,6 +90,13 @@ export class ArenaScene {
   private lastExplosionSeq = 0;
   private activeExplosion: { startMs: number; points: Array<{ x: number; y: number }> } | null = null;
   private activeHandDrag: ActiveHandDrag | null = null;
+  private activeDealAnims: ActiveDealAnim[] = [];
+  private lastMatchSessionId = 0;
+  private wasInMatch = false;
+  private prevP1HandIds = new Set<string>();
+  private prevP1DeckIds = new Set<string>();
+  private prevP2HandCount = 0;
+  private prevP2DeckCount = 0;
 
   constructor(
     private readonly app: Application,
@@ -77,6 +106,7 @@ export class ArenaScene {
     this.root.addChild(this.cardsLayer);
     this.root.addChild(this.diceLayer);
     this.root.addChild(this.fxLayer);
+    this.root.addChild(this.dealLayer);
     this.root.addChild(this.dragLayer);
     this.app.stage.addChild(this.bgLayer);
     this.app.stage.addChild(this.root);
@@ -120,6 +150,8 @@ export class ArenaScene {
 
     if (snapshot.screen !== 'MATCH' || !snapshot.humanView) {
       this.cancelHandDrag(false);
+      this.clearDealAnimations();
+      this.wasInMatch = false;
       this.diceLayer.removeChildren();
       this.fxLayer.removeChildren();
       this.activeExplosion = null;
@@ -128,6 +160,8 @@ export class ArenaScene {
       this.diceAnimActive = false;
       return;
     }
+
+    this.syncDealAnimations(snapshot);
 
     if (
       this.activeHandDrag &&
@@ -671,6 +705,9 @@ export class ArenaScene {
     if ((view.priority.kind === 'PRE_ATTACK' && view.priority.pendingAttack) || this.activeExplosion) {
       this.renderCombatFx(view);
     }
+    if (this.activeDealAnims.length > 0) {
+      this.updateDealAnimations(view);
+    }
   };
 
   private findHeroColumnPoint(view: PlayerView, heroId: string): { x: number; y: number } | null {
@@ -854,8 +891,10 @@ export class ArenaScene {
     const fanRoot = new Container();
     fanRoot.position.set(this.layout.p2HandFan.x, this.layout.p2HandFan.y);
 
+    const inFlightP2 = this.activeDealAnims.filter((a) => a.owner === 'p2').length;
     const devIds = snapshot.devRevealAiHand ? snapshot.devAiHandIds : [];
-    const total = snapshot.devRevealAiHand && devIds.length > 0 ? devIds.length : count;
+    const rawTotal = snapshot.devRevealAiHand && devIds.length > 0 ? devIds.length : count;
+    const total = Math.max(0, rawTotal - inFlightP2);
     const fanCards = Math.min(total, 5);
     const cardW = 46;
     const cardH = 64;
@@ -939,6 +978,10 @@ export class ArenaScene {
     const hand = view.self.hand;
     if (hand.length === 0) return;
 
+    const inFlightP1 = new Set(
+      this.activeDealAnims.filter((a) => a.owner === 'p1' && a.cardId).map((a) => a.cardId!)
+    );
+
     const maxSpan = 960;
     const cardW = this.layout.handCardSize.width;
     const cardH = this.layout.handCardSize.height;
@@ -950,7 +993,7 @@ export class ArenaScene {
     for (let i = hand.length - 1; i >= 0; i--) {
       const cardId = hand[i]!;
       const inst = view.visibleCards[cardId];
-      if (!inst) return;
+      if (!inst || inFlightP1.has(cardId)) continue;
       const isSelected =
         snapshot.inspectedCardId === cardId ||
         (sel.kind === 'DISCARD_TO_LIMIT' && sel.selectedIds.includes(cardId)) ||
@@ -1323,8 +1366,290 @@ export class ArenaScene {
     }
   }
 
+  private prefersReducedMotion(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    );
+  }
+
+  private computeP1HandCardPosition(
+    hand: readonly string[],
+    cardId: string
+  ): { x: number; y: number } | null {
+    const idx = hand.indexOf(cardId);
+    if (idx < 0) return null;
+    const cardW = this.layout.handCardSize.width;
+    const spacing = hand.length <= 1 ? 0 : Math.min(cardW + 8, 960 / (hand.length - 1));
+    const startX = STAGE_WIDTH / 2 - ((hand.length - 1) * spacing) / 2;
+    return { x: startX + idx * spacing, y: this.layout.p1HandY };
+  }
+
+  private enqueueDealFlight(params: {
+    owner: PlayerId;
+    view: PlayerView;
+    cardId?: string;
+    startMs: number;
+    durationMs: number;
+    targetX: number;
+    targetY: number;
+    playSound: boolean;
+  }): void {
+    const { owner, view, cardId, startMs, durationMs, targetX, targetY, playSound } = params;
+    const deckSlot = this.layout.decks[owner];
+    const targetW = owner === 'p1' ? this.layout.handCardSize.width : 46;
+    const targetH = owner === 'p1' ? this.layout.handCardSize.height : 64;
+
+    const container = new Container();
+    const backNode = createCardNode({
+      width: targetW,
+      height: targetH,
+      faceDown: true
+    });
+    container.addChild(backNode);
+
+    let frontNode: Container | null = null;
+    if (owner === 'p1' && cardId) {
+      const inst = view.visibleCards[cardId];
+      if (inst) {
+        const effForce = getCardEffectiveForceFromView(view, cardId);
+        const buildFront = () =>
+          createCardNode({
+            width: targetW,
+            height: targetH,
+            instance: inst,
+            effectiveForce: effForce,
+            onTextureLoaded: () => {
+              if (container.destroyed || !anim.frontNode) return;
+              const wasVisible = anim.frontNode.visible;
+              container.removeChild(anim.frontNode);
+              anim.frontNode.destroy({ children: true });
+              const rebuilt = createCardNode({
+                width: targetW,
+                height: targetH,
+                instance: inst,
+                effectiveForce: effForce
+              });
+              rebuilt.visible = wasVisible;
+              anim.frontNode = rebuilt;
+              container.addChild(rebuilt);
+            }
+          });
+        frontNode = buildFront();
+        frontNode.visible = false;
+        container.addChild(frontNode);
+      }
+    }
+
+    const fromScaleX = (deckSlot.width - 8) / targetW;
+    const fromScaleY = (deckSlot.height - 8) / targetH;
+    container.visible = false;
+    container.position.set(deckSlot.x, deckSlot.y - 3);
+    this.dealLayer.addChild(container);
+
+    const anim: ActiveDealAnim = {
+      owner,
+      cardId,
+      startMs,
+      durationMs,
+      fromX: deckSlot.x,
+      fromY: deckSlot.y - 3,
+      fromScaleX,
+      fromScaleY,
+      targetX,
+      targetY,
+      startRotation: owner === 'p1' ? -0.18 : 0.22,
+      arcHeight: owner === 'p1' ? 46 : 34,
+      playSound,
+      soundPlayed: false,
+      container,
+      backNode,
+      frontNode
+    };
+    this.activeDealAnims.push(anim);
+  }
+
+  private syncDealAnimations(snapshot: ClientSnapshot): void {
+    const view = snapshot.humanView;
+    if (!view) return;
+    const now = performance.now();
+
+    // Remove in-flight player card flights if card is no longer in hand
+    for (let i = this.activeDealAnims.length - 1; i >= 0; i--) {
+      const a = this.activeDealAnims[i]!;
+      if (a.owner === 'p1' && a.cardId && !view.self.hand.includes(a.cardId)) {
+        a.container.destroy({ children: true });
+        this.activeDealAnims.splice(i, 1);
+      }
+    }
+
+    const isNewMatch = snapshot.matchSessionId !== this.lastMatchSessionId;
+    if (isNewMatch) {
+      this.clearDealAnimations();
+      this.lastMatchSessionId = snapshot.matchSessionId;
+      this.wasInMatch = true;
+
+      if (!this.prefersReducedMotion()) {
+        const totalDealCount = Math.max(view.self.hand.length, view.opponent.handCount);
+        let slotOrder = 0;
+        for (let i = 0; i < totalDealCount; i++) {
+          if (i < view.self.hand.length) {
+            const cardId = view.self.hand[i]!;
+            const pos = this.computeP1HandCardPosition(view.self.hand, cardId);
+            if (pos) {
+              this.enqueueDealFlight({
+                owner: 'p1',
+                view,
+                cardId,
+                startMs: now + slotOrder * 68,
+                durationMs: 360,
+                targetX: pos.x,
+                targetY: pos.y,
+                playSound: slotOrder % 2 === 0
+              });
+            }
+            slotOrder++;
+          }
+          if (i < view.opponent.handCount) {
+            this.enqueueDealFlight({
+              owner: 'p2',
+              view,
+              startMs: now + slotOrder * 68,
+              durationMs: 340,
+              targetX: this.layout.p2HandFan.x,
+              targetY: this.layout.p2HandFan.y,
+              playSound: false
+            });
+            slotOrder++;
+          }
+        }
+      }
+    } else if (!this.wasInMatch) {
+      // Returned from Menu via Resume Match: restore without re-dealing
+      this.wasInMatch = true;
+    } else if (!this.prefersReducedMotion()) {
+      const existingP1Ids = new Set(
+        this.activeDealAnims.filter((a) => a.owner === 'p1' && a.cardId).map((a) => a.cardId!)
+      );
+      let p1Idx = 0;
+      for (const cardId of view.self.hand) {
+        if (!this.prevP1HandIds.has(cardId) && this.prevP1DeckIds.has(cardId) && !existingP1Ids.has(cardId)) {
+          const pos = this.computeP1HandCardPosition(view.self.hand, cardId);
+          if (pos) {
+            this.enqueueDealFlight({
+              owner: 'p1',
+              view,
+              cardId,
+              startMs: now + p1Idx * 95,
+              durationMs: 360,
+              targetX: pos.x,
+              targetY: pos.y,
+              playSound: p1Idx < 3
+            });
+            p1Idx++;
+          }
+        }
+      }
+
+      const deckDrop = Math.max(0, this.prevP2DeckCount - view.opponent.deckCount);
+      const handGain = Math.max(0, view.opponent.handCount - this.prevP2HandCount);
+      const p2Draws = Math.min(7, Math.min(deckDrop, handGain));
+      for (let i = 0; i < p2Draws; i++) {
+        this.enqueueDealFlight({
+          owner: 'p2',
+          view,
+          startMs: now + i * 95,
+          durationMs: 340,
+          targetX: this.layout.p2HandFan.x,
+          targetY: this.layout.p2HandFan.y,
+          playSound: i === 0
+        });
+      }
+    }
+
+    this.prevP1HandIds = new Set(view.self.hand);
+    this.prevP1DeckIds = new Set(view.self.deck);
+    this.prevP2HandCount = view.opponent.handCount;
+    this.prevP2DeckCount = view.opponent.deckCount;
+  }
+
+  private updateDealAnimations(view: PlayerView): void {
+    const now = performance.now();
+    let anyFinished = false;
+
+    for (let i = this.activeDealAnims.length - 1; i >= 0; i--) {
+      const anim = this.activeDealAnims[i]!;
+      const elapsed = now - anim.startMs;
+      if (elapsed < 0) {
+        anim.container.visible = false;
+        continue;
+      }
+
+      if (!anim.soundPlayed && anim.playSound) {
+        anim.soundPlayed = true;
+        soundManager.play('sfx-card-tap');
+      }
+
+      const t = Math.min(1, elapsed / anim.durationMs);
+      if (t >= 1) {
+        this.dealLayer.removeChild(anim.container);
+        anim.container.destroy({ children: true });
+        this.activeDealAnims.splice(i, 1);
+        anyFinished = true;
+        continue;
+      }
+
+      if (anim.owner === 'p1' && anim.cardId) {
+        const latestPos = this.computeP1HandCardPosition(view.self.hand, anim.cardId);
+        if (latestPos) {
+          anim.targetX = latestPos.x;
+          anim.targetY = latestPos.y;
+        }
+      }
+
+      const ease = 1 - Math.pow(1 - t, 3);
+      const x = anim.fromX + (anim.targetX - anim.fromX) * ease;
+      const y = anim.fromY + (anim.targetY - anim.fromY) * ease - Math.sin(t * Math.PI) * anim.arcHeight;
+      const scaleXBase = anim.fromScaleX + (1 - anim.fromScaleX) * ease;
+      const scaleYBase = anim.fromScaleY + (1 - anim.fromScaleY) * ease;
+
+      if (anim.frontNode) {
+        let flipFactor = 1;
+        if (t < 0.45) {
+          anim.backNode.visible = true;
+          anim.frontNode.visible = false;
+          flipFactor = Math.max(0.05, Math.cos((t / 0.45) * (Math.PI / 2)));
+        } else {
+          anim.backNode.visible = false;
+          anim.frontNode.visible = true;
+          flipFactor = Math.max(0.05, Math.sin(((t - 0.45) / 0.55) * (Math.PI / 2)));
+        }
+        anim.container.scale.set(scaleXBase * flipFactor, scaleYBase);
+      } else {
+        anim.container.scale.set(scaleXBase, scaleYBase);
+      }
+
+      anim.container.position.set(x, y);
+      anim.container.rotation = anim.startRotation * (1 - ease);
+      anim.container.visible = true;
+    }
+
+    if (anyFinished) {
+      this.rerenderLast();
+    }
+  }
+
+  private clearDealAnimations(): void {
+    for (const anim of this.activeDealAnims) {
+      this.dealLayer.removeChild(anim.container);
+      anim.container.destroy({ children: true });
+    }
+    this.activeDealAnims = [];
+  }
+
   destroy(): void {
     this.cancelHandDrag(false);
+    this.clearDealAnimations();
     this.app.ticker.remove(this.handleTick);
     this.app.renderer.off('resize', this.handleResize);
     window.removeEventListener('resize', this.handleResize);
