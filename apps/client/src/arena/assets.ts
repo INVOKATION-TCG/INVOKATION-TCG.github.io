@@ -2,6 +2,7 @@ import { Assets, type Texture } from 'pixi.js';
 
 const TEXTURE_PROMISES = new Map<string, Promise<Texture | null>>();
 const LOADED_TEXTURES = new Map<string, Texture>();
+const TEXTURE_LISTENERS = new Map<string, Set<() => void>>();
 
 export const CARD_REVERSE_FILENAME = 'Card Reverse.webp';
 export const HERO_MAP_FILENAME = 'MAWIIT0035.webp';
@@ -27,15 +28,31 @@ export function requestCardTexture(filename: string, onLoaded?: () => void): Tex
   const existing = LOADED_TEXTURES.get(filename);
   if (existing) return existing;
 
+  if (onLoaded) {
+    let listeners = TEXTURE_LISTENERS.get(filename);
+    if (!listeners) {
+      listeners = new Set();
+      TEXTURE_LISTENERS.set(filename, listeners);
+    }
+    listeners.add(onLoaded);
+  }
+
   if (!TEXTURE_PROMISES.has(filename)) {
     const url = getCardArtworkUrl(filename);
     const p = Assets.load<Texture>(url)
       .then((tex) => {
         LOADED_TEXTURES.set(filename, tex);
-        onLoaded?.();
+        const listeners = TEXTURE_LISTENERS.get(filename);
+        TEXTURE_LISTENERS.delete(filename);
+        if (listeners) {
+          for (const cb of listeners) cb();
+        }
         return tex;
       })
-      .catch(() => null);
+      .catch(() => {
+        TEXTURE_LISTENERS.delete(filename);
+        return null;
+      });
     TEXTURE_PROMISES.set(filename, p);
   }
   return null;

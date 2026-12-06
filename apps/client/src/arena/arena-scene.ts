@@ -9,7 +9,7 @@ import {
 import { Container, Graphics, Sprite, Text, type Application, type FederatedPointerEvent } from 'pixi.js';
 import type { ClientSnapshot, MatchController, ScreenAnchor } from '../state/types.js';
 import { soundManager } from '../audio/sound-manager.js';
-import { ARENA_BG_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
+import { ARENA_BG_FILENAME, CARD_REVERSE_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
 import { createCardNode, getCroppedCardTexture } from './card-sprite.js';
 import { createDie25DNode } from './dice-sprite.js';
 import {
@@ -113,6 +113,7 @@ export class ArenaScene {
     this.app.stage.addChild(this.root);
 
     this.resize();
+    requestCardTexture(CARD_REVERSE_FILENAME);
     this.app.renderer.on('resize', this.handleResize);
     this.app.ticker.add(this.handleTick);
     window.addEventListener('resize', this.handleResize);
@@ -1407,7 +1408,21 @@ export class ArenaScene {
     const backNode = createCardNode({
       width: targetW,
       height: targetH,
-      faceDown: true
+      faceDown: true,
+      onTextureLoaded: () => {
+        if (container.destroyed || !anim.backNode) return;
+        const wasVisible = anim.backNode.visible;
+        container.removeChild(anim.backNode);
+        anim.backNode.destroy({ children: true });
+        const rebuilt = createCardNode({
+          width: targetW,
+          height: targetH,
+          faceDown: true
+        });
+        rebuilt.visible = wasVisible;
+        anim.backNode = rebuilt;
+        container.addChildAt(rebuilt, 0);
+      }
     });
     container.addChild(backNode);
 
