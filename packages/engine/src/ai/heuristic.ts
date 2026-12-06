@@ -289,14 +289,24 @@ function appendRecoveryMovesForView(view: PlayerView, moves: LegalMoveDescriptor
           label: `Activate ${def.name} → ${pDef.name}`
         });
         if (view.dice.rolledThisTurn) {
-          moves.push({
-            move: {
-              type: 'ACTIVATE_HERO_SKILL',
-              cardInstanceId: cardId,
-              targets: { targetCardInstanceId: picked, dieTarget: 'RED', dieDelta: -1 }
+          moves.push(
+            {
+              move: {
+                type: 'ACTIVATE_HERO_SKILL',
+                cardInstanceId: cardId,
+                targets: { targetCardInstanceId: picked, dieTarget: 'RED', dieDelta: -1 }
+              },
+              label: `Activate ${def.name} → ${pDef.name} (Red -1)`
             },
-            label: `Activate ${def.name} → ${pDef.name} (Red -1)`
-          });
+            {
+              move: {
+                type: 'ACTIVATE_HERO_SKILL',
+                cardInstanceId: cardId,
+                targets: { targetCardInstanceId: picked, dieTarget: 'BLUE', dieDelta: 1 }
+              },
+              label: `Activate ${def.name} → ${pDef.name} (Blue +1)`
+            }
+          );
         }
       }
       continue;
@@ -892,6 +902,28 @@ export function chooseAIMove(view: PlayerView): Move {
   // Repair discontinuous columns immediately
   const repair = legal.find((d) => d.move.type === 'REPAIR_COLUMN');
   if (repair) return repair.move;
+
+  // Proactively use Apprentice Mage (MAWIEN0001) Hand Skill in Invocation/Respite:
+  // free +1 Lv1 Celtic Hero from deck + optional ±1 die alignment (Red -1 if needed, else Blue +1).
+  if (view.phase === 'INVOCATION' || view.phase === 'RESPITE') {
+    const apprenticeMoves = legal.filter(
+      (d) =>
+        d.move.type === 'ACTIVATE_HERO_SKILL' &&
+        view.visibleCards[d.move.cardInstanceId]?.definitionCode === 'MAWIEN0001'
+    );
+    if (apprenticeMoves.length > 0) {
+      if (!view.dice.redLimitCleared && view.dice.redValue > 1) {
+        const redMinus = apprenticeMoves.find(
+          (d) => d.move.type === 'ACTIVATE_HERO_SKILL' && d.move.targets?.dieTarget === 'RED' && d.move.targets?.dieDelta === -1
+        );
+        if (redMinus) return redMinus.move;
+      }
+      const bluePlus = apprenticeMoves.find(
+        (d) => d.move.type === 'ACTIVATE_HERO_SKILL' && d.move.targets?.dieTarget === 'BLUE' && d.move.targets?.dieDelta === 1
+      );
+      return (bluePlus ?? apprenticeMoves[0]!).move;
+    }
+  }
 
   // Prefer invoking highest resulting column level (wins immediately on Lv8)
   const invocations = legal.filter((d) => d.move.type === 'INVOKE_HERO');

@@ -179,4 +179,56 @@ describe('US6: AI Post-Wipe Recovery, Red-Die Directionality & Smart Discard', (
       expect(getCardDefinition(sNoCorinth.cards[mapMove.targetInstanceId!]!.definitionCode).level).toBe(1);
     }
   });
+
+  it('proactively activates Apprentice Mage Hand Skill on Turn 1 even when holding invokable Heroes', () => {
+    let s = createMatch({
+      seed: 313,
+      p1Deck: getDeckRecipe('gladiators-heart'),
+      p2Deck: getDeckRecipe('mages-wisdom'),
+      startingPlayer: 'p2',
+      bluffMode: { p1: false, p2: true }
+    });
+    const apprentice = Object.values(s.cards).find((c) => c.ownerId === 'p2' && c.definitionCode === 'MAWIEN0001')!;
+    const lv1 = Object.values(s.cards).find((c) => c.ownerId === 'p2' && c.definitionCode === 'MAWIEN0005')!;
+    s = {
+      ...s,
+      turnNumber: 1,
+      phase: 'INVOCATION',
+      priority: { kind: 'NONE', holder: 'p2', pendingAttack: null, pendingFallIds: [], pendingInvokedHeroId: null },
+      dice: { ...s.dice, rolledThisTurn: true, redValue: 2, blueValue: 2, redLimitCleared: false, invocationsUsed: 0 },
+      players: {
+        ...s.players,
+        p2: {
+          ...s.players.p2,
+          hand: [apprentice.instanceId, lv1.instanceId],
+          columns: [
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false }
+          ]
+        }
+      }
+    };
+
+    const moveRed = chooseAIMove(getPlayerView(s, 'p2'));
+    expect(moveRed.type).toBe('ACTIVATE_HERO_SKILL');
+    if (moveRed.type === 'ACTIVATE_HERO_SKILL') {
+      expect(moveRed.cardInstanceId).toBe(apprentice.instanceId);
+      expect(moveRed.targets?.dieTarget).toBe('RED');
+      expect(moveRed.targets?.dieDelta).toBe(-1);
+    }
+
+    // When Red is already 1, chooses Blue +1
+    const sRed1: MatchState = {
+      ...s,
+      dice: { ...s.dice, redValue: 1, blueValue: 2 }
+    };
+    const moveBlue = chooseAIMove(getPlayerView(sRed1, 'p2'));
+    expect(moveBlue.type).toBe('ACTIVATE_HERO_SKILL');
+    if (moveBlue.type === 'ACTIVATE_HERO_SKILL') {
+      expect(moveBlue.cardInstanceId).toBe(apprentice.instanceId);
+      expect(moveBlue.targets?.dieTarget).toBe('BLUE');
+      expect(moveBlue.targets?.dieDelta).toBe(1);
+    }
+  });
 });
