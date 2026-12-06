@@ -4,7 +4,28 @@ import { render } from 'preact';
 import { ArenaScene } from './arena/arena-scene.js';
 import { registerNativeListeners } from './native/capacitor-bridge.js';
 import { ClientMatchController } from './state/match-controller.js';
+import type { ClientSnapshot } from './state/types.js';
 import { App } from './ui/App.js';
+
+function shouldSkipArenaRender(prev: ClientSnapshot | null, next: ClientSnapshot): boolean {
+  if (!prev) return false;
+  if (prev.selection.kind !== 'SELECT_CARD_POOL' || next.selection.kind !== 'SELECT_CARD_POOL') {
+    return false;
+  }
+  return (
+    prev.screen === next.screen &&
+    prev.matchSessionId === next.matchSessionId &&
+    prev.humanView === next.humanView &&
+    prev.humanLegalMoves === next.humanLegalMoves &&
+    prev.inspectedCardId === next.inspectedCardId &&
+    prev.inspectedMap === next.inspectedMap &&
+    prev.aiThinking === next.aiThinking &&
+    prev.accessibilityEnabled === next.accessibilityEnabled &&
+    prev.devRevealAiHand === next.devRevealAiHand &&
+    prev.devAiHandIds === next.devAiHandIds &&
+    prev.pendingExplosion === next.pendingExplosion
+  );
+}
 
 async function bootstrap() {
   const canvas = document.getElementById('pixi-screen') as HTMLCanvasElement;
@@ -23,8 +44,12 @@ async function bootstrap() {
   const scene = new ArenaScene(app, controller);
   void registerNativeListeners(controller);
 
+  let prevRendered: ClientSnapshot | null = null;
   controller.subscribe((snapshot) => {
-    scene.render(snapshot);
+    if (!shouldSkipArenaRender(prevRendered, snapshot)) {
+      scene.render(snapshot);
+    }
+    prevRendered = snapshot;
   });
 
   render(<App controller={controller} />, uiRoot);

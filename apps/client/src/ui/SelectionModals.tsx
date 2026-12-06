@@ -14,7 +14,6 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const armedRef = useRef(false);
   const wasOpenRef = useRef(false);
-  const lastPreviewCardIdRef = useRef<string | null>(null);
   const sel = snapshot.selection;
   const view = snapshot.humanView;
 
@@ -41,97 +40,6 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
       el.close();
     }
   }, [isModalOpen]);
-
-  const clearPoolTransitionNames = () => {
-    dialogRef.current?.querySelectorAll<HTMLElement>('.card-pool-face').forEach((node) => {
-      node.style.viewTransitionName = '';
-    });
-  };
-
-  const runPoolCardViewTransition = (
-    nextCardId: string | null,
-    clickedTileFace?: HTMLElement | null
-  ) => {
-    const doc =
-      typeof document !== 'undefined'
-        ? (document as Document & {
-            startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void> };
-          })
-        : null;
-
-    if (!doc?.startViewTransition) {
-      const closingId =
-        sel.kind === 'SELECT_CARD_POOL'
-          ? (sel.previewCardId ?? lastPreviewCardIdRef.current)
-          : lastPreviewCardIdRef.current;
-      controller.previewPoolCard(nextCardId);
-      if (nextCardId === null && closingId) {
-        requestAnimationFrame(() => {
-          dialogRef.current
-            ?.querySelector<HTMLElement>(`[data-pool-card-id="${closingId}"]`)
-            ?.focus();
-        });
-      }
-      return;
-    }
-
-    clearPoolTransitionNames();
-
-    if (nextCardId !== null) {
-      lastPreviewCardIdRef.current = nextCardId;
-      if (clickedTileFace) {
-        clickedTileFace.style.viewTransitionName = 'card-hero';
-      }
-      const transition = doc.startViewTransition(
-        () =>
-          new Promise<void>((resolve) => {
-            controller.previewPoolCard(nextCardId);
-            requestAnimationFrame(() => {
-              if (clickedTileFace) {
-                clickedTileFace.style.viewTransitionName = '';
-              }
-              requestAnimationFrame(() => resolve());
-            });
-          })
-      );
-      void transition.finished.finally(() => {
-        clearPoolTransitionNames();
-        dialogRef.current?.querySelector<HTMLElement>('.pool-preview-details .primary-btn')?.focus();
-      });
-      return;
-    }
-
-    const closingId =
-      sel.kind === 'SELECT_CARD_POOL'
-        ? (sel.previewCardId ?? lastPreviewCardIdRef.current)
-        : lastPreviewCardIdRef.current;
-
-    const transition = doc.startViewTransition(
-      () =>
-        new Promise<void>((resolve) => {
-          controller.previewPoolCard(null);
-          requestAnimationFrame(() => {
-            const tileFace = closingId
-              ? dialogRef.current?.querySelector<HTMLElement>(
-                  `[data-pool-card-id="${closingId}"] .card-pool-face`
-                )
-              : null;
-            if (tileFace) {
-              tileFace.style.viewTransitionName = 'card-hero';
-            }
-            requestAnimationFrame(() => resolve());
-          });
-        })
-    );
-    void transition.finished.finally(() => {
-      clearPoolTransitionNames();
-      if (closingId) {
-        dialogRef.current
-          ?.querySelector<HTMLElement>(`[data-pool-card-id="${closingId}"]`)
-          ?.focus();
-      }
-    });
-  };
 
   if (!view || !isModalOpen) {
     return <dialog ref={dialogRef} class="game-dialog" />;
@@ -229,105 +137,98 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
             </div>
             {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
 
-            {previewInst && previewDef ? (
-              <div class="pool-preview-stage">
-                <div class="pool-preview-card-wrap">
-                  <CardFace instance={previewInst} view={view} />
-                </div>
-                <div class="pool-preview-details">
-                  <h2>{previewDef.name}</h2>
-                  <p class="pool-preview-meta">
-                    {previewDef.category}
-                    {previewDef.level !== null ? ` · Level ${previewDef.level}` : ''}
-                    {previewDef.force !== null ? ` · Force ${previewDef.force}` : ''}
-                    {previewDef.heroType ? ` · ${previewDef.heroType}` : ''}
-                    {previewDef.civilization ? ` · ${previewDef.civilization}` : ''}
-                    {previewDef.isPermanent ? ' · Permanent' : ''}
-                  </p>
-                  <p class="pool-preview-text">{previewDef.text}</p>
-                  <div class="dialog-actions">
+            <div class="pool-split-layout">
+              <div class="card-pool-grid">
+                {sel.cardInstanceIds.map((id) => {
+                  const inst = view.visibleCards[id] ?? view.searchableDeckCards[id];
+                  if (!inst) return null;
+                  const def = getCardDefinition(inst.definitionCode);
+                  const isPicked = sel.previewCardId === id;
+                  return (
                     <button
+                      key={id}
                       type="button"
-                      class="ghost-btn"
-                      onClick={() => runPoolCardViewTransition(null)}
+                      data-pool-card-id={id}
+                      aria-pressed={isPicked}
+                      class={`card-pool-tile ${isPicked ? 'is-picked' : ''}`}
+                      onClick={() => controller.previewPoolCard(id)}
+                      onDblClick={() => controller.pickCardFromPool(id)}
+                      aria-label={`${def.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
                     >
-                      {EN_MESSAGES.backToPool}
+                      <div class="card-pool-face">
+                        <CardFace instance={inst} view={view} compact />
+                      </div>
+                      <span class="card-pool-caption">
+                        {def.name}
+                        {def.level !== null ? ` · Lv${def.level}` : ''}
+                      </span>
                     </button>
-                    <button
-                      type="button"
-                      class="primary-btn"
-                      autofocus
-                      onClick={() => controller.confirmPoolCardPreview()}
-                    >
-                      {previewOpts.length > 1 ? EN_MESSAGES.chooseOptions : EN_MESSAGES.confirmSelection}
-                    </button>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
-            ) : (
-              <>
-                <div class="card-pool-grid">
-                  {sel.cardInstanceIds.map((id) => {
-                    const inst = view.visibleCards[id] ?? view.searchableDeckCards[id];
-                    if (!inst) return null;
-                    const def = getCardDefinition(inst.definitionCode);
-                    return (
+
+              <aside class="pool-split-preview-pane" aria-live="polite">
+                {previewInst && previewDef ? (
+                  <div key={sel.previewCardId} class="pool-preview-active">
+                    <div class="pool-preview-card-wrap">
+                      <CardFace instance={previewInst} view={view} />
+                    </div>
+                    <div class="pool-preview-details">
+                      <h2>{previewDef.name}</h2>
+                      <p class="pool-preview-meta">
+                        {previewDef.category}
+                        {previewDef.level !== null ? ` · Level ${previewDef.level}` : ''}
+                        {previewDef.force !== null ? ` · Force ${previewDef.force}` : ''}
+                        {previewDef.heroType ? ` · ${previewDef.heroType}` : ''}
+                        {previewDef.civilization ? ` · ${previewDef.civilization}` : ''}
+                        {previewDef.isPermanent ? ' · Permanent' : ''}
+                      </p>
+                      <p class="pool-preview-text">{previewDef.text}</p>
                       <button
-                        key={id}
                         type="button"
-                        data-pool-card-id={id}
-                        class="card-pool-tile"
-                        onClick={(e) =>
-                          runPoolCardViewTransition(
-                            id,
-                            e.currentTarget.querySelector<HTMLElement>('.card-pool-face')
-                          )
-                        }
-                        aria-label={`${def.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
+                        class="primary-btn pool-confirm-btn"
+                        onClick={() => controller.confirmPoolCardPreview()}
                       >
-                        <div class="card-pool-face">
-                          <CardFace instance={inst} view={view} compact />
-                        </div>
-                        <span class="card-pool-caption">
-                          {def.name}
-                          {def.level !== null ? ` · Lv${def.level}` : ''}
-                        </span>
+                        {previewOpts.length > 1 ? EN_MESSAGES.chooseOptions : EN_MESSAGES.confirmSelection}
                       </button>
-                    );
-                  })}
-                </div>
-                <div class="dialog-actions">
-                  {sel.stepBackState && (
-                    <button
-                      type="button"
-                      class="ghost-btn"
-                      onClick={() => controller.stepBackSelection()}
-                    >
-                      {EN_MESSAGES.back}
-                    </button>
-                  )}
-                  {sel.promptDeclineAllowed && (
-                    <button
-                      type="button"
-                      class="ghost-btn"
-                      onClick={() => controller.passPriority()}
-                    >
-                      {EN_MESSAGES.declinePrompt}
-                    </button>
-                  )}
-                  {!isBlocking && !sel.promptDeclineAllowed && (
-                    <button
-                      type="button"
-                      class="ghost-btn"
-                      autofocus
-                      onClick={() => controller.cancelSelection()}
-                    >
-                      {EN_MESSAGES.cancel}
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
+                    </div>
+                  </div>
+                ) : (
+                  <p class="pool-preview-empty">Tap any card on the left to inspect & confirm.</p>
+                )}
+              </aside>
+            </div>
+
+            <div class="dialog-actions">
+              {sel.stepBackState && (
+                <button
+                  type="button"
+                  class="ghost-btn"
+                  onClick={() => controller.stepBackSelection()}
+                >
+                  {EN_MESSAGES.back}
+                </button>
+              )}
+              {sel.promptDeclineAllowed && (
+                <button
+                  type="button"
+                  class="ghost-btn"
+                  onClick={() => controller.passPriority()}
+                >
+                  {EN_MESSAGES.declinePrompt}
+                </button>
+              )}
+              {!isBlocking && !sel.promptDeclineAllowed && (
+                <button
+                  type="button"
+                  class="ghost-btn"
+                  autofocus
+                  onClick={() => controller.cancelSelection()}
+                >
+                  {EN_MESSAGES.cancel}
+                </button>
+              )}
+            </div>
           </div>
         );
       })()}

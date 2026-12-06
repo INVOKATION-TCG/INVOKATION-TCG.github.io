@@ -43,6 +43,7 @@ export function CardFace({ instance, view, compact = false, className = '' }: Ca
         src={getCardArtworkUrl(def.artworkFile)}
         alt={def.name}
         class="composed-card-base"
+        decoding="async"
       />
 
       {/* Top parchment: Card Name */}
@@ -51,20 +52,20 @@ export function CardFace({ instance, view, compact = false, className = '' }: Ca
       {/* Right edge of illustration: Attribute Tabs matching example.png */}
       <div class="composed-card-tabs">
         <div class="card-tab">
-          <img src={getUiAssetUrl('tab-hero-blue.webp')} alt="" class="tab-bg" />
-          <img src={getUiAssetUrl(categoryIcon)} alt={def.category} class="tab-medallion" />
+          <img src={getUiAssetUrl('tab-hero-blue.webp')} alt="" class="tab-bg" decoding="async" />
+          <img src={getUiAssetUrl(categoryIcon)} alt={def.category} class="tab-medallion" decoding="async" />
         </div>
 
         {def.category === 'HERO' && def.level !== null && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-level-orange.webp')} alt="" class="tab-bg" />
+            <img src={getUiAssetUrl('tab-level-orange.webp')} alt="" class="tab-bg" decoding="async" />
             <span class="tab-label">Lv{def.level}</span>
           </div>
         )}
 
         {def.category === 'HERO' && effForce !== null && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-force-swords.webp')} alt="" class="tab-bg" />
+            <img src={getUiAssetUrl('tab-force-swords.webp')} alt="" class="tab-bg" decoding="async" />
             <span class={`tab-label tab-force-val ${forceModified ? 'is-buffed' : ''}`}>
               {effForce}
             </span>
@@ -73,23 +74,23 @@ export function CardFace({ instance, view, compact = false, className = '' }: Ca
 
         {def.category === 'HERO' && def.heroType && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-type-green.webp')} alt="" class="tab-bg" />
-            {typeIcon && <img src={getUiAssetUrl(typeIcon)} alt="" class="tab-medallion is-bg" />}
+            <img src={getUiAssetUrl('tab-type-green.webp')} alt="" class="tab-bg" decoding="async" />
+            {typeIcon && <img src={getUiAssetUrl(typeIcon)} alt="" class="tab-medallion is-bg" decoding="async" />}
             <span class="tab-label tab-code">{def.heroType}</span>
           </div>
         )}
 
         {def.category === 'HERO' && def.civilization && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-civ-navy.webp')} alt="" class="tab-bg" />
-            {civIcon && <img src={getUiAssetUrl(civIcon)} alt="" class="tab-medallion is-bg" />}
+            <img src={getUiAssetUrl('tab-civ-navy.webp')} alt="" class="tab-bg" decoding="async" />
+            {civIcon && <img src={getUiAssetUrl(civIcon)} alt="" class="tab-medallion is-bg" decoding="async" />}
             <span class="tab-label tab-code">{def.civilization}</span>
           </div>
         )}
 
         {def.category === 'POWER_UP' && def.isPermanent && (
           <div class="card-tab">
-            <img src={getUiAssetUrl('tab-permanent.webp')} alt="Permanent" class="tab-bg" />
+            <img src={getUiAssetUrl('tab-permanent.webp')} alt="Permanent" class="tab-bg" decoding="async" />
           </div>
         )}
       </div>

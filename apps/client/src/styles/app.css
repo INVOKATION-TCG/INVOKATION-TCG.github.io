@@ -1177,76 +1177,122 @@ dialog.game-dialog::backdrop {
   background: var(--sky);
 }
 
-/* Read-Before-Confirm Card Pool Preview Stage */
-.pool-preview-stage {
+/* Split Side-by-Side Card Pool Selector & Instant Preview */
+.pool-split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(215px, 268px);
+  gap: 0.85rem;
+  align-items: stretch;
+}
+
+.pool-split-layout .card-pool-grid {
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  max-block-size: min(56dvh, 430px);
+}
+
+.pool-split-preview-pane {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  gap: 1.2rem;
-  padding: 0.4rem 0.2rem;
+  padding: 0.55rem;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  max-block-size: min(56dvh, 430px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pool-preview-active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pool-preview-active {
+    animation: pool-preview-pop 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes pool-preview-pop {
+  from {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .pool-preview-card-wrap {
-  inline-size: min(295px, 44dvh * 0.716);
+  inline-size: min(176px, 32dvh * 0.716);
   aspect-ratio: 1343 / 1875;
-  border-radius: 10px;
+  border-radius: 9px;
   overflow: clip;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
   flex-shrink: 0;
-  view-transition-name: card-hero;
 }
 
-::view-transition-group(card-hero) {
-  animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+@media (max-height: 480px) {
+  .pool-preview-card-wrap {
+    inline-size: min(124px, 34dvh * 0.716);
+  }
 }
 
-::view-transition-old(card-hero),
-::view-transition-new(card-hero) {
-  height: 100%;
-  object-fit: contain;
-  border-radius: 10px;
-  overflow: clip;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(card-hero),
-  ::view-transition-old(card-hero),
-  ::view-transition-new(card-hero) {
-    animation: none !important;
+@media (max-width: 640px) {
+  .pool-split-layout {
+    grid-template-columns: 1fr;
   }
 }
 
 .pool-preview-details {
-  flex: 1 1 260px;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.38rem;
 }
 
 .pool-preview-details h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 0.96rem;
   color: var(--gold);
+  text-align: center;
 }
 
 .pool-preview-meta {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.73rem;
   font-weight: 700;
   color: #93c5fd;
+  text-align: center;
 }
 
 .pool-preview-text {
   margin: 0;
-  padding: 0.65rem 0.75rem;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  font-size: 0.88rem;
-  line-height: 1.45;
+  padding: 0.45rem 0.55rem;
+  border-radius: 7px;
+  background: rgba(9, 13, 20, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-size: 0.76rem;
+  line-height: 1.35;
   color: var(--text-main);
+}
+
+.pool-confirm-btn {
+  width: 100%;
+  margin-top: 0.2rem;
+}
+
+.pool-preview-empty {
+  margin: 0;
+  padding: 1rem 0.65rem;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 .card-pool-tile.is-picked {
