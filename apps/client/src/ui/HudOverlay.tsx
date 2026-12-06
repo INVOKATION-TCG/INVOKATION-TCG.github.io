@@ -42,10 +42,40 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const [musicVolume, setMusicVolume] = useState(() => Math.round(soundManager.getMusicVolume() * 100));
   const [sfxVolume, setSfxVolume] = useState(() => Math.round(soundManager.getSfxVolume() * 100));
   const [stinger, setStinger] = useState<StingerState | null>(null);
+  const [openingRollSettled, setOpeningRollSettled] = useState(false);
+  const [tumbleVals, setTumbleVals] = useState<{ p1: [number, number]; p2: [number, number] }>({
+    p1: [2, 5],
+    p2: [4, 1]
+  });
   const settingsPopoverRef = useRef<HTMLDivElement>(null);
   const prevTurnPhaseRef = useRef<{ turn: number; player: string; phase: TurnPhase } | null>(null);
   const stingerSeqRef = useRef(0);
   const view = snapshot.humanView;
+
+  useEffect(() => {
+    if (!snapshot.openingIntroActive || !view?.openingRoll) {
+      setOpeningRollSettled(false);
+      return;
+    }
+    setOpeningRollSettled(false);
+    soundManager.play('sfx-dice-roll');
+    let step = 0;
+    const iv = window.setInterval(() => {
+      step++;
+      setTumbleVals({
+        p1: [((step * 3 + 1) % 6) + 1, ((step * 5 + 2) % 6) + 1],
+        p2: [((step * 2 + 4) % 6) + 1, ((step * 7 + 3) % 6) + 1]
+      });
+    }, 85);
+    const settleTimer = window.setTimeout(() => {
+      window.clearInterval(iv);
+      setOpeningRollSettled(true);
+    }, 1250);
+    return () => {
+      window.clearInterval(iv);
+      window.clearTimeout(settleTimer);
+    };
+  }, [snapshot.openingIntroActive, snapshot.matchSessionId, Boolean(view?.openingRoll)]);
 
   useEffect(() => {
     if (!view) {
@@ -64,6 +94,11 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
       player: view.turnPlayer,
       phase: view.phase
     };
+
+    if (snapshot.openingIntroActive) {
+      setStinger(null);
+      return;
+    }
 
     if (!turnChanged && !phaseChanged) return;
 
@@ -442,6 +477,76 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
       {showHandDragHint && (
         <SwipeUpHint variant="hand" label={EN_MESSAGES.dragCardUpHint} />
+      )}
+
+      {snapshot.openingIntroActive && view.openingRoll && (
+        <div class="opening-roll-overlay" role="status" aria-live="polite">
+          <div class="opening-roll-card">
+            <span class="opening-roll-kicker">
+              {EN_MESSAGES.openingRollTitle} · {EN_MESSAGES.openingRollRule}
+            </span>
+            <div class="opening-roll-duel">
+              <div
+                class={`opening-roll-side is-human ${
+                  openingRollSettled && view.openingRoll.winner === 'p1' ? 'is-winner' : ''
+                }`}
+              >
+                <span class="opening-roll-who">YOU</span>
+                <div class="opening-dice-pair">
+                  <span class={`opening-die is-blue ${openingRollSettled ? 'is-settled' : 'is-rolling'}`}>
+                    {openingRollSettled ? view.openingRoll.p1[0] : tumbleVals.p1[0]}
+                  </span>
+                  <span class={`opening-die is-red ${openingRollSettled ? 'is-settled' : 'is-rolling'}`}>
+                    {openingRollSettled ? view.openingRoll.p1[1] : tumbleVals.p1[1]}
+                  </span>
+                </div>
+                <strong class="opening-roll-sum">
+                  {openingRollSettled
+                    ? `= ${view.openingRoll.p1[0] + view.openingRoll.p1[1]}`
+                    : '…'}
+                </strong>
+              </div>
+
+              <span class="opening-roll-vs" aria-hidden="true">VS</span>
+
+              <div
+                class={`opening-roll-side is-ai ${
+                  openingRollSettled && view.openingRoll.winner === 'p2' ? 'is-winner' : ''
+                }`}
+              >
+                <span class="opening-roll-who">AI</span>
+                <div class="opening-dice-pair">
+                  <span class={`opening-die is-blue ${openingRollSettled ? 'is-settled' : 'is-rolling'}`}>
+                    {openingRollSettled ? view.openingRoll.p2[0] : tumbleVals.p2[0]}
+                  </span>
+                  <span class={`opening-die is-red ${openingRollSettled ? 'is-settled' : 'is-rolling'}`}>
+                    {openingRollSettled ? view.openingRoll.p2[1] : tumbleVals.p2[1]}
+                  </span>
+                </div>
+                <strong class="opening-roll-sum">
+                  {openingRollSettled
+                    ? `= ${view.openingRoll.p2[0] + view.openingRoll.p2[1]}`
+                    : '…'}
+                </strong>
+              </div>
+            </div>
+            <div
+              class={`opening-roll-verdict ${
+                openingRollSettled
+                  ? view.openingRoll.winner === 'p1'
+                    ? 'is-human'
+                    : 'is-ai'
+                  : 'is-pending'
+              }`}
+            >
+              {openingRollSettled
+                ? view.openingRoll.winner === 'p1'
+                  ? EN_MESSAGES.openingRollYouStart
+                  : EN_MESSAGES.openingRollAiStarts
+                : EN_MESSAGES.openingRollRolling}
+            </div>
+          </div>
+        </div>
       )}
 
       {stinger && (

@@ -37,6 +37,7 @@ export function getPlayerView(state: MatchState, viewerId: PlayerId): PlayerView
     viewerId,
     turnNumber: state.turnNumber,
     turnPlayer: state.turnPlayer,
+    openingRoll: state.openingRoll ?? null,
     phase: state.phase,
     bluffMode: { ...state.bluffMode },
     self: {

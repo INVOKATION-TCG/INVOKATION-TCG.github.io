@@ -32,12 +32,14 @@ import type {
 export type { ClientSnapshot, InteractionSelectionState, MatchController, PendingExplosionEvent, UiLogEntry };
 
 const AI_STEP_DELAY_MS = 420;
+const OPENING_INTRO_MS = 2750;
 
 export class ClientMatchController implements MatchController {
   private matchState: MatchState | null = null;
   private snapshot: ClientSnapshot;
   private listeners = new Set<(snapshot: ClientSnapshot) => void>();
   private aiTimer: ReturnType<typeof setTimeout> | null = null;
+  private introTimer: ReturnType<typeof setTimeout> | null = null;
   private logSeqCounter = 0;
   private explosionSeqCounter = 0;
   private readonly aiDelayMs: number;
@@ -56,6 +58,7 @@ export class ClientMatchController implements MatchController {
     this.snapshot = {
       screen: 'MENU',
       matchSessionId: 0,
+      openingIntroActive: false,
       humanView: null,
       hasActiveMatch: false,
       humanLegalMoves: [],
@@ -107,6 +110,7 @@ export class ClientMatchController implements MatchController {
 
   startMatch(seed = Date.now() & 0x7fffffff): void {
     this.clearAiTimer();
+    this.clearIntroTimer();
     this.logSeqCounter = 0;
     this.pausedLog = [];
     this.pendingDropPowerSlot = null;
@@ -120,7 +124,16 @@ export class ClientMatchController implements MatchController {
     });
     this.matchState = state;
     const nextSessionId = ++this.matchSessionSeq;
-    this.emit({ hasUsedDragPlay: false, matchSessionId: nextSessionId });
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const shouldPlayIntro =
+      this.aiDelayMs > 0 && state.openingRoll != null && !prefersReducedMotion;
+    this.emit({
+      hasUsedDragPlay: false,
+      matchSessionId: nextSessionId,
+      openingIntroActive: shouldPlayIntro
+    });
     this.syncFromMatchState(null, { kind: 'IDLE' }, [
       {
         seq: ++this.logSeqCounter,
@@ -130,11 +143,21 @@ export class ClientMatchController implements MatchController {
       }
     ]);
     soundManager.startAmbientBgm();
-    this.scheduleAiIfNeeded();
+    if (shouldPlayIntro) {
+      this.introTimer = setTimeout(() => {
+        this.introTimer = null;
+        this.emit({ openingIntroActive: false });
+        this.scheduleAiIfNeeded();
+      }, OPENING_INTRO_MS);
+    } else {
+      this.scheduleAiIfNeeded();
+    }
   }
 
   resumeMatch(): void {
     if (!this.matchState || this.matchState.winner !== null) return;
+    this.clearIntroTimer();
+    this.emit({ openingIntroActive: false });
     this.syncFromMatchState(null, { kind: 'IDLE' }, this.pausedLog);
     soundManager.startAmbientBgm();
     this.scheduleAiIfNeeded();
@@ -143,6 +166,8 @@ export class ClientMatchController implements MatchController {
   surrender(): void {
     if (!this.matchState || this.matchState.winner !== null) return;
     this.clearAiTimer();
+    this.clearIntroTimer();
+    this.emit({ openingIntroActive: false });
     this.matchState = applyMove(this.matchState, 'p1', { type: 'SURRENDER' });
     const nextLog: UiLogEntry[] = [
       ...this.snapshot.log,
@@ -158,6 +183,7 @@ export class ClientMatchController implements MatchController {
 
   returnToMenu(): void {
     this.clearAiTimer();
+    this.clearIntroTimer();
     soundManager.stopAmbientBgm();
     this.pendingDropPowerSlot = null;
     const canResume = this.matchState !== null && this.matchState.winner === null;
@@ -170,6 +196,7 @@ export class ClientMatchController implements MatchController {
     this.emit({
       screen: 'MENU',
       hasActiveMatch: canResume,
+      openingIntroActive: false,
       humanView: null,
       humanLegalMoves: [],
       inspectedCardId: null,
@@ -1183,6 +1210,13 @@ export class ClientMatchController implements MatchController {
     }
   }
 
+  private clearIntroTimer(): void {
+    if (this.introTimer !== null) {
+      clearTimeout(this.introTimer);
+      this.introTimer = null;
+    }
+  }
+
   private describeRecentMoves(
     state: MatchState,
     _prevLogLen: number,
@@ -1292,6 +1326,7 @@ export class ClientMatchController implements MatchController {
 
   dispose(): void {
     this.clearAiTimer();
+    this.clearIntroTimer();
     soundManager.stopAmbientBgm();
     this.pendingDropPowerSlot = null;
     this.listeners.clear();

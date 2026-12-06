@@ -3,7 +3,8 @@ import {
   applyMove,
   createMatch,
   getDeckRecipe,
-  getLegalMoves
+  getLegalMoves,
+  getPlayerView
 } from '../src/index.js';
 import type { MatchState } from '../src/types.js';
 
@@ -226,5 +227,30 @@ describe('US1: Turn Loop, Dice Limits, Bluff Mode & Lv8 Victory', () => {
     expect(s2.turnNumber).toBe(2);
     expect(s2.turnPlayer).toBe('p2');
     expect(s2.phase).toBe('DICE');
+  });
+
+  it('records valid Turn 0 openingRoll dice in MatchState and PlayerView where lowest sum goes first', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const state = createMatch({
+        seed,
+        p1Deck: getDeckRecipe('gladiators-heart'),
+        p2Deck: getDeckRecipe('mages-wisdom')
+      });
+      const roll = state.openingRoll;
+      expect(roll).toBeDefined();
+      expect(roll).not.toBeNull();
+      if (!roll) continue;
+      for (const die of [...roll.p1, ...roll.p2]) {
+        expect(die).toBeGreaterThanOrEqual(1);
+        expect(die).toBeLessThanOrEqual(6);
+      }
+      const p1Sum = roll.p1[0] + roll.p1[1];
+      const p2Sum = roll.p2[0] + roll.p2[1];
+      expect(p1Sum).not.toBe(p2Sum);
+      const expectedWinner = p1Sum < p2Sum ? 'p1' : 'p2';
+      expect(roll.winner).toBe(expectedWinner);
+      expect(state.turnPlayer).toBe(expectedWinner);
+      expect(getPlayerView(state, 'p1').openingRoll).toEqual(roll);
+    }
   });
 });

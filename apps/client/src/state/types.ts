@@ -89,6 +89,7 @@ export interface PendingExplosionEvent {
 export interface ClientSnapshot {
   screen: 'MENU' | 'MATCH';
   matchSessionId: number;
+  openingIntroActive: boolean;
   humanView: PlayerView | null;
   hasActiveMatch: boolean;
   humanLegalMoves: LegalMoveDescriptor[];

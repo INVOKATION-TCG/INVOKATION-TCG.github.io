@@ -55,6 +55,7 @@ import type {
   MatchEvent,
   MatchState,
   Move,
+  OpeningRollResult,
   PlayerId,
   PlayerState,
   SequenceEntry
@@ -279,6 +280,7 @@ export function createMatch(config: MatchConfig): MatchState {
   [p2Deck, rngState] = shuffleSeeded(p2Built.deckIds, rngState);
 
   let startingPlayer: PlayerId | undefined = config.startingPlayer;
+  let openingRoll: OpeningRollResult | null = null;
   while (!startingPlayer) {
     let r1a: number, r1b: number, r2a: number, r2b: number;
     [r1a, rngState] = rollD6(rngState);
@@ -287,8 +289,13 @@ export function createMatch(config: MatchConfig): MatchState {
     [r2b, rngState] = rollD6(rngState);
     const sum1 = r1a + r1b;
     const sum2 = r2a + r2b;
-    if (sum1 < sum2) startingPlayer = 'p1';
-    else if (sum2 < sum1) startingPlayer = 'p2';
+    if (sum1 < sum2) {
+      startingPlayer = 'p1';
+      openingRoll = { p1: [r1a, r1b], p2: [r2a, r2b], winner: 'p1' };
+    } else if (sum2 < sum1) {
+      startingPlayer = 'p2';
+      openingRoll = { p1: [r1a, r1b], p2: [r2a, r2b], winner: 'p2' };
+    }
   }
 
   let state: MatchState = {
@@ -296,6 +303,7 @@ export function createMatch(config: MatchConfig): MatchState {
     rngState,
     turnNumber: 0,
     turnPlayer: startingPlayer,
+    openingRoll,
     phase: 'TURN_0',
     bluffMode: {
       p1: config.bluffMode?.p1 ?? true,

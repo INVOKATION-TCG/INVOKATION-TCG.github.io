@@ -180,11 +180,18 @@ export interface MatchEvent {
   payload?: Record<string, unknown>;
 }
 
+export interface OpeningRollResult {
+  p1: [number, number];
+  p2: [number, number];
+  winner: PlayerId;
+}
+
 export interface MatchState {
   seed: number;
   rngState: number;
   turnNumber: number;
   turnPlayer: PlayerId;
+  openingRoll?: OpeningRollResult | null;
   phase: TurnPhase;
   bluffMode: Record<PlayerId, boolean>;
   players: Record<PlayerId, PlayerState>;
@@ -215,6 +222,7 @@ export interface PlayerView {
   viewerId: PlayerId;
   turnNumber: number;
   turnPlayer: PlayerId;
+  openingRoll?: OpeningRollResult | null;
   phase: TurnPhase;
   bluffMode: Record<PlayerId, boolean>;
   self: PlayerState;

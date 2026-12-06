@@ -1,5 +1,5 @@
 import { getCardDefinition } from '@invokation/engine';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ClientMatchController } from '../src/state/match-controller.js';
 
 describe('ClientMatchController', () => {
@@ -760,5 +760,36 @@ describe('ClientMatchController', () => {
 
     controller.dispose();
     throw new Error('Expected at least one seed with a non-permanent Power Area card in Turn 1 Invocation');
+  });
+
+  it('activates openingIntroActive only when aiDelayMs > 0 and clears it after intro duration or returnToMenu', () => {
+    vi.useFakeTimers();
+    try {
+      const syncCtrl = new ClientMatchController({ aiDelayMs: 0 });
+      syncCtrl.startMatch(901);
+      expect(syncCtrl.getSnapshot().openingIntroActive).toBe(false);
+      syncCtrl.dispose();
+
+      const liveCtrl = new ClientMatchController({ aiDelayMs: 250 });
+      liveCtrl.startMatch(902);
+      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(true);
+      expect(liveCtrl.getSnapshot().humanView!.openingRoll).toBeDefined();
+
+      // Clearing timers via timer advance ends intro and keeps match active
+      vi.advanceTimersByTime(3000);
+      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(false);
+
+      // Starting another match and returning to menu clears intro immediately and keeps resume clean
+      liveCtrl.startMatch(903);
+      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(true);
+      liveCtrl.returnToMenu();
+      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(false);
+      liveCtrl.resumeMatch();
+      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(false);
+
+      liveCtrl.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

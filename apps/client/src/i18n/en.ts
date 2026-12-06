@@ -37,6 +37,11 @@ export interface LocaleMessages {
   confirmIppolitoShuffle: string;
   dragCardUpHint: string;
   swipeUpToPlay: string;
+  openingRollTitle: string;
+  openingRollRule: string;
+  openingRollRolling: string;
+  openingRollYouStart: string;
+  openingRollAiStarts: string;
   close: string;
   aiThinking: string;
   yourTurn: string;
@@ -114,6 +119,11 @@ export const EN_MESSAGES: LocaleMessages = {
   confirmIppolitoShuffle: 'Shuffle 2 & Draw 3',
   dragCardUpHint: 'Drag card up to play',
   swipeUpToPlay: 'or drag card up',
+  openingRollTitle: 'Opening Roll',
+  openingRollRule: 'Lowest total goes first',
+  openingRollRolling: 'Rolling dice to decide who starts…',
+  openingRollYouStart: 'You go first!',
+  openingRollAiStarts: 'AI goes first!',
   close: 'Close',
   aiThinking: 'AI thinking…',
   yourTurn: 'Your Turn',

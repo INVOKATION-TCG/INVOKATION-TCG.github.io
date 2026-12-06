@@ -67,6 +67,7 @@ interface ActiveDealAnim {
   arcHeight: number;
   playSound: boolean;
   soundPlayed: boolean;
+  launched: boolean;
   container: Container;
   backNode: Container;
   frontNode: Container | null;
@@ -358,9 +359,11 @@ export class ArenaScene {
       });
     }
 
-    // 3. Decks & Arks
-    this.renderDeckPile('p1', view.self.deck.length, this.layout.decks.p1);
-    this.renderDeckPile('p2', view.opponent.deckCount, this.layout.decks.p2);
+    // 3. Decks & Arks (include unlaunched dealing cards so deck count ticks down cleanly)
+    const pendingOnDeckP1 = this.activeDealAnims.filter((a) => a.owner === 'p1' && !a.launched).length;
+    const pendingOnDeckP2 = this.activeDealAnims.filter((a) => a.owner === 'p2' && !a.launched).length;
+    this.renderDeckPile('p1', view.self.deck.length + pendingOnDeckP1, this.layout.decks.p1);
+    this.renderDeckPile('p2', view.opponent.deckCount + pendingOnDeckP2, this.layout.decks.p2);
     this.renderArkPile('p1', view.self.ark, view, this.layout.arks.p1, a11y ? playableCardIds : undefined);
     this.renderArkPile('p2', view.opponent.ark, view, this.layout.arks.p2);
 
@@ -1462,6 +1465,7 @@ export class ArenaScene {
       arcHeight: owner === 'p1' ? 46 : 34,
       playSound,
       soundPlayed: false,
+      launched: false,
       container,
       backNode,
       frontNode
@@ -1501,8 +1505,8 @@ export class ArenaScene {
                 owner: 'p1',
                 view,
                 cardId,
-                startMs: now + slotOrder * 68,
-                durationMs: 360,
+                startMs: now + 180 + slotOrder * 135,
+                durationMs: 560,
                 targetX: pos.x,
                 targetY: pos.y,
                 playSound: slotOrder % 2 === 0
@@ -1514,8 +1518,8 @@ export class ArenaScene {
             this.enqueueDealFlight({
               owner: 'p2',
               view,
-              startMs: now + slotOrder * 68,
-              durationMs: 340,
+              startMs: now + 180 + slotOrder * 135,
+              durationMs: 540,
               targetX: this.layout.p2HandFan.x,
               targetY: this.layout.p2HandFan.y,
               playSound: false
@@ -1540,8 +1544,8 @@ export class ArenaScene {
               owner: 'p1',
               view,
               cardId,
-              startMs: now + p1Idx * 95,
-              durationMs: 360,
+              startMs: now + p1Idx * 170,
+              durationMs: 540,
               targetX: pos.x,
               targetY: pos.y,
               playSound: p1Idx < 3
@@ -1558,8 +1562,8 @@ export class ArenaScene {
         this.enqueueDealFlight({
           owner: 'p2',
           view,
-          startMs: now + i * 95,
-          durationMs: 340,
+          startMs: now + i * 170,
+          durationMs: 520,
           targetX: this.layout.p2HandFan.x,
           targetY: this.layout.p2HandFan.y,
           playSound: i === 0
@@ -1575,7 +1579,7 @@ export class ArenaScene {
 
   private updateDealAnimations(view: PlayerView): void {
     const now = performance.now();
-    let anyFinished = false;
+    let needsRerender = false;
 
     for (let i = this.activeDealAnims.length - 1; i >= 0; i--) {
       const anim = this.activeDealAnims[i]!;
@@ -1583,6 +1587,11 @@ export class ArenaScene {
       if (elapsed < 0) {
         anim.container.visible = false;
         continue;
+      }
+
+      if (!anim.launched) {
+        anim.launched = true;
+        needsRerender = true;
       }
 
       if (!anim.soundPlayed && anim.playSound) {
@@ -1595,7 +1604,7 @@ export class ArenaScene {
         this.dealLayer.removeChild(anim.container);
         anim.container.destroy({ children: true });
         this.activeDealAnims.splice(i, 1);
-        anyFinished = true;
+        needsRerender = true;
         continue;
       }
 
@@ -1607,22 +1616,56 @@ export class ArenaScene {
         }
       }
 
-      const ease = 1 - Math.pow(1 - t, 3);
-      const x = anim.fromX + (anim.targetX - anim.fromX) * ease;
-      const y = anim.fromY + (anim.targetY - anim.fromY) * ease - Math.sin(t * Math.PI) * anim.arcHeight;
-      const scaleXBase = anim.fromScaleX + (1 - anim.fromScaleX) * ease;
-      const scaleYBase = anim.fromScaleY + (1 - anim.fromScaleY) * ease;
+      // Phase 1 (0..0.18): peel-off lift directly from the top of the Deck
+      // Phase 2 (0.18..1): curved flight smoothly to the Hand
+      const peelPhaseEnd = 0.18;
+      const liftDirX = anim.targetX >= anim.fromX ? 6 : -6;
+      const liftOriginX = anim.fromX + liftDirX;
+      const liftOriginY = anim.fromY - 26;
+
+      let x: number;
+      let y: number;
+      let easeFlight = 0;
+      let scaleXBase: number;
+      let scaleYBase: number;
+
+      if (t < peelPhaseEnd) {
+        const peelP = t / peelPhaseEnd;
+        const peelEase = Math.sin((peelP * Math.PI) / 2);
+        x = anim.fromX + (liftOriginX - anim.fromX) * peelEase;
+        y = anim.fromY + (liftOriginY - anim.fromY) * peelEase;
+        scaleXBase = anim.fromScaleX * (1 + peelEase * 0.12);
+        scaleYBase = anim.fromScaleY * (1 + peelEase * 0.12);
+      } else {
+        const flightT = (t - peelPhaseEnd) / (1 - peelPhaseEnd);
+        easeFlight = 1 - Math.pow(1 - flightT, 3);
+        const startSX = anim.fromScaleX * 1.12;
+        const startSY = anim.fromScaleY * 1.12;
+        x = liftOriginX + (anim.targetX - liftOriginX) * easeFlight;
+        y =
+          liftOriginY +
+          (anim.targetY - liftOriginY) * easeFlight -
+          Math.sin(flightT * Math.PI) * anim.arcHeight;
+        scaleXBase = startSX + (1 - startSX) * easeFlight;
+        scaleYBase = startSY + (1 - startSY) * easeFlight;
+      }
 
       if (anim.frontNode) {
         let flipFactor = 1;
-        if (t < 0.45) {
+        if (t < 0.48) {
           anim.backNode.visible = true;
           anim.frontNode.visible = false;
-          flipFactor = Math.max(0.05, Math.cos((t / 0.45) * (Math.PI / 2)));
+        } else if (t < 0.64) {
+          anim.backNode.visible = true;
+          anim.frontNode.visible = false;
+          flipFactor = Math.max(0.05, Math.cos(((t - 0.48) / 0.16) * (Math.PI / 2)));
+        } else if (t < 0.84) {
+          anim.backNode.visible = false;
+          anim.frontNode.visible = true;
+          flipFactor = Math.max(0.05, Math.sin(((t - 0.64) / 0.2) * (Math.PI / 2)));
         } else {
           anim.backNode.visible = false;
           anim.frontNode.visible = true;
-          flipFactor = Math.max(0.05, Math.sin(((t - 0.45) / 0.55) * (Math.PI / 2)));
         }
         anim.container.scale.set(scaleXBase * flipFactor, scaleYBase);
       } else {
@@ -1630,11 +1673,11 @@ export class ArenaScene {
       }
 
       anim.container.position.set(x, y);
-      anim.container.rotation = anim.startRotation * (1 - ease);
+      anim.container.rotation = anim.startRotation * (1 - easeFlight);
       anim.container.visible = true;
     }
 
-    if (anyFinished) {
+    if (needsRerender) {
       this.rerenderLast();
     }
   }
