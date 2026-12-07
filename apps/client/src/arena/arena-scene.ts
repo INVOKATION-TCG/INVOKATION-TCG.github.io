@@ -919,7 +919,7 @@ export class ArenaScene {
         fontFamily: 'system-ui, sans-serif',
         fontSize: 10,
         fontWeight: '700',
-        fill: canRoll ? 0xfbbf24 : 0xfde68a
+        fill: canRoll ? 0xf0cb72 : 0xefe3c8
       }
     });
     info.anchor.set(0.5);

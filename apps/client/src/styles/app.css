@@ -1931,23 +1931,25 @@ dialog.game-dialog::backdrop {
   border-radius: 7px;
   display: grid;
   place-items: center;
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-weight: 800;
   font-size: 0.96rem;
-  color: #ffffff;
+  color: #f6edd9;
   box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.28),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.45),
-    0 3px 8px rgba(0, 0, 0, 0.5);
+    inset 0 0 0 1.5px rgba(240, 203, 114, 0.24),
+    inset 0 2px 3px rgba(255, 245, 220, 0.24),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.52),
+    0 3px 8px rgba(0, 0, 0, 0.58);
 }
 
 .opening-die.is-blue {
-  background: linear-gradient(145deg, #2563eb, #1d4ed8);
-  border: 1px solid #93c5fd;
+  background: linear-gradient(145deg, #2e5ea8, #163469);
+  border: 1.5px solid rgba(212, 164, 66, 0.85);
 }
 
 .opening-die.is-red {
-  background: linear-gradient(145deg, #dc2626, #991b1b);
-  border: 1px solid #fca5a5;
+  background: linear-gradient(145deg, #b92b27, #6e1414);
+  border: 1.5px solid rgba(212, 164, 66, 0.85);
 }
 
 @media (prefers-reduced-motion: no-preference) {
