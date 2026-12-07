@@ -64,6 +64,7 @@ export class ClientMatchController implements MatchController {
       humanLegalMoves: [],
       inspectedCardId: null,
       inspectedMap: false,
+      inspectedMapOwner: 'p1',
       inspectedAnchor: null,
       hasUsedDragPlay: false,
       selection: { kind: 'IDLE' },
@@ -201,6 +202,7 @@ export class ClientMatchController implements MatchController {
       humanLegalMoves: [],
       inspectedCardId: null,
       inspectedMap: false,
+      inspectedMapOwner: 'p1',
       inspectedAnchor: null,
       hasUsedDragPlay: false,
       selection: { kind: 'IDLE' },
@@ -232,6 +234,7 @@ export class ClientMatchController implements MatchController {
     this.emit({
       inspectedCardId: null,
       inspectedMap: false,
+      inspectedMapOwner: 'p1',
       inspectedAnchor: null,
       selection: { kind: 'DEV_AI_HAND' }
     });
@@ -278,11 +281,12 @@ export class ClientMatchController implements MatchController {
     });
   }
 
-  inspectMap(anchor: ScreenAnchor | null = null): void {
+  inspectMap(anchor: ScreenAnchor | null = null, owner: PlayerId = 'p1'): void {
     soundManager.play('sfx-card-tap');
     this.emit({
       inspectedCardId: null,
       inspectedMap: true,
+      inspectedMapOwner: owner,
       inspectedAnchor: anchor,
       errorMessage: null
     });
@@ -452,6 +456,7 @@ export class ClientMatchController implements MatchController {
       hasUsedDragPlay: true,
       inspectedCardId: null,
       inspectedMap: false,
+      inspectedMapOwner: 'p1',
       inspectedAnchor: null,
       errorMessage: null
     });
@@ -946,6 +951,9 @@ export class ClientMatchController implements MatchController {
         pathId === 'WARRIOR' || pathId === 'MERCHANT' ? 'DECK' : 'ARK';
       const meta = EN_MESSAGES.mapPaths[pathId];
       this.emit({
+        inspectedCardId: null,
+        inspectedMap: false,
+        inspectedAnchor: null,
         selection: {
           kind: 'SELECT_CARD_POOL',
           title: meta.title,
@@ -959,6 +967,7 @@ export class ClientMatchController implements MatchController {
       return;
     }
 
+    this.emit({ inspectedCardId: null, inspectedMap: false, inspectedAnchor: null });
     this.dispatchExplicitMove(mapMoves[0]!.move);
   }
 

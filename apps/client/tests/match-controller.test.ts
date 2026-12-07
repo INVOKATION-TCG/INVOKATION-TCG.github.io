@@ -792,4 +792,31 @@ describe('ClientMatchController', () => {
       vi.useRealTimers();
     }
   });
+
+  it('inspects player and AI Hero Map owners and closes map wheel when selecting a path', () => {
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setDeckSelection('mages-wisdom', 'gladiators-heart');
+    controller.startMatch(415);
+    controller.toggleBluffMode();
+    while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+    if (controller.getSnapshot().humanView!.phase === 'DICE') {
+      controller.rollDice();
+      controller.advancePhase();
+      while (controller.getSnapshot().aiThinking) controller.stepAiOnce();
+    }
+
+    controller.inspectMap({ x: 300, y: 200 }, 'p2');
+    expect(controller.getSnapshot().inspectedMap).toBe(true);
+    expect(controller.getSnapshot().inspectedMapOwner).toBe('p2');
+
+    controller.inspectMap({ x: 600, y: 300 }, 'p1');
+    expect(controller.getSnapshot().inspectedMap).toBe(true);
+    expect(controller.getSnapshot().inspectedMapOwner).toBe('p1');
+
+    controller.selectMapPath('WARRIOR');
+    const snap = controller.getSnapshot();
+    expect(snap.inspectedMap).toBe(false);
+    expect(snap.selection.kind).toBe('SELECT_CARD_POOL');
+    controller.dispose();
+  });
 });

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { HERO_MAP_FILENAME, getCardArtworkUrl } from '../arena/assets.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
@@ -12,8 +11,7 @@ interface ZoomedCardOverlayProps {
 
 export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayProps) {
   const cardId = snapshot.inspectedCardId;
-  const isMap = snapshot.inspectedMap;
-  const activeKey = isMap ? '__HERO_MAP__' : cardId;
+  const activeKey = cardId;
   const view = snapshot.humanView;
 
   const armedRef = useRef(false);
@@ -98,51 +96,45 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeKey, controller, isClosing]);
 
-  if (!activeKey || !view) return null;
-  const inst = cardId
-    ? (view.visibleCards[cardId] ?? (snapshot.devRevealAiHand ? snapshot.devAiCards[cardId] : undefined))
-    : undefined;
-  if (!isMap && !inst) return null;
+  if (!cardId || !view) return null;
+  const inst =
+    view.visibleCards[cardId] ?? (snapshot.devRevealAiHand ? snapshot.devAiCards[cardId] : undefined);
+  if (!inst) return null;
 
   // Find direct legal moves for this card so player can act right from the zoomed card
-  const cardActions =
-    cardId && !isMap
-      ? snapshot.humanLegalMoves.filter((d) => {
-          const m = d.move;
-          if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') {
-            return m.cardInstanceId === cardId;
-          }
-          if (
-            m.type === 'ACTIVATE_HERO_SKILL' ||
-            m.type === 'ACTIVATE_POWER_AREA_CARD' ||
-            m.type === 'ACTIVATE_ARK_ALIGNER'
-          ) {
-            return m.cardInstanceId === cardId;
-          }
-          if (m.type === 'DECLARE_ATTACK') {
-            return m.attackerInstanceId === cardId;
-          }
-          return false;
-        })
-      : [];
+  const cardActions = snapshot.humanLegalMoves.filter((d) => {
+    const m = d.move;
+    if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') {
+      return m.cardInstanceId === cardId;
+    }
+    if (
+      m.type === 'ACTIVATE_HERO_SKILL' ||
+      m.type === 'ACTIVATE_POWER_AREA_CARD' ||
+      m.type === 'ACTIVATE_ARK_ALIGNER'
+    ) {
+      return m.cardInstanceId === cardId;
+    }
+    if (m.type === 'DECLARE_ATTACK') {
+      return m.attackerInstanceId === cardId;
+    }
+    return false;
+  });
 
   // Detect if card belongs to an Arena Column so player can inspect full Column Stack directly
   let columnStackInfo: { title: string; cardIds: string[] } | null = null;
-  if (cardId && !isMap) {
-    for (let cIdx = 0; cIdx < view.self.columns.length; cIdx++) {
-      const col = view.self.columns[cIdx]!;
-      if (col.cards.includes(cardId)) {
-        columnStackInfo = { title: `Your Column ${cIdx + 1} Stack (${col.cards.length})`, cardIds: col.cards };
-        break;
-      }
+  for (let cIdx = 0; cIdx < view.self.columns.length; cIdx++) {
+    const col = view.self.columns[cIdx]!;
+    if (col.cards.includes(cardId)) {
+      columnStackInfo = { title: `Your Column ${cIdx + 1} Stack (${col.cards.length})`, cardIds: col.cards };
+      break;
     }
-    if (!columnStackInfo) {
-      for (let cIdx = 0; cIdx < view.opponent.columns.length; cIdx++) {
-        const col = view.opponent.columns[cIdx]!;
-        if (col.cards.includes(cardId)) {
-          columnStackInfo = { title: `AI Column ${cIdx + 1} Stack (${col.cards.length})`, cardIds: col.cards };
-          break;
-        }
+  }
+  if (!columnStackInfo) {
+    for (let cIdx = 0; cIdx < view.opponent.columns.length; cIdx++) {
+      const col = view.opponent.columns[cIdx]!;
+      if (col.cards.includes(cardId)) {
+        columnStackInfo = { title: `AI Column ${cIdx + 1} Stack (${col.cards.length})`, cardIds: col.cards };
+        break;
       }
     }
   }
@@ -175,7 +167,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   // Place action buttons to the right (or left if near right edge)
   const actionsOnLeft = clampedX > vw * 0.62;
   const canDragToPlay = Boolean(
-    snapshot.selection.kind === 'IDLE' && cardId && !isMap && cardActions.length > 0 && !isClosing
+    snapshot.selection.kind === 'IDLE' && cardId && cardActions.length > 0 && !isClosing
   );
   const isDragArmed = isDragging && dragOffsetY <= -65;
 
@@ -282,25 +274,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
             }
           }}
         >
-          {isMap ? (
-            <div class="composed-card is-map-card">
-              <img
-                src={getCardArtworkUrl(HERO_MAP_FILENAME)}
-                alt={EN_MESSAGES.heroMapTitle}
-                class="composed-card-base"
-              />
-              <div class="composed-card-title">{EN_MESSAGES.heroMapTitle}</div>
-              <div class="composed-card-text is-long is-map-rules">
-                {EN_MESSAGES.heroMapDescription}
-              </div>
-              <div class="composed-card-footer">
-                <span>MAWIEN0035</span>
-                <span>© 2026 JUAN MANUEL RIOS</span>
-              </div>
-            </div>
-          ) : (
-            <CardFace instance={inst!} view={view} />
-          )}
+          <CardFace instance={inst} view={view} />
         </div>
 
         {snapshot.selection.kind === 'IDLE' && cardId && (cardActions.length > 0 || columnStackInfo !== null) && (

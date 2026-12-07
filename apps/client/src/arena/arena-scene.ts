@@ -10,7 +10,7 @@ import { Container, Graphics, Sprite, Text, type Application, type FederatedPoin
 import type { ClientSnapshot, MatchController, ScreenAnchor } from '../state/types.js';
 import { soundManager } from '../audio/sound-manager.js';
 import { ARENA_BG_FILENAME, CARD_REVERSE_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
-import { createCardNode, getCroppedCardTexture } from './card-sprite.js';
+import { createCardNode, getHeroMapDiscTexture } from './card-sprite.js';
 import { createDie25DNode } from './dice-sprite.js';
 import {
   computeArenaLayout,
@@ -98,6 +98,8 @@ export class ArenaScene {
   private prevP1DeckIds = new Set<string>();
   private prevP2HandCount = 0;
   private prevP2DeckCount = 0;
+  private p1MapLifelineActive = false;
+  private p1MapRadius = 0;
 
   constructor(
     private readonly app: Application,
@@ -160,6 +162,7 @@ export class ArenaScene {
       this.lastExplosionSeq = 0;
       this.lastRolledSignature = '';
       this.diceAnimActive = false;
+      this.p1MapLifelineActive = false;
       return;
     }
 
@@ -543,155 +546,176 @@ export class ArenaScene {
 
   private renderHeroMap(pid: PlayerId, view: PlayerView, slot: ProjectedSlot): void {
     const used = pid === 'p1' ? view.self.mapUsedPaths : view.opponent.mapUsedPaths;
-    // Quadrants matching MAWIIT0035.png & Rulebook 2.4 diagram:
-    // q3 Top-left: Herald (ship), q4 Top-right: Mage (tree), q2 Bottom-left: Merchant (scales), q1 Bottom-right: Warrior (sword/shield)
-    const paths: Array<{ id: MapPathId; code: string; label: string; dx: number; dy: number }> = [
-      { id: 'HERALD', code: 'q3', label: 'HER', dx: -1, dy: -1 },
-      { id: 'MAGE', code: 'q4', label: 'MAG', dx: 1, dy: -1 },
-      { id: 'MERCHANT', code: 'q2', label: 'MER', dx: -1, dy: 1 },
-      { id: 'WARRIOR', code: 'q1', label: 'WAR', dx: 1, dy: 1 }
+    // Quadrants matching MAWIIT0035.webp & Peirce radial layout:
+    // q3 Top-left: Herald (ship, blue), q4 Top-right: Mage (tree, green),
+    // q2 Bottom-left: Merchant (scales, amber), q1 Bottom-right: Warrior (sword/shield, red)
+    const paths: Array<{
+      id: MapPathId;
+      code: string;
+      startAngle: number;
+      endAngle: number;
+      dx: number;
+      dy: number;
+      color: number;
+    }> = [
+      { id: 'HERALD', code: 'q3', startAngle: Math.PI, endAngle: Math.PI * 1.5, dx: -1, dy: -1, color: 0x38bdf8 },
+      { id: 'MAGE', code: 'q4', startAngle: Math.PI * 1.5, endAngle: Math.PI * 2, dx: 1, dy: -1, color: 0x4ade80 },
+      { id: 'MERCHANT', code: 'q2', startAngle: Math.PI * 0.5, endAngle: Math.PI, dx: -1, dy: 1, color: 0xfbbf24 },
+      { id: 'WARRIOR', code: 'q1', startAngle: 0, endAngle: Math.PI * 0.5, dx: 1, dy: 1, color: 0xf87171 }
     ];
 
-    const openMapZoom = (targetContainer: Container) => {
-      const globalPos = targetContainer.getGlobalPosition();
-      const wt = targetContainer.worldTransform;
-      const scaleX = Math.hypot(wt.a, wt.b) || 1;
-      const scaleY = Math.hypot(wt.c, wt.d) || 1;
-      this.controller.inspectMap({
-        x: globalPos.x,
-        y: globalPos.y,
-        width: slot.width * scaleX,
-        height: slot.height * scaleY
-      });
-    };
+    const radius = Math.round(Math.min(slot.width, slot.height) * (pid === 'p1' ? 0.56 : 0.45));
+    const a11y = Boolean(this.lastSnapshot?.accessibilityEnabled);
+    const legalPaths = new Set<MapPathId>();
+    if (pid === 'p1' && this.lastSnapshot) {
+      for (const d of this.lastSnapshot.humanLegalMoves) {
+        if (d.move.type === 'ACTIVATE_MAP_PATH') {
+          legalPaths.add(d.move.pathId);
+        }
+      }
+    }
 
-    const frame = new Graphics();
-    frame.roundRect(-slot.width / 2, -slot.height / 2, slot.width, slot.height, 8);
-    frame.fill({ color: 0x1a140d, alpha: 0.92 });
-    frame.stroke({ color: 0xd4a442, width: 2 });
-    frame.position.set(slot.x, slot.y);
-    frame.eventMode = 'static';
-    frame.cursor = 'pointer';
-    frame.on('pointertap', (e) => {
-      e.stopPropagation();
-      openMapZoom(frame);
-    });
-    this.boardLayer.addChild(frame);
+    const canUseAny = legalPaths.size > 0;
+    const isEmergencyDouble =
+      pid === 'p1' && view.self.columns.every((c) => c.cards.length === 0) && canUseAny;
+    const hasLegalInvoke =
+      pid === 'p1' &&
+      (this.lastSnapshot?.humanLegalMoves.some((d) => d.move.type === 'INVOKE_HERO') ?? false);
+    const isLifeline =
+      pid === 'p1' &&
+      canUseAny &&
+      (view.phase === 'INVOCATION' || view.phase === 'RESPITE') &&
+      view.turnPlayer === 'p1' &&
+      !view.self.hasInvokedThisTurn &&
+      !hasLegalInvoke;
+
+    if (pid === 'p1') {
+      this.p1MapLifelineActive = isLifeline;
+      this.p1MapRadius = radius;
+    }
+
+    const medallion = new Container();
+    medallion.position.set(slot.x, slot.y);
+
+    // Subtle 2.5D contact shadow under circular stone relic
+    const shadow = new Graphics();
+    shadow.circle(3, 5, radius + 3);
+    shadow.fill({ color: 0x000000, alpha: 0.48 });
+    medallion.addChild(shadow);
+
+    const backing = new Graphics();
+    backing.circle(0, 0, radius);
+    backing.fill({ color: 0x1a140d, alpha: 0.96 });
+    medallion.addChild(backing);
 
     const mapTex = requestCardTexture(HERO_MAP_FILENAME, () => this.rerenderLast());
     if (mapTex) {
-      const sprite = new Sprite(getCroppedCardTexture(mapTex));
+      const circleMask = new Graphics();
+      circleMask.circle(0, 0, radius - 1.5);
+      circleMask.fill({ color: 0xffffff });
+      const sprite = new Sprite(getHeroMapDiscTexture(mapTex));
       sprite.anchor.set(0.5);
-      sprite.width = slot.width - 4;
-      sprite.height = slot.height - 4;
-      sprite.position.set(slot.x, slot.y);
-      this.boardLayer.addChild(sprite);
+      sprite.width = (radius - 1.5) * 2;
+      sprite.height = (radius - 1.5) * 2;
+      sprite.mask = circleMask;
+      medallion.addChild(circleMask, sprite);
     }
 
-    const mapTitleTxt = new Text({
-      text: "The Hero's Map",
-      style: {
-        fontFamily: '"Arial Narrow", system-ui, sans-serif',
-        fontSize: Math.max(9.5, Math.round(slot.width * 0.095)),
-        fontWeight: '800',
-        fill: 0x0f172a,
-        align: 'center'
-      }
-    });
-    mapTitleTxt.anchor.set(0.5);
-    const maxMapTitleW = slot.width * 0.72;
-    if (mapTitleTxt.width > maxMapTitleW) {
-      mapTitleTxt.scale.set(maxMapTitleW / mapTitleTxt.width);
-    }
-    mapTitleTxt.position.set(slot.x, slot.y - slot.height * 0.375);
-    this.boardLayer.addChild(mapTitleTxt);
-
-    // Interactive quadrant overlays aligned over the central wheel of cropped MAWIIT0035.webp
-    const qw = (slot.width - 14) / 2;
-    const qh = (slot.height * 0.56) / 2;
-    const wheelCenterY = slot.y + slot.height * 0.09;
-
+    // Quadrant states rendered as true 90° pie wedges over the carved wheel
+    const wedgesG = new Graphics();
     for (const q of paths) {
       const isUsed = used[q.id];
-      const canUse =
-        pid === 'p1' &&
-        (this.lastSnapshot?.humanLegalMoves.some(
-          (d) => d.move.type === 'ACTIVATE_MAP_PATH' && d.move.pathId === q.id
-        ) ??
-          false);
+      const canUse = legalPaths.has(q.id);
+      wedgesG.moveTo(0, 0);
+      wedgesG.arc(0, 0, radius - 1.5, q.startAngle, q.endAngle);
+      wedgesG.closePath();
 
-      const isDimmedMap =
-        pid === 'p1' && !isUsed && !canUse && Boolean(this.lastSnapshot?.accessibilityEnabled);
-      const qBox = new Graphics();
-      qBox.roundRect(-qw / 2, -qh / 2, qw, qh, 4);
-      qBox.fill({
-        color: isUsed || isDimmedMap ? 0x090d14 : canUse ? 0xfbbf24 : 0x000000,
-        alpha: isUsed ? 0.62 : canUse ? 0.28 : isDimmedMap ? 0.22 : 0.04
-      });
-      qBox.stroke({
-        color: canUse ? 0xfbbf24 : isUsed ? 0x64748b : 0xfde68a,
-        width: canUse ? 2.4 : 0.75,
-        alpha: canUse ? 0.98 : isDimmedMap ? 0.2 : 0.35
-      });
-      qBox.position.set(slot.x + q.dx * (qw / 2 + 1), wheelCenterY + q.dy * (qh / 2 + 1));
-
-      if (isUsed || !mapTex) {
-        const txt = new Text({
-          text: isUsed ? '✓' : `${q.code.toUpperCase()} ${q.label}`,
-          style: {
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 10,
-            fontWeight: '800',
-            fill: isUsed ? 0xfde68a : 0xf8fafc
-          }
-        });
-        txt.anchor.set(0.5);
-        txt.position.copyFrom(qBox.position);
-        this.cardsLayer.addChild(txt);
-      } else {
-        const codeTag = new Text({
-          text: q.code,
-          style: {
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 8,
-            fontWeight: '800',
-            fill: canUse ? 0xfbbf24 : 0xe2e8f0
-          }
-        });
-        codeTag.anchor.set(q.dx < 0 ? 0 : 1, q.dy < 0 ? 0 : 1);
-        codeTag.position.set(
-          qBox.position.x + q.dx * (qw / 2 - 3),
-          qBox.position.y + q.dy * (qh / 2 - 2)
+      if (isUsed) {
+        wedgesG.fill({ color: 0x090d14, alpha: 0.74 });
+      } else if (canUse) {
+        wedgesG.fill({ color: q.color, alpha: 0.2 });
+        wedgesG.moveTo(
+          Math.cos(q.startAngle + 0.06) * (radius - 2.5),
+          Math.sin(q.startAngle + 0.06) * (radius - 2.5)
         );
-        codeTag.alpha = canUse ? 0.95 : 0.55;
-        this.cardsLayer.addChild(codeTag);
-      }
-
-      if (canUse) {
-        qBox.eventMode = 'static';
-        qBox.cursor = 'pointer';
-        qBox.on('pointertap', (e) => {
-          e.stopPropagation();
-          this.controller.selectMapPath(q.id);
-        });
+        wedgesG.arc(0, 0, radius - 2.5, q.startAngle + 0.06, q.endAngle - 0.06);
+        wedgesG.stroke({ color: q.color, width: 3.2, alpha: 0.96 });
       } else {
-        qBox.eventMode = 'static';
-        qBox.cursor = 'pointer';
-        qBox.on('pointertap', (e) => {
-          e.stopPropagation();
-          openMapZoom(frame);
-        });
+        wedgesG.fill({ color: 0x090d14, alpha: a11y && pid === 'p1' ? 0.44 : 0.22 });
       }
-
-      this.cardsLayer.addChild(qBox);
     }
 
+    // Peirce Cartesian crosshair axes
+    wedgesG.moveTo(-(radius - 2), 0);
+    wedgesG.lineTo(radius - 2, 0);
+    wedgesG.moveTo(0, -(radius - 2));
+    wedgesG.lineTo(0, radius - 2);
+    wedgesG.stroke({ color: 0xfde68a, width: 1.4, alpha: 0.48 });
+
+    // Outer carved metallic bezel rim
+    wedgesG.circle(0, 0, radius);
+    wedgesG.stroke({
+      color: isLifeline ? 0xfbbf24 : canUseAny ? 0xfde68a : 0xa17c38,
+      width: isLifeline ? 3 : 2.3
+    });
+
+    // Central Sun-Eye emergency indicator ring (bright gold when 0-Column 2x Rule applies)
+    wedgesG.circle(0, 0, radius * 0.21);
+    wedgesG.stroke({
+      color: isEmergencyDouble ? 0xfbbf24 : 0xd4a442,
+      width: isEmergencyDouble ? 2.6 : 1.3,
+      alpha: isEmergencyDouble ? 0.98 : 0.55
+    });
+    if (isEmergencyDouble) {
+      wedgesG.fill({ color: 0xfbbf24, alpha: 0.22 });
+    }
+    medallion.addChild(wedgesG);
+
+    for (const q of paths) {
+      if (used[q.id]) {
+        const sealTxt = new Text({
+          text: '✓',
+          style: { fontFamily: 'system-ui, sans-serif', fontSize: 11, fontWeight: '900', fill: 0xfde68a }
+        });
+        sealTxt.anchor.set(0.5);
+        sealTxt.position.set(q.dx * radius * 0.46, q.dy * radius * 0.46);
+        sealTxt.alpha = 0.82;
+        medallion.addChild(sealTxt);
+      }
+    }
+
+    medallion.eventMode = 'static';
+    medallion.cursor = 'pointer';
+    medallion.on('pointertap', (e) => {
+      e.stopPropagation();
+      const globalPos = medallion.getGlobalPosition();
+      const wt = medallion.worldTransform;
+      const scaleX = Math.hypot(wt.a, wt.b) || 1;
+      const scaleY = Math.hypot(wt.c, wt.d) || 1;
+      this.controller.inspectMap(
+        {
+          x: globalPos.x,
+          y: globalPos.y,
+          width: radius * 2 * scaleX,
+          height: radius * 2 * scaleY
+        },
+        pid
+      );
+    });
+    this.boardLayer.addChild(medallion);
+
+    const remaining = paths.filter((q) => !used[q.id]).length;
     const title = new Text({
-      text: `${pid === 'p1' ? 'YOUR' : 'AI'} MAP`,
-      style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xfde68a }
+      text: `${pid === 'p1' ? 'YOUR' : 'AI'} MAP (${remaining}/4)${isEmergencyDouble ? ' · 2×' : ''}`,
+      style: {
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: 10,
+        fontWeight: '700',
+        fill: isLifeline ? 0xfbbf24 : 0xfde68a
+      }
     });
     title.anchor.set(0.5);
-    title.position.set(slot.x, slot.y + slot.height / 2 + 11);
+    title.position.set(slot.x, slot.y + radius + 12);
     this.cardsLayer.addChild(title);
   }
 
@@ -706,7 +730,11 @@ export class ArenaScene {
       }
       this.renderDiceArea(view, this.layout.diceArea);
     }
-    if ((view.priority.kind === 'PRE_ATTACK' && view.priority.pendingAttack) || this.activeExplosion) {
+    if (
+      (view.priority.kind === 'PRE_ATTACK' && view.priority.pendingAttack) ||
+      this.activeExplosion ||
+      (this.p1MapLifelineActive && !this.prefersReducedMotion())
+    ) {
       this.renderCombatFx(view);
     }
     if (this.activeDealAnims.length > 0) {
@@ -772,6 +800,15 @@ export class ArenaScene {
           this.fxLayer.addChild(arrowG);
         }
       }
+    }
+
+    if (this.p1MapLifelineActive && !this.prefersReducedMotion()) {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0052);
+      const mapSlot = this.layout.maps.p1;
+      const ring = new Graphics();
+      ring.circle(mapSlot.x, mapSlot.y, this.p1MapRadius + 4 + pulse * 6);
+      ring.stroke({ color: 0xfbbf24, width: 2.8, alpha: 0.72 * (1 - pulse * 0.55) });
+      this.fxLayer.addChild(ring);
     }
 
     if (this.activeExplosion) {

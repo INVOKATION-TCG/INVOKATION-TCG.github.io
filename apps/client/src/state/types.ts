@@ -95,6 +95,7 @@ export interface ClientSnapshot {
   humanLegalMoves: LegalMoveDescriptor[];
   inspectedCardId: string | null;
   inspectedMap: boolean;
+  inspectedMapOwner: PlayerId;
   inspectedAnchor: ScreenAnchor | null;
   hasUsedDragPlay: boolean;
   selection: InteractionSelectionState;
@@ -122,7 +123,7 @@ export interface MatchController {
   toggleBluffMode(): void;
   toggleAccessibilityMode(): void;
   inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
-  inspectMap(anchor?: ScreenAnchor | null): void;
+  inspectMap(anchor?: ScreenAnchor | null, owner?: PlayerId): void;
   openZoneInspector(title: string, cardInstanceIds: string[]): void;
   previewPoolCard(cardInstanceId: string | null): void;
   confirmPoolCardPreview(): void;

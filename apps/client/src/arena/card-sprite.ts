@@ -4,6 +4,7 @@ import { CARD_REVERSE_FILENAME, requestCardTexture } from './assets.js';
 
 const CARD_ART_CROP_RATIO = 0.712;
 const CROPPED_CARD_TEXTURES = new WeakMap<Texture, Texture>();
+const MAP_DISC_TEXTURES = new WeakMap<Texture, Texture>();
 
 export function getCroppedCardTexture(baseTex: Texture): Texture {
   const cached = CROPPED_CARD_TEXTURES.get(baseTex);
@@ -14,6 +15,29 @@ export function getCroppedCardTexture(baseTex: Texture): Texture {
     frame: new Rectangle(baseTex.frame.x, baseTex.frame.y, baseTex.frame.width, cropH)
   });
   CROPPED_CARD_TEXTURES.set(baseTex, cropped);
+  return cropped;
+}
+
+export function getHeroMapDiscTexture(baseTex: Texture): Texture {
+  const cached = MAP_DISC_TEXTURES.get(baseTex);
+  if (cached) return cached;
+  const cropSize = Math.max(
+    1,
+    Math.round(Math.min(baseTex.frame.width * 0.822, baseTex.frame.height * 0.589))
+  );
+  const cropX = Math.max(
+    baseTex.frame.x,
+    Math.round(baseTex.frame.x + baseTex.frame.width * 0.498 - cropSize / 2)
+  );
+  const cropY = Math.max(
+    baseTex.frame.y,
+    Math.round(baseTex.frame.y + baseTex.frame.height * 0.4405 - cropSize / 2)
+  );
+  const cropped = new Texture({
+    source: baseTex.source,
+    frame: new Rectangle(cropX, cropY, cropSize, cropSize)
+  });
+  MAP_DISC_TEXTURES.set(baseTex, cropped);
   return cropped;
 }
 

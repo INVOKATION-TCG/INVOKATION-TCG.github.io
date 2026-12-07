@@ -3,6 +3,7 @@ import { APP_VERSION, RELEASE_DATE } from '../config/version.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { DeckMenu } from './DeckMenu.js';
+import { HeroMapWheelOverlay } from './HeroMapWheelOverlay.js';
 import { HudOverlay } from './HudOverlay.js';
 import { MatchResultModal } from './MatchResultModal.js';
 import { SelectionModals } from './SelectionModals.js';
@@ -53,6 +54,7 @@ export function App({ controller }: AppProps) {
         <>
           <HudOverlay snapshot={snapshot} controller={controller} />
           <ZoomedCardOverlay snapshot={snapshot} controller={controller} />
+          <HeroMapWheelOverlay snapshot={snapshot} controller={controller} />
           <SelectionModals snapshot={snapshot} controller={controller} />
           <MatchResultModal snapshot={snapshot} controller={controller} />
         </>
