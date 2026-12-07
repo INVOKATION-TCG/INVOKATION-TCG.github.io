@@ -74,14 +74,15 @@ dialog.game-dialog {
   display: grid;
   place-items: safe center;
   padding: 0.75rem;
-  background: radial-gradient(circle at top, rgba(46, 160, 102, 0.16), rgba(14, 12, 9, 0.97));
+  background: radial-gradient(circle at top, rgba(46, 160, 102, 0.14), rgba(14, 12, 9, 0.56));
   overflow-y: auto;
 }
 
 .menu-card {
   inline-size: min(1160px, 95dvw);
   container-type: inline-size;
-  background: var(--panel-bg);
+  background: rgba(18, 15, 11, 0.8);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--panel-border);
   border-radius: 14px;
   padding: 1.25rem 1.5rem;
@@ -2024,7 +2025,7 @@ dialog.game-dialog::backdrop {
   display: grid;
   place-items: safe center;
   padding: 0.65rem;
-  background: rgba(10, 8, 6, 0.76);
+  background: rgba(10, 8, 6, 0.48);
   backdrop-filter: blur(4px);
 }
 
@@ -2034,9 +2035,10 @@ dialog.game-dialog::backdrop {
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 16px;
-  background: rgba(18, 15, 11, 0.97);
-  border: 1px solid rgba(212, 164, 66, 0.5);
-  box-shadow: inset 0 0 0 1px rgba(240, 203, 114, 0.14), 0 22px 54px rgba(0, 0, 0, 0.8);
+  background: rgba(18, 15, 11, 0.74);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 164, 66, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(240, 203, 114, 0.16), 0 22px 54px rgba(0, 0, 0, 0.65);
   padding: 0.75rem 1rem 0.85rem;
   display: flex;
   flex-direction: column;
@@ -2217,10 +2219,10 @@ dialog.game-dialog::backdrop {
   text-align: left;
   padding: 0.5rem 0.65rem;
   border-radius: 10px;
-  background: rgba(24, 20, 14, 0.92);
+  background: rgba(24, 20, 14, 0.66);
   border: 1.5px solid rgba(196, 154, 69, 0.28);
   color: var(--text-main);
-  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
 }
 
 .map-quad-btn.is-ready:hover,
@@ -2230,32 +2232,68 @@ dialog.game-dialog::backdrop {
   outline: none;
 }
 
+.map-quad-btn.is-herald {
+  background: linear-gradient(135deg, rgba(29, 78, 216, 0.16), rgba(14, 35, 77, 0.34));
+  border-color: rgba(56, 189, 248, 0.32);
+}
 .map-quad-btn.is-herald.is-ready {
-  border-color: rgba(56, 189, 248, 0.65);
+  background: linear-gradient(135deg, rgba(29, 78, 216, 0.34), rgba(14, 35, 77, 0.52));
+  border-color: rgba(56, 189, 248, 0.78);
+}
+.map-quad-btn.is-herald .map-quad-head strong {
+  color: #bae6fd;
 }
 .map-quad-btn.is-herald.is-ready.is-hovered {
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.44), rgba(20, 48, 102, 0.62));
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.38);
 }
 
+.map-quad-btn.is-mage {
+  background: linear-gradient(135deg, rgba(22, 101, 52, 0.18), rgba(12, 42, 24, 0.34));
+  border-color: rgba(74, 222, 128, 0.32);
+}
 .map-quad-btn.is-mage.is-ready {
-  border-color: rgba(74, 222, 128, 0.65);
+  background: linear-gradient(135deg, rgba(22, 101, 52, 0.38), rgba(12, 46, 26, 0.54));
+  border-color: rgba(74, 222, 128, 0.78);
+}
+.map-quad-btn.is-mage .map-quad-head strong {
+  color: #bbf7d0;
 }
 .map-quad-btn.is-mage.is-ready.is-hovered {
-  box-shadow: 0 0 16px rgba(74, 222, 128, 0.35);
+  background: linear-gradient(135deg, rgba(22, 130, 66, 0.48), rgba(16, 62, 34, 0.64));
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.38);
 }
 
+.map-quad-btn.is-merchant {
+  background: linear-gradient(135deg, rgba(180, 115, 24, 0.18), rgba(56, 36, 10, 0.34));
+  border-color: rgba(251, 191, 36, 0.34);
+}
 .map-quad-btn.is-merchant.is-ready {
-  border-color: rgba(251, 191, 36, 0.72);
+  background: linear-gradient(135deg, rgba(180, 115, 24, 0.36), rgba(66, 42, 10, 0.52));
+  border-color: rgba(251, 191, 36, 0.8);
+}
+.map-quad-btn.is-merchant .map-quad-head strong {
+  color: #fde68a;
 }
 .map-quad-btn.is-merchant.is-ready.is-hovered {
-  box-shadow: 0 0 16px rgba(251, 191, 36, 0.35);
+  background: linear-gradient(135deg, rgba(202, 130, 28, 0.46), rgba(82, 52, 12, 0.62));
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.38);
 }
 
+.map-quad-btn.is-warrior {
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.18), rgba(54, 14, 14, 0.34));
+  border-color: rgba(248, 113, 113, 0.34);
+}
 .map-quad-btn.is-warrior.is-ready {
-  border-color: rgba(248, 113, 113, 0.72);
+  background: linear-gradient(135deg, rgba(153, 27, 27, 0.38), rgba(62, 14, 14, 0.54));
+  border-color: rgba(248, 113, 113, 0.8);
+}
+.map-quad-btn.is-warrior .map-quad-head strong {
+  color: #fecaca;
 }
 .map-quad-btn.is-warrior.is-ready.is-hovered {
-  box-shadow: 0 0 16px rgba(248, 113, 113, 0.35);
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.48), rgba(78, 16, 16, 0.64));
+  box-shadow: 0 0 18px rgba(248, 113, 113, 0.38);
 }
 
 .map-quad-btn.is-used {
