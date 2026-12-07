@@ -4,14 +4,14 @@
 
 **INVOKATION™ TCG** is the digital adaptation of the collectible card game **INVOKATION™ Trading Card Game**, built with a pure, deterministic TypeScript rules engine, a 2.5D PixiJS v8 + Preact Colosseum Arena client, and native Android packaging via Capacitor 7.
 
-**Current Milestone:** **Stage 1 — Alpha Prototype** (`001-core-engine` + `002-arena-ui` + `003-capacitor-android`)
+**Current Milestone:** **Stage 2 / Alpha Playtest** (`001`–`006` specs: Core Engine, 2.5D Arena UI, Android APK, Rules/UX Fixes, Playtest Upgrades & Card-Art Theme)
 
 ---
 
 ## Play & Download
 
 - **Web Client (GitHub Pages):** https://invokation-tcg.github.io/
-- **Android APK (`v0.1.0-alpha`):** [Download `invokation-alpha-debug.apk`](https://github.com/INVOKATION-TCG/INVOKATION-TCG.github.io/releases/download/v0.1.0-alpha/invokation-alpha-debug.apk) ([Release notes](https://github.com/INVOKATION-TCG/INVOKATION-TCG.github.io/releases/tag/v0.1.0-alpha))
+- **Android APK (`v0.1.2-alpha`):** [Download `invokation-alpha-debug.apk`](https://github.com/INVOKATION-TCG/INVOKATION-TCG.github.io/releases/download/v0.1.2-alpha/invokation-alpha-debug.apk) ([Release notes](https://github.com/INVOKATION-TCG/INVOKATION-TCG.github.io/releases/tag/v0.1.2-alpha))
 
 ---
 
@@ -25,15 +25,17 @@
   - Up to **3 Columns of Invocation** (`Lv1`–`Lv8`) including Discontinuous Column repair and immediate `Lv8` victory.
   - **Alpha Hero** combat, **Ownership vs. Command** zone tracking, shared **2-slot Power Area**, **Hero's Map** (`4` once-per-match Paths), and **LIFO Activation Sequences**.
   - Configurable **Bluff Mode** priority windows and a heuristic AI opponent.
-- **Card Catalog & Alpha Decks:**
-  - Data-driven CSV-to-JSON pipeline producing **62 unique cards** (`cards.json`) and **4 validated 38-card decks** (`decks.json`).
-  - **37 playable Alpha cards** across **Gladiator's Heart** (`gladiators-heart-alpha`) and **Mage's Wisdom** (`mages-wisdom-alpha`).
+- **Card Catalog & Official Decks:**
+  - Data-driven CSV-to-JSON pipeline producing **62 unique cards** (`cards.json`) and **2 full 38-card official decks** (`decks.json`).
+  - All **62 cards** implemented across **Gladiator's Heart** (`gladiators-heart`) and **Mage's Wisdom** (`mages-wisdom`).
 - **2.5D Arena UI (`@invokation/client`):**
-  - Top-down tilted Colosseum Arena rendered with **PixiJS v8** + responsive **Preact** landscape HUD and accessible `<dialog>` modals.
-  - Animated 2.5D cubic d6 dice rolls, official 4-quadrant Hero's Map (`MAWIIT0035.png`), dynamic card framing over clean PNG artwork, in-place card zoom, and synthesized WAV SFX/BGM via `@pixi/sound`.
+  - Top-down tilted Colosseum Arena rendered with **PixiJS v8** (WebGL antialiasing) + responsive **Preact** landscape HUD styled in **Bronze, Obsidian & Runic Emerald** with `Cinzel` display typography.
+  - Drag-up-to-play from hand or card zoom (direct Column & Power Area Slot drops), animated **Deck-to-Hand dealing** with simultaneous **Turn 0 Opening Dice Roll**, Turn/Phase stinger banners, and 2.5D gemstone-framed d6 dice.
+  - **Circular Hero's Map** medallion (`MAWIIT0035.webp`) with expanded **4-quadrant Radial Wheel**, live eligible target counts, and anti-dead-turn Lifeline pulse.
+  - Split-view Deck/Ark card picker, in-place card zoom, press-and-hold phase/surrender confirmations, Resume Match, and MP3 SFX/BGM with volume sliders via `@pixi/sound`.
 - **Android Native App (`io.invokation.tcg`):**
   - **Capacitor 7** Android wrapper locked to `sensorLandscape` with immersive fullscreen system-bar hiding.
-  - 100% offline asset bundle (`93` PNG assets + `7` WAV audio files), branded launcher icons/dark `#0B1118` splash screen, hardware Back-button navigation chain, and automated GitHub Actions `.apk` builds.
+  - 100% offline asset bundle (WebP artwork/UI + MP3 audio), branded launcher icons/dark `#0e0c09` splash screen, hardware Back-button navigation chain, and automated GitHub Actions `.apk` builds.
 
 ---
 
@@ -46,11 +48,11 @@ INVOKATION-TCG.github.io/
 ├── apps/
 │   └── client/          # Vite + PixiJS v8 + Preact + @pixi/sound web app & Capacitor 7 Android wrapper
 │       └── android/     # Native Android project (io.invokation.tcg)
-├── assets/              # Clean card artwork PNGs, UI icons, Colosseum background, audio WAVs
+├── assets/              # Clean card artwork WebPs, UI icons, Colosseum background, MP3 audio
 ├── data/raw/            # Source CSV card catalogs (Gladiator's Heart & Mage's Wisdom)
 ├── docs/                # Constitution, GDD, SDD, architecture & rulebook references
-├── specs/               # GitHub Spec Kit specs, plans, contracts & tasks (001, 002, 003)
-└── .github/workflows/   # Automated GitHub Pages deployment & Android Debug APK builds
+├── specs/               # GitHub Spec Kit specs, plans, contracts & tasks (001–006)
+└── .github/             # Issue templates (rules, AI, UX, ideas) & CI/Pages/APK workflows
 ```
 
 ---
@@ -83,7 +85,7 @@ pnpm build:cards
 # Start Vite dev server (open in landscape browser or mobile devtools)
 pnpm --filter @invokation/client dev
 
-# Run workspace typechecking and full Vitest suite (20 engine + 11 client tests)
+# Run workspace typechecking and full Vitest suite (46 engine + 32 client tests)
 pnpm typecheck
 pnpm test
 
