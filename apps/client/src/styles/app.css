@@ -1204,14 +1204,17 @@ dialog.game-dialog::backdrop {
 /* Split Side-by-Side Card Pool Selector & Instant Preview */
 .pool-split-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(215px, 268px);
+  grid-template-columns: minmax(0, 1fr) minmax(225px, 275px);
   gap: 0.85rem;
-  align-items: stretch;
+  align-items: start;
 }
 
 .pool-split-layout .card-pool-grid {
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  max-block-size: min(56dvh, 430px);
+  align-items: start;
+  align-content: start;
+  align-self: start;
+  max-block-size: min(58dvh, 450px);
 }
 
 .pool-split-preview-pane {
@@ -1252,7 +1255,7 @@ dialog.game-dialog::backdrop {
 }
 
 .pool-preview-card-wrap {
-  inline-size: min(176px, 32dvh * 0.716);
+  inline-size: min(232px, 44dvh * 0.716);
   aspect-ratio: 1343 / 1875;
   border-radius: 9px;
   overflow: clip;
@@ -1262,7 +1265,7 @@ dialog.game-dialog::backdrop {
 
 @media (max-height: 480px) {
   .pool-preview-card-wrap {
-    inline-size: min(124px, 34dvh * 0.716);
+    inline-size: min(176px, 42dvh * 0.716);
   }
 }
 

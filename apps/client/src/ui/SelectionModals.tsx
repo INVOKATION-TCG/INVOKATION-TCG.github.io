@@ -173,25 +173,13 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                     <div class="pool-preview-card-wrap">
                       <CardFace instance={previewInst} view={view} />
                     </div>
-                    <div class="pool-preview-details">
-                      <h2>{previewDef.name}</h2>
-                      <p class="pool-preview-meta">
-                        {previewDef.category}
-                        {previewDef.level !== null ? ` · Level ${previewDef.level}` : ''}
-                        {previewDef.force !== null ? ` · Force ${previewDef.force}` : ''}
-                        {previewDef.heroType ? ` · ${previewDef.heroType}` : ''}
-                        {previewDef.civilization ? ` · ${previewDef.civilization}` : ''}
-                        {previewDef.isPermanent ? ' · Permanent' : ''}
-                      </p>
-                      <p class="pool-preview-text">{previewDef.text}</p>
-                      <button
-                        type="button"
-                        class="primary-btn pool-confirm-btn"
-                        onClick={() => controller.confirmPoolCardPreview()}
-                      >
-                        {previewOpts.length > 1 ? EN_MESSAGES.chooseOptions : EN_MESSAGES.confirmSelection}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      class="primary-btn pool-confirm-btn"
+                      onClick={() => controller.confirmPoolCardPreview()}
+                    >
+                      {previewOpts.length > 1 ? EN_MESSAGES.chooseOptions : EN_MESSAGES.confirmSelection}
+                    </button>
                   </div>
                 ) : (
                   <p class="pool-preview-empty">Tap any card on the left to inspect & confirm.</p>
