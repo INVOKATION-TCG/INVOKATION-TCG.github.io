@@ -291,15 +291,15 @@ export class ArenaScene {
           const stackPill = new Container();
           const pillBg = new Graphics();
           pillBg.roundRect(-stackBtnW / 2, -stackBtnH / 2, stackBtnW, stackBtnH, 6);
-          pillBg.fill({ color: 0x0f172a, alpha: 0.92 });
-          pillBg.stroke({ color: pid === 'p1' ? 0xfbbf24 : 0x38bdf8, width: 1.3 });
+          pillBg.fill({ color: 0x14110c, alpha: 0.94 });
+          pillBg.stroke({ color: pid === 'p1' ? 0xd4a442 : 0x2ea066, width: 1.3 });
           const pillText = new Text({
             text: `COL ${colIdx + 1} (${col.cards.length})`,
             style: {
               fontFamily: 'system-ui, sans-serif',
               fontSize: 9.5,
               fontWeight: '800',
-              fill: pid === 'p1' ? 0xfde68a : 0xbae6fd
+              fill: pid === 'p1' ? 0xf0cb72 : 0xa7f3d0
             }
           });
           pillText.anchor.set(0.5);
@@ -330,7 +330,7 @@ export class ArenaScene {
       this.drawSlotFrame(
         slot,
         `POWER ${slotIdx + 1}`,
-        isSelectableSlot ? 0x38bdf8 : 0x475569,
+        isSelectableSlot ? 0x34d399 : 0x8c6220,
         isSelectableSlot ? 0.35 : 0.2,
         () => {
           if (isSelectableSlot) {
@@ -520,7 +520,7 @@ export class ArenaScene {
     const openArk = () =>
       this.controller.openZoneInspector(`${pid === 'p1' ? 'Your' : 'AI'} Ark (${arkIds.length})`, arkIds);
 
-    this.drawSlotFrame(slot, `ARK (${arkIds.length})`, 0x6366f1, 0.2, openArk);
+    this.drawSlotFrame(slot, `ARK (${arkIds.length})`, 0x8b6a3e, 0.2, openArk);
     const topId = arkIds[arkIds.length - 1];
     if (topId && view.visibleCards[topId]) {
       const canActivateTopArk = pid === 'p1' && playableIds?.has(topId);
@@ -942,8 +942,8 @@ export class ArenaScene {
     if (fanCards === 0) {
       const emptyFrame = new Graphics();
       emptyFrame.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 6);
-      emptyFrame.fill({ color: 0x0f172a, alpha: 0.45 });
-      emptyFrame.stroke({ color: 0x475569, width: 1.5 });
+      emptyFrame.fill({ color: 0x14110c, alpha: 0.52 });
+      emptyFrame.stroke({ color: 0x8c6220, width: 1.5 });
       fanRoot.addChild(emptyFrame);
     } else {
       for (let i = 0; i < fanCards; i++) {
@@ -969,8 +969,8 @@ export class ArenaScene {
 
     const pillBg = new Graphics();
     pillBg.roundRect(-24, 18, 48, 22, 11);
-    pillBg.fill({ color: 0x0f172a, alpha: 0.96 });
-    pillBg.stroke({ color: 0xa855f7, width: 1.8 });
+    pillBg.fill({ color: 0x14110c, alpha: 0.96 });
+    pillBg.stroke({ color: 0x9b6dff, width: 1.6 });
 
     const countTxt = new Text({
       text: `x${total}`,
@@ -1335,10 +1335,10 @@ export class ArenaScene {
         10
       );
       if (isHovered) {
-        g.fill({ color: 0x38bdf8, alpha: 0.22 });
-        g.stroke({ color: 0x38bdf8, width: 3.4, alpha: 0.98 });
+        g.fill({ color: 0x34d399, alpha: 0.22 });
+        g.stroke({ color: 0x34d399, width: 3.4, alpha: 0.98 });
       } else {
-        g.stroke({ color: 0x38bdf8, width: 1.8, alpha: 0.48 });
+        g.stroke({ color: 0x34d399, width: 1.8, alpha: 0.5 });
       }
     }
 
@@ -1346,9 +1346,9 @@ export class ArenaScene {
     g.moveTo(160, 560);
     g.lineTo(1120, 560);
     g.stroke({
-      color: drag.isArmed ? 0xfbbf24 : 0x38bdf8,
+      color: drag.isArmed ? 0xd4a442 : 0x2ea066,
       width: drag.isArmed ? 2.6 : 1.6,
-      alpha: drag.isArmed ? 0.78 : 0.34
+      alpha: drag.isArmed ? 0.82 : 0.38
     });
 
     if (drag.isArmed) {
@@ -1356,9 +1356,9 @@ export class ArenaScene {
       const gh = drag.cardH * 1.16;
       g.roundRect(ghost.x - gw / 2 - 4, ghost.y - gh / 2 - 4, gw + 8, gh + 8, 12);
       g.stroke({
-        color: drag.hoveredPowerSlotIndex !== null ? 0x38bdf8 : 0xfbbf24,
+        color: drag.hoveredPowerSlotIndex !== null ? 0x34d399 : 0xd4a442,
         width: 3.5,
-        alpha: 0.75
+        alpha: 0.8
       });
     }
   }

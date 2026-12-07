@@ -82,11 +82,11 @@ export function createCardNode(opts: CardRenderOptions): Container {
     const halo = new Graphics();
     if (highlight === 'PLAYABLE') {
       halo.roundRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 12);
-      halo.stroke({ color: 0x38bdf8, width: 5, alpha: 0.35 });
+      halo.stroke({ color: 0x2ea066, width: 5, alpha: 0.38 });
       halo.roundRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 9);
-      halo.stroke({ color: 0x7dd3fc, width: 2.8, alpha: 0.98 });
+      halo.stroke({ color: 0x4ade80, width: 2.8, alpha: 0.96 });
     } else {
-      const haloColor = highlight === 'TARGET' ? 0xef4444 : 0xfbbf24;
+      const haloColor = highlight === 'TARGET' ? 0xdc2626 : 0xd4a442;
       halo.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 10);
       halo.stroke({ color: haloColor, width: 3, alpha: 0.95 });
     }
@@ -96,8 +96,8 @@ export function createCardNode(opts: CardRenderOptions): Container {
   // Card backing
   const bg = new Graphics();
   bg.roundRect(-w / 2, -h / 2, w, h, 7);
-  bg.fill({ color: 0x16202e });
-  bg.stroke({ color: faceDown ? 0x94a3b8 : accentColor, width: 2 });
+  bg.fill({ color: 0x16120c });
+  bg.stroke({ color: faceDown ? 0x8c6220 : accentColor, width: 2 });
   root.addChild(bg);
 
   const textureKey = faceDown ? CARD_REVERSE_FILENAME : def?.artworkFile;

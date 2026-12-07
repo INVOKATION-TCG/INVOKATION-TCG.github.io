@@ -1,14 +1,16 @@
 :root {
   color-scheme: dark;
-  --bg-deep: #0b1118;
-  --panel-bg: rgba(15, 24, 36, 0.92);
-  --panel-border: rgba(148, 163, 184, 0.25);
-  --gold: #f59e0b;
-  --sky: #38bdf8;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --accent-color: #f59e0b;
-  --focus-color: #38bdf8;
+  --bg-deep: #0e0c09;
+  --panel-bg: rgba(18, 15, 11, 0.94);
+  --panel-border: rgba(196, 154, 69, 0.42);
+  --gold: #d4a442;
+  --gold-bright: #f0cb72;
+  --sky: #2ea066;
+  --text-main: #f3ead6;
+  --text-muted: #b5a68a;
+  --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --accent-color: #d4a442;
+  --focus-color: #e6c985;
 }
 
 *,
@@ -72,7 +74,7 @@ dialog.game-dialog {
   display: grid;
   place-items: safe center;
   padding: 0.75rem;
-  background: radial-gradient(circle at top, rgba(30, 58, 95, 0.45), rgba(11, 17, 24, 0.96));
+  background: radial-gradient(circle at top, rgba(46, 160, 102, 0.16), rgba(14, 12, 9, 0.97));
   overflow-y: auto;
 }
 
@@ -81,12 +83,14 @@ dialog.game-dialog {
   container-type: inline-size;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 1.25rem 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 203, 114, 0.12),
+    0 24px 60px rgba(0, 0, 0, 0.72);
 }
 
 .menu-header {
@@ -96,14 +100,18 @@ dialog.game-dialog {
 .menu-header .eyebrow {
   margin: 0;
   font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  color: var(--gold);
+  letter-spacing: 0.16em;
+  color: var(--gold-bright);
   font-weight: 700;
 }
 
 .menu-header h1 {
   margin: 0.15rem 0;
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
   font-size: clamp(1.35rem, 3.2cqi, 2.15rem);
+  color: var(--gold-bright);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
 
 .menu-header .subtitle {
@@ -139,8 +147,8 @@ dialog.game-dialog {
   gap: 0.55rem;
   padding: 0.75rem;
   border-radius: 12px;
-  border: 2px solid var(--panel-border);
-  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid var(--panel-border);
+  background: rgba(22, 18, 13, 0.88);
   color: var(--text-main);
   cursor: pointer;
   min-block-size: 44px;
@@ -149,13 +157,13 @@ dialog.game-dialog {
 
 .deck-option:hover {
   transform: translateY(-2px);
-  border-color: rgba(245, 158, 11, 0.55);
+  border-color: rgba(212, 164, 66, 0.72);
 }
 
 .deck-option.is-selected {
-  border-color: var(--gold);
-  background: rgba(245, 158, 11, 0.16);
-  box-shadow: 0 0 22px rgba(245, 158, 11, 0.22);
+  border-color: var(--gold-bright);
+  background: rgba(212, 164, 66, 0.16);
+  box-shadow: 0 0 22px rgba(212, 164, 66, 0.28);
 }
 
 .deck-cover {
@@ -231,28 +239,33 @@ button:disabled {
 }
 
 .danger-btn {
-  background: rgba(185, 28, 28, 0.86);
-  border-color: rgba(248, 113, 113, 0.65);
-  color: #fee2e2;
+  background: linear-gradient(180deg, #b92b27 0%, #861816 100%);
+  border-color: rgba(240, 160, 140, 0.55);
+  color: #fef2f2;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 220, 0.25), 0 3px 10px rgba(0, 0, 0, 0.45);
 }
 
 .danger-btn:hover {
-  background: rgba(220, 38, 38, 0.94);
+  background: linear-gradient(180deg, #cf342f 0%, #991b1b 100%);
   border-color: #fca5a5;
 }
 
 .primary-btn {
-  background: linear-gradient(135deg, #d97706, #f59e0b);
-  color: #090d14;
+  background: linear-gradient(180deg, #e8be63 0%, #c68d2c 55%, #9b6a19 100%);
+  border-color: rgba(245, 218, 141, 0.85);
+  color: #161108;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.45), 0 3px 10px rgba(0, 0, 0, 0.45);
 }
 
 .accent-btn {
-  background: linear-gradient(135deg, #0284c7, #38bdf8);
-  color: #090d14;
+  background: linear-gradient(180deg, #39b879 0%, #1f7a53 60%, #15593c 100%);
+  border-color: rgba(126, 224, 173, 0.7);
+  color: #f4fbf7;
+  box-shadow: inset 0 1px 0 rgba(220, 255, 238, 0.3), 0 3px 10px rgba(0, 0, 0, 0.45);
 }
 
 .ghost-btn {
-  background: rgba(30, 41, 59, 0.88);
+  background: rgba(28, 24, 18, 0.92);
   color: var(--text-main);
   border-color: var(--panel-border);
 }
@@ -261,7 +274,7 @@ button:disabled {
   min-block-size: 32px;
   min-inline-size: 32px;
   padding: 0.2rem 0.45rem;
-  background: rgba(30, 41, 59, 0.85);
+  background: rgba(28, 24, 18, 0.9);
   color: var(--text-main);
   border-color: var(--panel-border);
 }
@@ -270,7 +283,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  background: rgba(30, 41, 59, 0.88);
+  background: rgba(28, 24, 18, 0.92);
   border: 1px solid var(--panel-border);
   border-radius: 999px;
   padding: 0.3rem 0.7rem;
@@ -287,8 +300,8 @@ input[type='checkbox'][switch].ui-switch {
   inline-size: 36px;
   block-size: 20px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.9);
-  border: 1.5px solid rgba(148, 163, 184, 0.55);
+  background: rgba(20, 17, 12, 0.94);
+  border: 1.5px solid rgba(196, 154, 69, 0.45);
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color 140ms ease-out, border-color 140ms ease-out;
@@ -302,13 +315,13 @@ input[type='checkbox'][switch].ui-switch::before {
   inline-size: 14px;
   block-size: 14px;
   border-radius: 50%;
-  background: #e2e8f0;
+  background: #e2d5b8;
   transition: transform 150ms ease-out, background-color 140ms ease-out;
 }
 
 input[type='checkbox'][switch].ui-switch:checked {
-  background: rgba(245, 158, 11, 0.85);
-  border-color: var(--gold);
+  background: rgba(46, 160, 102, 0.85);
+  border-color: #7ee0ad;
 }
 
 input[type='checkbox'][switch].ui-switch:checked::before {
@@ -325,7 +338,7 @@ input[type='checkbox'][switch].ui-switch:checked::before {
 
 input[type='checkbox'][switch]:focus-visible,
 button:focus-visible {
-  outline: 3px solid var(--focus-color, #38bdf8);
+  outline: 3px solid var(--focus-color, #e6c985);
   outline-offset: 2px;
 }
 
@@ -365,12 +378,12 @@ button:focus-visible {
 }
 
 .priority-pill.is-human {
-  border-color: var(--sky);
-  color: #bae6fd;
+  border-color: rgba(46, 160, 102, 0.75);
+  color: #c9f2dc;
 }
 
 .priority-pill.is-ai {
-  border-color: #a855f7;
+  border-color: rgba(168, 85, 247, 0.72);
   color: #e9d5ff;
 }
 
@@ -398,12 +411,13 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  background: rgba(15, 23, 42, 0.94);
+  background: rgba(18, 15, 11, 0.95);
   border: 1px solid var(--gold);
   border-radius: 10px;
   padding: 0.35rem 0.75rem;
   font-size: 0.78rem;
   font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 .error-toast {
@@ -462,7 +476,8 @@ button:focus-visible {
   gap: 0.35rem;
   padding: 0.2rem 0.4rem;
   border-radius: 6px;
-  background: rgba(30, 41, 59, 0.75);
+  background: rgba(28, 24, 18, 0.85);
+  border: 1px solid rgba(196, 154, 69, 0.16);
 }
 
 .sequence-list li.is-negated {
@@ -543,7 +558,7 @@ button:focus-visible {
 
 .zoom-card-frame {
   border-radius: 10px;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78), 0 0 0 2px rgba(245, 158, 11, 0.65);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), 0 0 0 2px rgba(212, 164, 66, 0.72);
   overflow: clip;
   cursor: pointer;
   transform-origin: center center;
@@ -834,12 +849,15 @@ button:focus-visible {
 dialog.game-dialog {
   border: 1px solid var(--panel-border);
   border-radius: 14px;
-  background: #101926;
+  background: #14110c;
   color: var(--text-main);
   padding: 1rem;
   inline-size: min(560px, 92dvw);
   max-block-size: 86dvh;
   overflow-y: auto;
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 203, 114, 0.14),
+    0 24px 56px rgba(0, 0, 0, 0.82);
 }
 
 dialog.game-dialog.is-card-picker {
@@ -870,9 +888,9 @@ dialog.game-dialog.is-card-picker {
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.08em;
-  background: rgba(245, 158, 11, 0.18);
-  border: 1px solid rgba(245, 158, 11, 0.5);
-  color: #fde68a;
+  background: rgba(212, 164, 66, 0.18);
+  border: 1px solid rgba(212, 164, 66, 0.52);
+  color: #f0cb72;
   flex-shrink: 0;
 }
 
@@ -882,8 +900,8 @@ dialog.game-dialog.is-card-picker {
   align-items: center;
   gap: 0.35rem;
   padding: 0.35rem;
-  background: rgba(15, 23, 42, 0.85);
-  border: 2px solid var(--panel-border);
+  background: rgba(22, 18, 13, 0.9);
+  border: 1.5px solid var(--panel-border);
   border-radius: 10px;
   color: var(--text-main);
   cursor: pointer;
@@ -893,8 +911,8 @@ dialog.game-dialog.is-card-picker {
 .card-pool-tile:hover,
 .card-pool-tile:focus-visible {
   transform: translateY(-2px);
-  border-color: var(--gold);
-  box-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 18px rgba(212, 164, 66, 0.3);
   outline: none;
 }
 
@@ -927,7 +945,10 @@ dialog.game-dialog::backdrop {
 
 .dialog-content h1 {
   margin: 0 0 0.5rem;
-  font-size: 1.1rem;
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+  font-size: 1.12rem;
+  color: var(--gold-bright);
 }
 
 .dialog-sub {
@@ -973,16 +994,16 @@ dialog.game-dialog::backdrop {
   align-items: center;
   gap: 0.25rem;
   padding: 0.35rem;
-  background: rgba(30, 41, 59, 0.75);
-  border: 2px solid var(--panel-border);
+  background: rgba(24, 20, 14, 0.85);
+  border: 1.5px solid var(--panel-border);
   border-radius: 8px;
   color: var(--text-main);
   font-size: 0.7rem;
 }
 
 .zone-card-tile.is-picked {
-  border-color: var(--gold);
-  background: rgba(245, 158, 11, 0.2);
+  border-color: var(--gold-bright);
+  background: rgba(212, 164, 66, 0.2);
 }
 
 .zone-card-tile img {
@@ -1078,8 +1099,8 @@ dialog.game-dialog::backdrop {
   gap: 0.55rem;
   padding: 0.38rem 0.55rem;
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(22, 18, 13, 0.86);
+  border: 1px solid rgba(196, 154, 69, 0.24);
 }
 
 .deck-recipe-qty {
@@ -1108,10 +1129,11 @@ dialog.game-dialog::backdrop {
   inset-inline-start: calc(8px + env(safe-area-inset-left, 0px));
   transform: translateY(-50%);
   z-index: 12;
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(18, 15, 11, 0.9);
   border: 1px solid var(--panel-border);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 0.45rem 0.5rem;
+  box-shadow: inset 0 0 0 1px rgba(240, 203, 114, 0.1), 0 10px 26px rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
 }
 
@@ -1141,9 +1163,9 @@ dialog.game-dialog::backdrop {
 
 .phase-rail-btn {
   width: 100%;
-  background: rgba(14, 165, 233, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  color: #bae6fd;
+  background: rgba(31, 122, 83, 0.22);
+  border: 1px solid rgba(74, 222, 128, 0.52);
+  color: #d1fae5;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1155,9 +1177,9 @@ dialog.game-dialog::backdrop {
 }
 
 .phase-rail-item.is-current .phase-rail-label {
-  background: rgba(245, 158, 11, 0.2);
-  border: 1px solid rgba(251, 191, 36, 0.7);
-  color: #fde68a;
+  background: rgba(212, 164, 66, 0.22);
+  border: 1px solid rgba(240, 203, 114, 0.72);
+  color: #f6e2ab;
   font-weight: 800;
 }
 
@@ -1197,8 +1219,8 @@ dialog.game-dialog::backdrop {
   justify-content: center;
   padding: 0.55rem;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(20, 17, 12, 0.92);
+  border: 1px solid rgba(196, 154, 69, 0.34);
   max-block-size: min(56dvh, 430px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1258,8 +1280,10 @@ dialog.game-dialog::backdrop {
 
 .pool-preview-details h2 {
   margin: 0;
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
   font-size: 0.96rem;
-  color: var(--gold);
+  color: var(--gold-bright);
   text-align: center;
 }
 
@@ -1267,7 +1291,7 @@ dialog.game-dialog::backdrop {
   margin: 0;
   font-size: 0.73rem;
   font-weight: 700;
-  color: #93c5fd;
+  color: #a7f3d0;
   text-align: center;
 }
 
@@ -1297,9 +1321,9 @@ dialog.game-dialog::backdrop {
 }
 
 .card-pool-tile.is-picked {
-  border-color: var(--gold);
-  background: rgba(245, 158, 11, 0.18);
-  box-shadow: 0 0 16px rgba(251, 191, 36, 0.28);
+  border-color: var(--gold-bright);
+  background: rgba(212, 164, 66, 0.18);
+  box-shadow: 0 0 16px rgba(212, 164, 66, 0.32);
 }
 
 .menu-toggles {
@@ -1330,9 +1354,9 @@ dialog.game-dialog::backdrop {
   max-inline-size: min(300px, 88dvw);
   border-radius: 12px;
   border: 1px solid var(--panel-border);
-  background: rgba(15, 23, 42, 0.96);
+  background: rgba(18, 15, 11, 0.97);
   color: var(--text-main);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(240, 203, 114, 0.12), 0 14px 36px rgba(0, 0, 0, 0.72);
   backdrop-filter: blur(8px);
 }
 
@@ -1449,7 +1473,7 @@ dialog.game-dialog::backdrop {
   font-size: 0.72rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #bae6fd;
+  color: #a7f3d0;
 }
 
 .ui-range {
@@ -1579,7 +1603,7 @@ dialog.game-dialog::backdrop {
   position: absolute;
   inset: 0;
   transform-origin: left center;
-  background: linear-gradient(90deg, rgba(251, 191, 36, 0.45), rgba(56, 189, 248, 0.78));
+  background: linear-gradient(90deg, rgba(212, 164, 66, 0.48), rgba(46, 160, 102, 0.82));
   pointer-events: none;
 }
 
@@ -1606,12 +1630,12 @@ dialog.game-dialog::backdrop {
   white-space: nowrap;
   padding: 0.22rem 0.55rem;
   border-radius: 6px;
-  background: #0f172a;
+  background: #14110c;
   border: 1px solid var(--gold);
-  color: #fde68a;
+  color: #f0cb72;
   font-size: 0.7rem;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
   pointer-events: none;
 }
 
@@ -1642,13 +1666,13 @@ dialog.game-dialog::backdrop {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(11, 17, 24, 0.92) 18%,
-    rgba(15, 23, 42, 0.96) 50%,
-    rgba(11, 17, 24, 0.92) 82%,
+    rgba(18, 15, 11, 0.93) 18%,
+    rgba(26, 21, 14, 0.97) 50%,
+    rgba(18, 15, 11, 0.93) 82%,
     transparent 100%
   );
-  border-block: 1.5px solid rgba(245, 158, 11, 0.72);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  border-block: 1.5px solid rgba(212, 164, 66, 0.78);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
 
   @media (prefers-reduced-motion: no-preference) {
     animation: stinger-splash 1250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -1663,7 +1687,7 @@ dialog.game-dialog::backdrop {
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.18em;
-  color: var(--gold);
+  color: var(--gold-bright);
 }
 
 .phase-stinger-overlay.is-ai .phase-stinger-kicker {
@@ -1671,17 +1695,18 @@ dialog.game-dialog::backdrop {
 }
 
 .phase-stinger-title {
+  font-family: var(--font-display);
   font-size: clamp(1.15rem, 3.2dvw, 1.75rem);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.08em;
-  color: #f8fafc;
+  color: #f6edd9;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
 }
 
 .phase-stinger-sub {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #bae6fd;
+  color: #a7f3d0;
 }
 
 @keyframes stinger-splash {
@@ -1725,8 +1750,8 @@ dialog.game-dialog::backdrop {
 .zoom-card-frame.is-drag-armed {
   box-shadow:
     0 20px 54px rgba(0, 0, 0, 0.85),
-    0 0 0 3px #fbbf24,
-    0 0 28px rgba(56, 189, 248, 0.72);
+    0 0 0 3px #d4a442,
+    0 0 28px rgba(46, 160, 102, 0.72);
 }
 
 .swipe-up-hint {
@@ -1745,10 +1770,10 @@ dialog.game-dialog::backdrop {
   z-index: 12;
   padding: 0.32rem 0.65rem 0.32rem 0.45rem;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.88);
-  border: 1px solid rgba(251, 191, 36, 0.68);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
-  color: #fde68a;
+  background: rgba(18, 15, 11, 0.92);
+  border: 1px solid rgba(212, 164, 66, 0.68);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  color: #f0cb72;
   font-size: 0.73rem;
   font-weight: 700;
   backdrop-filter: blur(6px);
@@ -1757,7 +1782,7 @@ dialog.game-dialog::backdrop {
 .swipe-up-hint.is-zoom {
   justify-content: center;
   padding: 0.15rem 0.25rem 0.05rem;
-  color: #bae6fd;
+  color: #a7f3d0;
   font-size: 0.71rem;
   font-weight: 700;
 }
@@ -1836,9 +1861,9 @@ dialog.game-dialog::backdrop {
   inline-size: min(410px, 84dvw);
   padding: 0.65rem 1rem 0.72rem;
   border-radius: 14px;
-  background: rgba(11, 17, 26, 0.92);
-  border: 1.5px solid rgba(251, 191, 36, 0.65);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.68);
+  background: rgba(18, 15, 11, 0.95);
+  border: 1.5px solid rgba(212, 164, 66, 0.68);
+  box-shadow: inset 0 0 0 1px rgba(240, 203, 114, 0.14), 0 18px 42px rgba(0, 0, 0, 0.74);
   backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
@@ -1848,11 +1873,12 @@ dialog.game-dialog::backdrop {
 }
 
 .opening-roll-kicker {
+  font-family: var(--font-display);
   font-size: 0.66rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #fde68a;
+  color: #f0cb72;
 }
 
 .opening-roll-duel {
@@ -1871,8 +1897,8 @@ dialog.game-dialog::backdrop {
   gap: 0.28rem;
   padding: 0.4rem 0.5rem;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(24, 20, 14, 0.85);
+  border: 1px solid rgba(196, 154, 69, 0.28);
   transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
@@ -1972,18 +1998,20 @@ dialog.game-dialog::backdrop {
 }
 
 .opening-roll-verdict.is-pending {
-  color: #bae6fd;
-  background: rgba(14, 165, 233, 0.14);
+  color: #a7f3d0;
+  background: rgba(46, 160, 102, 0.16);
 }
 
 .opening-roll-verdict.is-human {
-  color: #090d14;
-  background: linear-gradient(135deg, #f59e0b, #fde68a);
+  font-family: var(--font-display);
+  color: #161108;
+  background: linear-gradient(180deg, #e8be63, #c68d2c);
 }
 
 .opening-roll-verdict.is-ai {
+  font-family: var(--font-display);
   color: #f3e8ff;
-  background: rgba(147, 51, 234, 0.85);
+  background: rgba(126, 34, 206, 0.85);
 }
 
 /* Circular Hero's Map Radial Wheel Overlay */
@@ -1994,7 +2022,7 @@ dialog.game-dialog::backdrop {
   display: grid;
   place-items: safe center;
   padding: 0.65rem;
-  background: rgba(5, 9, 15, 0.72);
+  background: rgba(10, 8, 6, 0.76);
   backdrop-filter: blur(4px);
 }
 
@@ -2004,9 +2032,9 @@ dialog.game-dialog::backdrop {
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 16px;
-  background: rgba(14, 21, 34, 0.96);
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.75);
+  background: rgba(18, 15, 11, 0.97);
+  border: 1px solid rgba(212, 164, 66, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(240, 203, 114, 0.14), 0 22px 54px rgba(0, 0, 0, 0.8);
   padding: 0.75rem 1rem 0.85rem;
   display: flex;
   flex-direction: column;
@@ -2022,8 +2050,10 @@ dialog.game-dialog::backdrop {
 
 .map-wheel-header h2 {
   margin: 0;
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
   font-size: 1.05rem;
-  color: var(--gold);
+  color: var(--gold-bright);
 }
 
 .map-wheel-sub {
@@ -2185,8 +2215,8 @@ dialog.game-dialog::backdrop {
   text-align: left;
   padding: 0.5rem 0.65rem;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.88);
-  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  background: rgba(24, 20, 14, 0.92);
+  border: 1.5px solid rgba(196, 154, 69, 0.28);
   color: var(--text-main);
   transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
