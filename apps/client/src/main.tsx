@@ -37,6 +37,7 @@ async function bootstrap() {
     resizeTo: window,
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
+    antialias: true,
     backgroundColor: 0x0b1118
   });
 
