@@ -90,7 +90,33 @@ export const ALPHA_IMPLEMENTED_CODES = new Set<string>([
   // Stage 2 Aligners
   'GLHEIT0014', // Double-Edged Spear
   'MAWIEN0033', // The Paths of Destiny
-  'MAWIEN0034' // Magic of the Result
+  'MAWIEN0034', // Magic of the Result
+  // Deck 3: Amazonica Force (Heroes)
+  'AMFOIT0001', // Aurea Amazonica Archer
+  'AMFOIT0002', // Little Amazonica
+  'AMFOIT0003', // Young Amazonica
+  'AMFOIT0004', // Amazonica Trainer
+  'AMFOIT0005', // Newborn Amazonica Guardian
+  'AMFOIT0006', // Amazonica Ice Master
+  'AMFOIT0007', // Amazonica Fire Master
+  'AMFOIT0010', // Toy Soldier
+  'AMFOIT0013', // Toy Colonel
+  'AMFOIT0021', // Herald of Miracle
+  'AMFOIT0022', // Herald of Battle
+  'AMFOIT0023', // Herald of Abundance
+  'AMFOIT0024', // Toy Sergeant
+  'AMFOIT0032', // Dancing Amazonica
+  // Deck 3: Amazonica Force (Power-ups)
+  'AMFOIT0008', // Amazonica Order
+  'AMFOIT0009', // Amazonica War Cry
+  'AMFOIT0014', // Amazonica Shield
+  'AMFOIT0015', // Amazonica Spear
+  'AMFOIT0016', // Return from the Afterlife
+  'AMFOIT0018', // Merchant of Alexandria
+  'AMFOIT0025', // Matriarchal Call
+  'AMFOIT0026', // Amazonica Instinct
+  // Deck 3: Amazonica Force (Aligners)
+  'AMFOIT0031' // Amazonica Will
 ]);
 
 function parseCsvRows(content: string): Array<Record<string, string>> {
@@ -154,21 +180,25 @@ function collectArtworkFiles(): Set<string> {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.toLowerCase().endsWith('.png')) found.add(entry.name);
+      else {
+        const lower = entry.name.toLowerCase();
+        if (lower.endsWith('.webp') || lower.endsWith('.png')) found.add(entry.name);
+      }
     }
   };
   walk(ASSETS_DIR);
   return found;
 }
 
-function resolveArtwork(code: string, availablePngs: Set<string>): string {
-  const direct = `${code}.png`;
-  if (availablePngs.has(direct)) return direct;
+function resolveArtwork(code: string, availableFiles: Set<string>): string {
+  const candidates = [`${code}.webp`, `${code}.png`];
   if (code.startsWith('MAWIEN')) {
-    const itAlias = `MAWIIT${code.slice(6)}.png`;
-    if (availablePngs.has(itAlias)) return itAlias;
+    candidates.push(`MAWIIT${code.slice(6)}.webp`, `MAWIIT${code.slice(6)}.png`);
   }
-  return direct;
+  for (const candidate of candidates) {
+    if (availableFiles.has(candidate)) return candidate;
+  }
+  return `${code}.webp`;
 }
 
 function normalizeHeroType(raw: string): HeroType | null {
@@ -206,7 +236,8 @@ function main() {
   const availablePngs = collectArtworkFiles();
   const csvFiles = [
     { id: 'gladiators-heart', name: "Gladiator's Heart", file: 'Cards atributes.xlsx - Gladiators Heart.csv' },
-    { id: 'mages-wisdom', name: "Mage's Wisdom", file: 'Cards atributes.xlsx - Mages Wisdom.csv' }
+    { id: 'mages-wisdom', name: "Mage's Wisdom", file: 'Cards atributes.xlsx - Mages Wisdom.csv' },
+    { id: 'amazonica-force', name: 'Amazonica Force', file: 'Cards atributes.xlsx - Amazonica Force.csv' }
   ];
 
   const cardMap = new Map<string, CardDefinition>();

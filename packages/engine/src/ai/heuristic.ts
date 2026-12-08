@@ -75,7 +75,13 @@ function computeResultingDice(
   const r = view.dice.redValue;
   const b = view.dice.blueValue;
   if (defCode === 'MAWIEN0031') return { red: 1, blue: b };
-  if (defCode === 'MAWIIT0036' || defCode === 'MAWIEN0032' || defCode === 'MAWIEN0001') {
+  if (
+    defCode === 'MAWIIT0036' ||
+    defCode === 'MAWIEN0032' ||
+    defCode === 'MAWIEN0001' ||
+    defCode === 'AMFOIT0001' ||
+    defCode === 'AMFOIT0031'
+  ) {
     const dt = targets?.dieTarget ?? 'RED';
     const delta = targets?.dieDelta ?? 0;
     return { red: dt === 'RED' ? r + delta : r, blue: dt === 'BLUE' ? b + delta : b };
@@ -312,10 +318,108 @@ function appendRecoveryMovesForView(view: PlayerView, moves: LegalMoveDescriptor
       continue;
     }
 
+    if (def.code === 'AMFOIT0001' && !inst.skillUsedThisTurn && !inst.skillsNegatedUntilTurnEnd && view.dice.rolledThisTurn) {
+      for (const dir of [
+        { dieTarget: 'RED' as const, dieDelta: -2 },
+        { dieTarget: 'RED' as const, dieDelta: 2 },
+        { dieTarget: 'BLUE' as const, dieDelta: 2 },
+        { dieTarget: 'BLUE' as const, dieDelta: -2 }
+      ]) {
+        moves.push({
+          move: {
+            type: 'ACTIVATE_HERO_SKILL',
+            cardInstanceId: cardId,
+            targets: dir
+          },
+          label: `Activate ${def.name} (${dir.dieTarget === 'RED' ? 'Red' : 'Blue'} ${dir.dieDelta > 0 ? `+${dir.dieDelta}` : dir.dieDelta})`
+        });
+      }
+      continue;
+    }
+
+    if (def.code === 'AMFOIT0032' && !inst.skillUsedThisTurn && !inst.skillsNegatedUntilTurnEnd) {
+      const colNext = new Set(view.self.columns.map((c) => getColumnTopLevel(view, c.cards) + 1));
+      const candidates = view.self.deck.filter((did) => {
+        const dd = view.searchableDeckCards[did] && getCardDefinition(view.searchableDeckCards[did]!.definitionCode);
+        return dd && dd.category === 'HERO' && dd.name.includes('Amazonica') && dd.code !== 'AMFOIT0032';
+      });
+      const picked =
+        candidates.find((did) => {
+          const lv = getCardDefinition(view.searchableDeckCards[did]!.definitionCode).level ?? 0;
+          return colNext.has(lv) || lv === 1;
+        }) ?? candidates[0];
+      if (picked) {
+        moves.push({
+          move: {
+            type: 'ACTIVATE_HERO_SKILL',
+            cardInstanceId: cardId,
+            targets: { targetCardInstanceId: picked }
+          },
+          label: `Activate ${def.name} → ${getCardDefinition(view.searchableDeckCards[picked]!.definitionCode).name}`
+        });
+      }
+      continue;
+    }
+
     if (def.category !== 'POWER_UP' || !def.alphaImplemented) continue;
     const slot = getOpenPowerSlotForView(view, def.isPermanent);
 
-    if (def.code === 'MAWIEN0029') {
+    if (def.code === 'AMFOIT0018') {
+      const otherIds = view.self.hand.filter((id) => id !== cardId);
+      if (otherIds.length > 0 && view.self.deck.length >= 3) {
+        const discardId = [...otherIds].sort(
+          (a, b) => evaluateKeepPriority(view, a, true) - evaluateKeepPriority(view, b, true)
+        )[0]!;
+        moves.push({
+          move: {
+            type: 'ACTIVATE_POWER_AREA_CARD',
+            cardInstanceId: cardId,
+            slotIndex: slot,
+            targets: { discardInstanceIds: [discardId], powerSlotIndex: slot }
+          },
+          label: `Activate ${def.name}`
+        });
+      }
+    } else if (def.code === 'AMFOIT0025') {
+      const colNext = new Set(view.self.columns.map((c) => getColumnTopLevel(view, c.cards) + 1));
+      const candidates = view.self.deck.filter((did) => {
+        const dd = view.searchableDeckCards[did] && getCardDefinition(view.searchableDeckCards[did]!.definitionCode);
+        return dd && dd.category === 'HERO' && dd.name.includes('Amazonica') && dd.level !== null && dd.level % 2 === 0;
+      });
+      const picked =
+        candidates.find((did) => {
+          const lv = getCardDefinition(view.searchableDeckCards[did]!.definitionCode).level ?? 0;
+          return colNext.has(lv);
+        }) ?? candidates[0];
+      if (picked) {
+        moves.push({
+          move: {
+            type: 'ACTIVATE_POWER_AREA_CARD',
+            cardInstanceId: cardId,
+            slotIndex: slot,
+            targets: { targetCardInstanceId: picked, powerSlotIndex: slot }
+          },
+          label: `Activate ${def.name}`
+        });
+      }
+    } else if (def.code === 'AMFOIT0015' || def.code === 'AMFOIT0014') {
+      for (const col of view.self.columns) {
+        const alphaId = col.cards[col.cards.length - 1];
+        if (!alphaId) continue;
+        const aInst = view.visibleCards[alphaId];
+        if (aInst && getCardDefinition(aInst.definitionCode).name.includes('Amazonica')) {
+          moves.push({
+            move: {
+              type: 'ACTIVATE_POWER_AREA_CARD',
+              cardInstanceId: cardId,
+              slotIndex: slot,
+              targets: { targetCardInstanceId: alphaId, powerSlotIndex: slot }
+            },
+            label: `Activate ${def.name} → ${getCardDefinition(aInst.definitionCode).name}`
+          });
+        }
+      }
+    } else if (def.code === 'MAWIEN0029') {
       moves.push({
         move: { type: 'ACTIVATE_POWER_AREA_CARD', cardInstanceId: cardId, slotIndex: slot, targets: { powerSlotIndex: slot } },
         label: `Activate ${def.name}`
@@ -523,6 +627,31 @@ function appendAlignerMovesForView(view: PlayerView, moves: LegalMoveDescriptor[
             label: `Activate ${def.name} (Blue=${v})`
           });
         }
+      }
+    } else if (def.code === 'AMFOIT0031') {
+      const hasAmazonica = view.self.hand.some((id) => {
+        if (id === cardId) return false;
+        const inst2 = view.visibleCards[id];
+        if (!inst2) return false;
+        const dd = getCardDefinition(inst2.definitionCode);
+        return dd.category === 'HERO' && dd.name.includes('Amazonica');
+      });
+      if (!hasAmazonica) continue;
+      for (const dir of [
+        { dieTarget: 'RED' as const, dieDelta: -3 },
+        { dieTarget: 'RED' as const, dieDelta: 3 },
+        { dieTarget: 'BLUE' as const, dieDelta: 3 },
+        { dieTarget: 'BLUE' as const, dieDelta: -3 }
+      ]) {
+        moves.push({
+          move: {
+            type: 'ACTIVATE_POWER_AREA_CARD',
+            cardInstanceId: cardId,
+            slotIndex: 0,
+            targets: { ...dir, powerSlotIndex: 0 }
+          },
+          label: `Activate ${def.name} (${dir.dieTarget === 'RED' ? 'Red' : 'Blue'} ${dir.dieDelta > 0 ? `+${dir.dieDelta}` : dir.dieDelta})`
+        });
       }
     }
   }
@@ -793,11 +922,12 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
         const top = view.visibleCards[col.cards[col.cards.length - 1]!];
         return top && getCardDefinition(top.definitionCode).code !== 'GLHEIT0025' && top.attackedCountThisTurn > 0;
       });
+      let hasMandatoryPendingAttack = false;
       for (const col of view.self.columns) {
         if (col.cards.length === 0) continue;
         const attackerId = col.cards[col.cards.length - 1]!;
         const attacker = view.visibleCards[attackerId];
-        if (!attacker || !attacker.wasAlphaAtBattleStart || attacker.cannotAttackThisTurn) continue;
+        if (!attacker || (!attacker.wasAlphaAtBattleStart && !attacker.mustAttackThisTurn) || attacker.cannotAttackThisTurn) continue;
         const atkDef = getCardDefinition(attacker.definitionCode);
         if (fiatMultiUsed && atkDef.code !== 'GLHEIT0025') continue;
         let maxAtk = 1;
@@ -809,8 +939,10 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
         }
         if (attacker.attackedCountThisTurn >= maxAtk) continue;
 
+        let pushedAttackForUnit = false;
         for (const target of oppAlphas) {
           if (target.cannotBeAttackedThisTurn) continue;
+          pushedAttackForUnit = true;
           moves.push({
             move: {
               type: 'DECLARE_ATTACK',
@@ -820,6 +952,13 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
             label: `Attack ${getCardDefinition(target.definitionCode).name}`
           });
         }
+        if (attacker.mustAttackThisTurn && attacker.attackedCountThisTurn === 0 && pushedAttackForUnit) {
+          hasMandatoryPendingAttack = true;
+        }
+      }
+      if (hasMandatoryPendingAttack) {
+        appendAlignerMovesForView(view, moves);
+        return moves;
       }
     }
 

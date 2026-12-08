@@ -60,6 +60,7 @@ export interface CardInstance {
   wasAlphaAtBattleStart: boolean;
   cannotAttackThisTurn: boolean;
   cannotBeAttackedThisTurn?: boolean;
+  mustAttackThisTurn?: boolean;
   cannotFallInBattleRemaining: number;
   skillUsedThisTurn: boolean;
   skillsNegatedUntilTurnEnd: boolean;
@@ -100,6 +101,7 @@ export interface EffectTargets {
   setValue?: number;
   discardInstanceIds?: string[];
   selectedInstanceIds?: string[];
+  declaredCardCode?: string;
 }
 
 export interface PendingTriggerPrompt {
@@ -206,6 +208,14 @@ export interface MatchState {
   winReason: string | null;
   log: MatchEvent[];
   nextIdSeq: number;
+  fallenInBattleHistory: Array<{
+    cardInstanceId: string;
+    ownerId: PlayerId;
+    commanderId: PlayerId;
+    columnIndex: ColumnIndex;
+    positionIndex: number;
+    fallenTurn: number;
+  }>;
   nextTurnFlags: {
     activeModifiersUntilEndOfTurn: string[];
     combatDrawOnFallByPlayer: Record<PlayerId, boolean>;
@@ -215,6 +225,7 @@ export interface MatchState {
     magesWordUsedThisTurnByPlayer: Record<PlayerId, boolean>;
     opponentInvokedCountByPlayer: Record<PlayerId, number>;
     energyInMotionActiveByPlayer: Record<PlayerId, boolean>;
+    amazonicaDefeatedHeroThisTurnByPlayer: Record<PlayerId, boolean>;
   };
 }
 

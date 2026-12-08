@@ -91,7 +91,7 @@ export function canDeclareAttack(
     return { ok: false, reason: 'Attacker must be one of your Alpha Heroes' };
   }
   const attacker = state.cards[attackerId]!;
-  if (!attacker.wasAlphaAtBattleStart) {
+  if (!attacker.wasAlphaAtBattleStart && !attacker.mustAttackThisTurn) {
     return { ok: false, reason: 'Only Heroes who were Alpha at start of Battle may attack' };
   }
   if (attacker.cannotAttackThisTurn) {
@@ -173,8 +173,14 @@ export function resolvePendingAttack(state: MatchState): MatchState {
 
   if (fallenId) {
     const fallenInst = next.cards[fallenId]!;
+    const hasAmazonicaShield = fallenInst.attachedPowerUpIds.some((pid) => {
+      const pInst = next.cards[pid];
+      return pInst?.definitionCode === 'AMFOIT0014' && !pInst.skillsNegatedUntilTurnEnd;
+    });
     if (fallenInst.definitionCode === 'GLHEIT0011' && !fallenInst.skillsNegatedUntilTurnEnd) {
       // Dweller of the Depths continuous Skill: cannot fall in battle while unnegated
+    } else if (hasAmazonicaShield) {
+      // Amazonica Shield (AMFOIT0014) continuous protection: cannot fall in battle
     } else if (fallenInst.cannotFallInBattleRemaining > 0) {
       next = {
         ...next,
@@ -188,11 +194,53 @@ export function resolvePendingAttack(state: MatchState): MatchState {
       };
     } else {
       const fallenOriginalCommander = fallenInst.commanderId;
+      const fallenOriginalOwner = fallenInst.ownerId;
       const fallenDefCode = fallenInst.definitionCode;
       const fallenNegated = fallenInst.skillsNegatedUntilTurnEnd;
+      const fallenLoc = findHeroLocation(next, fallenId);
+      const fallenPos =
+        fallenLoc
+          ? next.players[fallenLoc.playerId].columns[fallenLoc.columnIndex].cards.indexOf(fallenId)
+          : -1;
+      const winnerInst = winnerId ? next.cards[winnerId] : undefined;
+      const winnerCommander = winnerInst?.commanderId;
+      const winnerDef = winnerInst ? getCardDefinition(winnerInst.definitionCode) : undefined;
 
       next = sendToOwnerArk(next, fallenId);
       fallIds.push(fallenId);
+
+      if (fallenLoc && fallenPos >= 0) {
+        const recentHistory = next.fallenInBattleHistory.filter(
+          (entry) => next.turnNumber - entry.fallenTurn <= 1
+        );
+        next = {
+          ...next,
+          fallenInBattleHistory: [
+            ...recentHistory,
+            {
+              cardInstanceId: fallenId,
+              ownerId: fallenOriginalOwner,
+              commanderId: fallenOriginalCommander,
+              columnIndex: fallenLoc.columnIndex,
+              positionIndex: fallenPos,
+              fallenTurn: next.turnNumber
+            }
+          ]
+        };
+      }
+
+      if (winnerCommander && winnerDef && winnerDef.name.includes('Amazonica')) {
+        next = {
+          ...next,
+          nextTurnFlags: {
+            ...next.nextTurnFlags,
+            amazonicaDefeatedHeroThisTurnByPlayer: {
+              ...next.nextTurnFlags.amazonicaDefeatedHeroThisTurnByPlayer,
+              [winnerCommander]: true
+            }
+          }
+        };
+      }
 
       // Combat Magic: draw 1 when one of your Heroes falls in battle
       if (next.nextTurnFlags.combatDrawOnFallByPlayer[fallenOriginalCommander]) {

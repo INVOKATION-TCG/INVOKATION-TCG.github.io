@@ -9,7 +9,8 @@ export const HERO_MAP_FILENAME = 'MAWIIT0035.webp';
 export const ARENA_BG_FILENAME = 'colosseum-arena-bg.webp';
 export const DECK_COVER_BY_ID: Record<string, string> = {
   'gladiators-heart': 'Deck Cover GLHE text.webp',
-  'mages-wisdom': 'deck cover_MAWI text.webp'
+  'mages-wisdom': 'deck cover_MAWI text.webp',
+  'amazonica-force': 'deck cover AMFO.webp'
 };
 
 export function getCardArtworkUrl(filename: string): string {

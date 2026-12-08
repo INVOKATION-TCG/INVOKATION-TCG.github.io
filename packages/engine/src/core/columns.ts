@@ -132,6 +132,52 @@ export function getEffectiveForce(state: MatchState, cardInstanceId: string): nu
 }
 
 /**
+ * Synchronizes continuous Force auras (such as Amazonica Trainer AMFOIT0004)
+ * across all current Alpha Heroes in the Arena.
+ */
+export function recomputeAuras(state: MatchState): MatchState {
+  const allAlphas = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
+  const activeTrainers = allAlphas.filter((id) => {
+    const inst = state.cards[id];
+    return inst && inst.definitionCode === 'AMFOIT0004' && !inst.skillsNegatedUntilTurnEnd;
+  });
+
+  const alphaSet = new Set(allAlphas);
+  const updatedCards = { ...state.cards };
+  let changed = false;
+
+  for (const [id, inst] of Object.entries(updatedCards)) {
+    const nonAuraMods = inst.forceModifiers.filter((m) => !m.id.startsWith('aura:AMFOIT0004:'));
+    const nextMods = [...nonAuraMods];
+    if (alphaSet.has(id) && getCardDefinition(inst.definitionCode).name.includes('Amazonica')) {
+      for (const trainerId of activeTrainers) {
+        nextMods.push({
+          id: `aura:AMFOIT0004:${trainerId}`,
+          sourceInstanceId: trainerId,
+          kind: 'ADD',
+          value: 5,
+          duration: 'WHILE_ALPHA'
+        });
+      }
+    }
+    const prevAuraIds = inst.forceModifiers
+      .filter((m) => m.id.startsWith('aura:AMFOIT0004:'))
+      .map((m) => m.id)
+      .join(',');
+    const nextAuraIds = nextMods
+      .filter((m) => m.id.startsWith('aura:AMFOIT0004:'))
+      .map((m) => m.id)
+      .join(',');
+    if (prevAuraIds !== nextAuraIds) {
+      updatedCards[id] = { ...inst, forceModifiers: nextMods };
+      changed = true;
+    }
+  }
+
+  return changed ? { ...state, cards: updatedCards } : state;
+}
+
+/**
  * Strips WHILE_ALPHA modifiers when a Hero ceases to be Alpha, and detaches any
  * Permanent Power-ups targeting it (Rulebook 11.2).
  */
@@ -186,6 +232,19 @@ export function canInvokeIntoColumn(
   }
 
   const destPlayerId = options.targetPlayerId ?? activatingPlayerId;
+  if (state.phase === 'BATTLE') {
+    const opp = opponentOf(activatingPlayerId);
+    const hasIceMaster = getAlphaHeroesOf(state, opp).some((id) => {
+      const c = state.cards[id];
+      return c && c.definitionCode === 'AMFOIT0006' && !c.skillsNegatedUntilTurnEnd;
+    });
+    if (hasIceMaster) {
+      return {
+        ok: false,
+        reason: 'Challenger cannot Invoke during the Battle Phase (Amazonica Ice Master)'
+      };
+    }
+  }
   const col = state.players[destPlayerId].columns[columnIndex];
   if (col.lockedForInvocationsThisTurn) {
     return { ok: false, reason: 'Column is locked for invocations this turn' };
@@ -334,6 +393,7 @@ export function placeHeroIntoColumn(
     }
   };
 
+  next = recomputeAuras(next);
   return checkWinConditions(next);
 }
 
@@ -411,5 +471,6 @@ export function repairDiscontinuousColumn(
     }
   };
 
+  next = recomputeAuras(next);
   return checkWinConditions(next);
 }

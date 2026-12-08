@@ -1,4 +1,5 @@
 import { alignDie, canFlipDie, flipDie, rollTurnDice, setDieValue } from '../core/dice.js';
+import { getCardDefinition } from '../data/catalog.js';
 import { discardCardByEffect } from '../core/prompts.js';
 import type { EffectTargets, MatchState } from '../types.js';
 import type { CardEffectHandler } from './registry.js';
@@ -197,6 +198,34 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
       const nextVal = entry.targets.setValue ?? fallback;
       if (nextVal + other > 7) return state;
       return setDieValue(state, target, nextVal);
+    }
+  },
+  {
+    code: 'AMFOIT0031', // Amazonica Will: Reveal an "Amazonica" Heroin in your hand. Align one of your dice by ±3
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn) return false;
+      const hasAmazonica = state.players[playerId].hand.some((id) => {
+        if (id === cardInstanceId) return false;
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.name.includes('Amazonica');
+      });
+      if (!hasAmazonica) return false;
+      if (targets?.dieDelta !== undefined && targets.dieDelta !== 3 && targets.dieDelta !== -3) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets() {
+      return [
+        { dieTarget: 'RED', dieDelta: -3 },
+        { dieTarget: 'RED', dieDelta: 3 },
+        { dieTarget: 'BLUE', dieDelta: 3 },
+        { dieTarget: 'BLUE', dieDelta: -3 }
+      ];
+    },
+    resolve(state, entry) {
+      return alignDie(state, entry.targets.dieTarget ?? 'RED', entry.targets.dieDelta ?? -3);
     }
   }
 ];

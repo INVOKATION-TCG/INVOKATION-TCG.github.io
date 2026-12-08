@@ -6,6 +6,7 @@ import { pushTop, removeById, shuffleSeeded } from './core/collections.js';
 import {
   canInvokeIntoColumn,
   findHeroLocation,
+  getAlphaHeroesOf,
   getEffectiveForce,
   opponentOf,
   placeHeroIntoColumn,
@@ -365,6 +366,7 @@ export function createMatch(config: MatchConfig): MatchState {
     winReason: null,
     log: [],
     nextIdSeq: p2Built.nextSeq,
+    fallenInBattleHistory: [],
     nextTurnFlags: {
       activeModifiersUntilEndOfTurn: [],
       combatDrawOnFallByPlayer: { p1: false, p2: false },
@@ -373,7 +375,8 @@ export function createMatch(config: MatchConfig): MatchState {
       adarmaSearchOnPowerUpByPlayer: { p1: false, p2: false },
       magesWordUsedThisTurnByPlayer: { p1: false, p2: false },
       opponentInvokedCountByPlayer: { p1: 0, p2: 0 },
-      energyInMotionActiveByPlayer: { p1: false, p2: false }
+      energyInMotionActiveByPlayer: { p1: false, p2: false },
+      amazonicaDefeatedHeroThisTurnByPlayer: { p1: false, p2: false }
     }
   };
 
@@ -534,12 +537,30 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
     if (!isPriorityHolder) throw new Error('Player does not hold priority');
 
     const inst = state.cards[move.cardInstanceId];
-    if (!inst || !state.players[playerId].hand.includes(move.cardInstanceId)) {
-      throw new Error('Card must be in player hand');
+    const inHand = !!inst && state.players[playerId].hand.includes(move.cardInstanceId);
+    const slotStack = state.powerArea[move.slotIndex]?.stack ?? [];
+    const isTopInPowerArea =
+      !inHand &&
+      !!inst &&
+      slotStack[slotStack.length - 1] === move.cardInstanceId &&
+      inst.commanderId === playerId;
+    if (!inst || (!inHand && !isTopInPowerArea)) {
+      throw new Error('Card must be in player hand or active on top of your Power Area slot');
     }
     const def = getCardDefinition(inst.definitionCode);
     if (!def.alphaImplemented) {
       throw new Error(`Card ${def.code} (${def.name}) is not implemented in Alpha subset`);
+    }
+    if (isTopInPowerArea) {
+      if (!def.isPermanent || def.code !== 'AMFOIT0008') {
+        throw new Error(`${def.name} cannot be ignited again from the Power Area`);
+      }
+      if (state.sequence.active) {
+        throw new Error(`${def.name} cannot ignite its once-per-turn effect during an active Sequence`);
+      }
+      if (inst.skillUsedThisTurn) {
+        throw new Error(`${def.name} has already used its once-per-turn effect this turn`);
+      }
     }
     if (def.category === 'ALIGNER' && state.phase === 'END_OF_TURN') {
       throw new Error('Aligners cannot be activated during End of Turn');
@@ -548,15 +569,32 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
       throw new Error('Only Power-ups may be activated during End of Turn');
     }
 
-    const slotCheck = canPlaceInPowerAreaSlot(state, playerId, move.cardInstanceId, move.slotIndex);
-    if (!slotCheck.ok) throw new Error(slotCheck.reason);
+    if (inHand) {
+      const slotCheck = canPlaceInPowerAreaSlot(state, playerId, move.cardInstanceId, move.slotIndex);
+      if (!slotCheck.ok) throw new Error(slotCheck.reason);
+    }
 
     const handler = getCardEffectHandler(def.code);
     if (handler && !handler.canActivate(state, playerId, move.cardInstanceId, move.targets)) {
       throw new Error(`Activation conditions not met for ${def.name}`);
     }
 
-    let next = placeCardIntoPowerArea(state, playerId, move.cardInstanceId, move.slotIndex);
+    let next = inHand ? placeCardIntoPowerArea(state, playerId, move.cardInstanceId, move.slotIndex) : state;
+    const usedOnActivation =
+      isTopInPowerArea ||
+      (def.code === 'AMFOIT0008' && (move.targets?.discardInstanceIds?.length ?? 0) > 0);
+    if (usedOnActivation) {
+      next = {
+        ...next,
+        cards: {
+          ...next.cards,
+          [move.cardInstanceId]: {
+            ...next.cards[move.cardInstanceId]!,
+            skillUsedThisTurn: true
+          }
+        }
+      };
+    }
     const entry: SequenceEntry = {
       id: `seq_${next.nextIdSeq}`,
       sourceInstanceId: move.cardInstanceId,
@@ -808,6 +846,17 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
     if (state.phase === 'DICE' && !state.dice.rolledThisTurn) {
       throw new Error('Must roll dice before leaving Dice Phase');
     }
+    if (state.phase === 'BATTLE') {
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      for (const attackerId of getAlphaHeroesOf(state, playerId)) {
+        const inst = state.cards[attackerId];
+        if (!inst?.mustAttackThisTurn || inst.attackedCountThisTurn > 0) continue;
+        const hasLegalAttack = oppAlphas.some((tid) => canDeclareAttack(state, playerId, attackerId, tid).ok);
+        if (hasLegalAttack) {
+          throw new Error(`${getCardDefinition(inst.definitionCode).name} must attack this turn`);
+        }
+      }
+    }
     const targetPhase = nextTurnPhase(state.phase);
     let next: MatchState = {
       ...state,
@@ -940,6 +989,37 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
     }
   }
 
+  // Active Permanent Power-ups in Power Area (1/turn ignition, e.g. AMFOIT0008 Amazonica Order)
+  if (!state.sequence.active) {
+    for (const slotIndex of [0, 1] as const) {
+      const topId = state.powerArea[slotIndex].stack[state.powerArea[slotIndex].stack.length - 1];
+      if (!topId) continue;
+      const inst = state.cards[topId];
+      if (!inst || inst.commanderId !== playerId || inst.skillUsedThisTurn) continue;
+      const def = getCardDefinition(inst.definitionCode);
+      if (!def.isPermanent || def.code !== 'AMFOIT0008') continue;
+      const handler = getCardEffectHandler(def.code);
+      if (!handler || !handler.canActivate(state, playerId, topId)) continue;
+      for (const targets of handler.enumerateTargets(state, playerId, topId)) {
+        if (!targets.discardInstanceIds?.length) continue;
+        const move: Move = {
+          type: 'ACTIVATE_POWER_AREA_CARD',
+          cardInstanceId: topId,
+          slotIndex,
+          targets: { ...targets, powerSlotIndex: slotIndex }
+        };
+        const key = canonicalMoveKey(move);
+        if (!existingKeys.has(key)) {
+          existingKeys.add(key);
+          base.push({
+            move,
+            label: describeMoveTargets(state, `Power Area: ${def.name}`, targets)
+          });
+        }
+      }
+    }
+  }
+
   // Enumerate all eligible Hero's Map targets (q1-q4) during Invocation / Respite open priority (on either player's turn per Rulebook 13.1 & 13.5.1)
   if (!state.sequence.active) {
     for (const pathId of ALL_MAP_PATHS) {
@@ -1014,6 +1094,9 @@ function describeMoveTargets(state: MatchState, baseLabel: string, targets?: Eff
   if (targets.targetCardInstanceId && state.cards[targets.targetCardInstanceId]) {
     const tDef = getCardDefinition(state.cards[targets.targetCardInstanceId]!.definitionCode);
     parts.push(tDef.name);
+  }
+  if (targets.declaredCardCode) {
+    parts.push(`Declare ${getCardDefinition(targets.declaredCardCode).name}`);
   }
   if (targets.discardInstanceIds && targets.discardInstanceIds.length > 0) {
     const names = targets.discardInstanceIds

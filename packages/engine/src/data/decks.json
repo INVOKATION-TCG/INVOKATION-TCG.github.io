@@ -274,5 +274,131 @@
         "quantity": 2
       }
     ]
+  },
+  {
+    "id": "amazonica-force",
+    "name": "Amazonica Force",
+    "cards": [
+      {
+        "code": "AMFOIT0001",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0007",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0006",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0032",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0004",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0003",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0002",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0005",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0021",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0022",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0023",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0010",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0024",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0013",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0025",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0026",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0027",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0018",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0016",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0008",
+        "quantity": 3
+      },
+      {
+        "code": "AMFOIT0015",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0014",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0009",
+        "quantity": 2
+      },
+      {
+        "code": "AMFOIT0025",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0026",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0031",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIIT0036",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0032",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0033",
+        "quantity": 1
+      },
+      {
+        "code": "AMFOIT0031",
+        "quantity": 2
+      }
+    ]
   }
 ]

@@ -6,7 +6,7 @@ import type {
   SequenceEntry
 } from '../types.js';
 import { pushTop, removeById, topOf } from './collections.js';
-import { findHeroLocation, opponentOf } from './columns.js';
+import { findHeroLocation, opponentOf, recomputeAuras } from './columns.js';
 import { sendToOwnerArk } from './ownership.js';
 import {
   activatePendingPromptWindowIfNeeded,
@@ -201,6 +201,7 @@ export function resolveSequenceLIFO(
   }
 
   next = applyManicaArkTriggers(prevPowerArea, next);
+  next = recomputeAuras(next);
 
   // Clear sequence state
   next = {
@@ -214,6 +215,9 @@ export function resolveSequenceLIFO(
   };
 
   if (next.winner) return next;
+  if (next.turnNumber !== state.turnNumber || next.priority.kind === 'DISCARD_TO_LIMIT') {
+    return next;
+  }
 
   // Determine post-Sequence priority window
   if (next.priority.kind === 'PRE_ATTACK') {

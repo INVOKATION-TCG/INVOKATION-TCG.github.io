@@ -1,6 +1,14 @@
 import { getCardDefinition } from '../data/catalog.js';
 import { pushTop, removeById, shuffleSeeded, topOf } from '../core/collections.js';
-import { canInvokeIntoColumn, findHeroLocation, getAlphaHeroesOf, opponentOf, placeHeroIntoColumn } from '../core/columns.js';
+import {
+  canInvokeIntoColumn,
+  checkWinConditions,
+  findHeroLocation,
+  getAlphaHeroesOf,
+  opponentOf,
+  placeHeroIntoColumn,
+  recomputeAuras
+} from '../core/columns.js';
 import { sendToOwnerArk } from '../core/ownership.js';
 import { drawCardsWithDeckOutCheck } from '../core/phases.js';
 import {
@@ -47,6 +55,61 @@ function getAllArenaTargets(state: MatchState): string[] {
     if (top) res.push(top);
   }
   return res;
+}
+
+function getAmazonicaAlphas(state: MatchState): string[] {
+  const res: string[] = [];
+  for (const pid of ['p1', 'p2'] as const) {
+    for (const id of getAlphaHeroesOf(state, pid)) {
+      const def = getCardDefinition(state.cards[id]!.definitionCode);
+      if (def.name.includes('Amazonica')) res.push(id);
+    }
+  }
+  return res;
+}
+
+function hasAmazonicaInHand(state: MatchState, playerId: PlayerId, excludeId?: string): boolean {
+  return state.players[playerId].hand.some((id) => {
+    if (id === excludeId) return false;
+    const d = getCardDefinition(state.cards[id]!.definitionCode);
+    return d.category === 'HERO' && d.name.includes('Amazonica');
+  });
+}
+
+function getAfterlifeEligibleEntries(state: MatchState) {
+  return state.fallenInBattleHistory.filter((entry) => {
+    if (state.turnNumber - entry.fallenTurn > 1) return false;
+    if (!state.players[entry.ownerId].ark.includes(entry.cardInstanceId)) return false;
+    const col = state.players[entry.commanderId].columns[entry.columnIndex];
+    return col.cards.length <= entry.positionIndex;
+  });
+}
+
+function getAmazonicaOrderPairs(
+  state: MatchState,
+  playerId: PlayerId,
+  excludeCardId?: string
+): Array<{ discardId: string; targetId: string }> {
+  const p = state.players[playerId];
+  const pairs: Array<{ discardId: string; targetId: string }> = [];
+  for (const discardId of p.hand) {
+    if (discardId === excludeCardId) continue;
+    const dDef = getCardDefinition(state.cards[discardId]!.definitionCode);
+    if (dDef.category !== 'HERO' || !dDef.name.includes('Amazonica') || dDef.level === null) continue;
+    for (const targetId of p.deck) {
+      const tDef = getCardDefinition(state.cards[targetId]!.definitionCode);
+      if (
+        tDef.category === 'HERO' &&
+        tDef.name.includes('Amazonica') &&
+        tDef.level !== null &&
+        tDef.level < dDef.level &&
+        tDef.code !== dDef.code
+      ) {
+        pairs.push({ discardId, targetId });
+      }
+    }
+  }
+  return pairs;
 }
 
 export const POWERUP_HANDLERS: CardEffectHandler[] = [
@@ -957,6 +1020,354 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
         triggerMerchantDrawOnDiscard: true,
         promptLabel: 'Merchant of Ostia: Discard 1 card from your hand'
       });
+    }
+  },
+  // =========================================================================
+  // Deck 3: Amazonica Force Power-ups
+  // =========================================================================
+  {
+    code: 'AMFOIT0018', // Merchant of Alexandria: Discard 1 card and draw 3 cards
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const otherHand = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      if (otherHand.length === 0) return false;
+      if (targets?.discardInstanceIds) {
+        const dId = targets.discardInstanceIds[0];
+        if (!dId || !otherHand.includes(dId)) return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      return state.players[playerId].hand
+        .filter((id) => id !== cardInstanceId)
+        .map((discardId) => ({ discardInstanceIds: [discardId] }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const discardId =
+        entry.targets.discardInstanceIds?.[0] ??
+        state.players[pid].hand.find((id) => id !== entry.sourceInstanceId);
+      if (!discardId || !state.players[pid].hand.includes(discardId)) return state;
+      const next = discardCardByEffect(state, discardId);
+      if (next.winner) return next;
+      return drawCardsWithDeckOutCheck(next, pid, 3);
+    }
+  },
+  {
+    code: 'AMFOIT0016', // Return from the Afterlife: Return Hero that fell this or previous turn to same Column & position if unoccupied
+    canActivate(state, _playerId, _id, targets) {
+      const eligible = getAfterlifeEligibleEntries(state);
+      if (eligible.length === 0) return false;
+      if (targets?.targetCardInstanceId) {
+        return eligible.some((e) => e.cardInstanceId === targets.targetCardInstanceId);
+      }
+      return true;
+    },
+    enumerateTargets(state) {
+      return getAfterlifeEligibleEntries(state).map((e) => ({
+        targetCardInstanceId: e.cardInstanceId
+      }));
+    },
+    resolve(state, entry) {
+      const targetId = entry.targets.targetCardInstanceId;
+      const eligible = getAfterlifeEligibleEntries(state);
+      const match =
+        (targetId ? eligible.find((e) => e.cardInstanceId === targetId) : eligible[0]) ?? null;
+      if (!match) return state;
+
+      const owner = state.players[match.ownerId];
+      let next: MatchState = {
+        ...state,
+        fallenInBattleHistory: state.fallenInBattleHistory.filter(
+          (e) => e.cardInstanceId !== match.cardInstanceId
+        ),
+        players: {
+          ...state.players,
+          [match.ownerId]: {
+            ...owner,
+            ark: removeById(owner.ark, match.cardInstanceId)
+          }
+        }
+      };
+
+      const cmdPlayer = next.players[match.commanderId];
+      const newCols = [...cmdPlayer.columns] as typeof cmdPlayer.columns;
+      const col = newCols[match.columnIndex]!;
+      newCols[match.columnIndex] = {
+        ...col,
+        cards: pushTop(col.cards, match.cardInstanceId)
+      };
+
+      next = {
+        ...next,
+        cards: {
+          ...next.cards,
+          [match.cardInstanceId]: {
+            ...next.cards[match.cardInstanceId]!,
+            commanderId: match.commanderId,
+            wasAlphaAtBattleStart: next.phase === 'BATTLE' && next.turnPlayer === match.commanderId
+          }
+        },
+        players: {
+          ...next.players,
+          [match.commanderId]: {
+            ...cmdPlayer,
+            columns: newCols
+          }
+        }
+      };
+
+      next = recomputeAuras(next);
+      return checkWinConditions(next);
+    }
+  },
+  {
+    code: 'AMFOIT0008', // Amazonica Order (Permanent): 1/turn discard Amazonica Heroin -> add lower-Level Amazonica Heroin from deck
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (state.sequence.active) return false;
+      const inHand = state.players[playerId].hand.includes(cardInstanceId);
+      const pairs = getAmazonicaOrderPairs(state, playerId, cardInstanceId);
+      if (targets?.discardInstanceIds?.length) {
+        if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
+        const dId = targets.discardInstanceIds[0];
+        const tId = targets.targetCardInstanceId;
+        return pairs.some((p) => p.discardId === dId && (!tId || p.targetId === tId));
+      }
+      if (inHand) return true;
+      return !state.cards[cardInstanceId]!.skillUsedThisTurn && pairs.length > 0;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      const inHand = state.players[playerId].hand.includes(cardInstanceId);
+      const pairs = state.cards[cardInstanceId]!.skillUsedThisTurn
+        ? []
+        : getAmazonicaOrderPairs(state, playerId, cardInstanceId);
+      const out: EffectTargets[] = pairs.map((p) => ({
+        discardInstanceIds: [p.discardId],
+        targetCardInstanceId: p.targetId
+      }));
+      if (inHand) {
+        out.push({});
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const discardId = entry.targets.discardInstanceIds?.[0];
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!discardId || !targetId) return state;
+      if (!state.players[pid].hand.includes(discardId) || !state.players[pid].deck.includes(targetId)) {
+        return state;
+      }
+      let next = discardCardByEffect(state, discardId);
+      if (next.winner || !next.players[pid].deck.includes(targetId)) return next;
+      const p = next.players[pid];
+      const [shuffled, rngState] = shuffleSeeded(removeById(p.deck, targetId), next.rngState);
+      return {
+        ...next,
+        rngState,
+        players: {
+          ...next.players,
+          [pid]: { ...p, deck: shuffled, hand: pushTop(p.hand, targetId) }
+        }
+      };
+    }
+  },
+  {
+    code: 'AMFOIT0015', // Amazonica Spear (Permanent): Targeted "Amazonica" Heroin gains +7F
+    canActivate(state, _pid, _id, targets) {
+      if (state.sequence.active) return false;
+      const amazons = getAmazonicaAlphas(state);
+      if (amazons.length === 0) return false;
+      if (targets?.targetCardInstanceId && !amazons.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const own = getAlphaHeroesOf(state, playerId).filter((id) =>
+        getCardDefinition(state.cards[id]!.definitionCode).name.includes('Amazonica')
+      );
+      const list = own.length > 0 ? own : getAmazonicaAlphas(state);
+      return list.map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const targetId = entry.targets.targetCardInstanceId ?? getAmazonicaAlphas(state)[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const target = state.cards[targetId]!;
+      const source = state.cards[entry.sourceInstanceId]!;
+      return {
+        ...state,
+        cards: {
+          ...state.cards,
+          [entry.sourceInstanceId]: { ...source, targetCardInstanceId: targetId },
+          [targetId]: {
+            ...target,
+            attachedPowerUpIds: pushTop(target.attachedPowerUpIds, entry.sourceInstanceId),
+            forceModifiers: [
+              ...target.forceModifiers,
+              {
+                id: `spear_${entry.id}`,
+                sourceInstanceId: entry.sourceInstanceId,
+                kind: 'ADD',
+                value: 7,
+                duration: 'PERMANENT_IN_ARENA'
+              }
+            ]
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'AMFOIT0014', // Amazonica Shield (Permanent): Targeted "Amazonica" Heroin cannot fall in battle
+    canActivate(state, _pid, _id, targets) {
+      if (state.sequence.active) return false;
+      const amazons = getAmazonicaAlphas(state);
+      if (amazons.length === 0) return false;
+      if (targets?.targetCardInstanceId && !amazons.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const own = getAlphaHeroesOf(state, playerId).filter((id) =>
+        getCardDefinition(state.cards[id]!.definitionCode).name.includes('Amazonica')
+      );
+      const list = own.length > 0 ? own : getAmazonicaAlphas(state);
+      return list.map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const targetId = entry.targets.targetCardInstanceId ?? getAmazonicaAlphas(state)[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const target = state.cards[targetId]!;
+      const source = state.cards[entry.sourceInstanceId]!;
+      return {
+        ...state,
+        cards: {
+          ...state.cards,
+          [entry.sourceInstanceId]: { ...source, targetCardInstanceId: targetId },
+          [targetId]: {
+            ...target,
+            attachedPowerUpIds: pushTop(target.attachedPowerUpIds, entry.sourceInstanceId)
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'AMFOIT0009', // Amazonica War Cry: Your Challenger cannot declare attacks this turn
+    canActivate() {
+      return true;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const oppId = opponentOf(entry.activatingPlayerId);
+      return {
+        ...state,
+        players: {
+          ...state.players,
+          [oppId]: { ...state.players[oppId], cannotAttackRestOfTurn: true }
+        }
+      };
+    }
+  },
+  {
+    code: 'AMFOIT0025', // Matriarchal Call: Add an "Amazonica" Heroin of an even Level (2, 4, 6, 8) from deck to hand
+    canActivate(state, playerId, _id, targets) {
+      const candidates = state.players[playerId].deck.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          d.name.includes('Amazonica') &&
+          d.level !== null &&
+          d.level % 2 === 0
+        );
+      });
+      if (candidates.length === 0) return false;
+      if (targets?.targetCardInstanceId && !candidates.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return state.players[playerId].deck
+        .filter((id) => {
+          const d = getCardDefinition(state.cards[id]!.definitionCode);
+          return (
+            d.category === 'HERO' &&
+            d.name.includes('Amazonica') &&
+            d.level !== null &&
+            d.level % 2 === 0
+          );
+        })
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const p = state.players[pid];
+      const candidates = p.deck.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          d.name.includes('Amazonica') &&
+          d.level !== null &&
+          d.level % 2 === 0
+        );
+      });
+      if (candidates.length === 0) return state;
+      const chosen =
+        entry.targets.targetCardInstanceId && candidates.includes(entry.targets.targetCardInstanceId)
+          ? entry.targets.targetCardInstanceId
+          : candidates[0]!;
+      const [shuffled, rngState] = shuffleSeeded(removeById(p.deck, chosen), state.rngState);
+      return {
+        ...state,
+        rngState,
+        players: {
+          ...state.players,
+          [pid]: { ...p, deck: shuffled, hand: pushTop(p.hand, chosen) }
+        }
+      };
+    }
+  },
+  {
+    code: 'AMFOIT0026', // Amazonica Instinct: Reveal Amazonica Heroin in hand; target card in Arena: negate effects and destroy it
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (!hasAmazonicaInHand(state, playerId, cardInstanceId)) return false;
+      const arena = getAllArenaTargets(state);
+      if (arena.length === 0) return false;
+      if (targets?.targetCardInstanceId && !arena.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      const arena = getAllArenaTargets(state);
+      const preferred = oppAlphas.length > 0 ? arena.sort((a, b) => {
+        const aOpp = oppAlphas.includes(a) || state.cards[a]?.commanderId !== playerId ? 0 : 1;
+        const bOpp = oppAlphas.includes(b) || state.cards[b]?.commanderId !== playerId ? 0 : 1;
+        return aOpp - bOpp;
+      }) : arena;
+      return preferred.map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const targetId = entry.targets.targetCardInstanceId ?? getAllArenaTargets(state)[0];
+      if (!targetId) return state;
+      let next: MatchState = {
+        ...state,
+        sequence: {
+          ...state.sequence,
+          entries: state.sequence.entries.map((se) =>
+            se.sourceInstanceId === targetId ? { ...se, negated: true } : se
+          )
+        }
+      };
+      if (getAllArenaTargets(next).includes(targetId)) {
+        next = sendToOwnerArk(next, targetId);
+      }
+      return next;
     }
   }
 ];

@@ -1,7 +1,7 @@
 import { getCardDefinition } from '../data/catalog.js';
 import type { MatchState, PlayerId, TurnPhase } from '../types.js';
 import { drawTop, pushTop, removeById } from './collections.js';
-import { opponentOf } from './columns.js';
+import { opponentOf, recomputeAuras } from './columns.js';
 import { snapshotBattleAlphas } from './combat.js';
 import { createInitialDiceState } from './dice.js';
 import { sendToOwnerArk } from './ownership.js';
@@ -163,6 +163,7 @@ export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
       attackedCountThisTurn: 0,
       wasAlphaAtBattleStart: false,
       cannotAttackThisTurn: false,
+      mustAttackThisTurn: false,
       cannotBeAttackedThisTurn: false,
       cannotFallInBattleRemaining:
         getCardDefinition(inst.definitionCode).category === 'HERO' &&
@@ -195,6 +196,9 @@ export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
     turnNumber: state.turnNumber + 1,
     turnPlayer: nextPlayer,
     cards: updatedCards,
+    fallenInBattleHistory: state.fallenInBattleHistory.filter(
+      (entry) => state.turnNumber + 1 - entry.fallenTurn <= 1
+    ),
     players: {
       p1: resetPlayer('p1'),
       p2: resetPlayer('p2')
@@ -207,11 +211,12 @@ export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
       adarmaSearchOnPowerUpByPlayer: { p1: false, p2: false },
       magesWordUsedThisTurnByPlayer: { p1: false, p2: false },
       opponentInvokedCountByPlayer: { p1: 0, p2: 0 },
-      energyInMotionActiveByPlayer: { p1: false, p2: false }
+      energyInMotionActiveByPlayer: { p1: false, p2: false },
+      amazonicaDefeatedHeroThisTurnByPlayer: { p1: false, p2: false }
     }
   };
 
-  return enterPhase(cleaned, 'DICE');
+  return enterPhase(recomputeAuras(cleaned), 'DICE');
 }
 
 export function moveCardFromHandToDeckAndShuffle(

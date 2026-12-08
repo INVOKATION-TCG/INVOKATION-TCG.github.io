@@ -1,6 +1,6 @@
 import type { InvocationColumn, MatchState, PlayerId, PowerAreaSlot } from '../types.js';
 import { pushTop, removeById, shuffleSeeded } from './collections.js';
-import { cleanupNonAlphaHero } from './columns.js';
+import { cleanupNonAlphaHero, recomputeAuras } from './columns.js';
 
 /**
  * Rulebook Section 12: Ownership vs. Command.
@@ -60,7 +60,8 @@ export function sendToOwnerArk(state: MatchState, cardInstanceId: string): Match
         ...next.cards,
         [target.instanceId]: {
           ...target,
-          attachedPowerUpIds: removeById(target.attachedPowerUpIds, cardInstanceId)
+          attachedPowerUpIds: removeById(target.attachedPowerUpIds, cardInstanceId),
+          forceModifiers: target.forceModifiers.filter((m) => m.sourceInstanceId !== cardInstanceId)
         }
       }
     };
@@ -68,7 +69,7 @@ export function sendToOwnerArk(state: MatchState, cardInstanceId: string): Match
 
   next = removeFromAllZones(next, cardInstanceId);
   const owner = next.players[inst.ownerId];
-  return {
+  return recomputeAuras({
     ...next,
     cards: {
       ...next.cards,
@@ -80,6 +81,7 @@ export function sendToOwnerArk(state: MatchState, cardInstanceId: string): Match
         targetCardInstanceId: undefined,
         wasAlphaAtBattleStart: false,
         cannotAttackThisTurn: false,
+        mustAttackThisTurn: false,
         cannotFallInBattleRemaining: 0,
         skillsNegatedUntilTurnEnd: false,
         skillUsedThisTurn: false
@@ -92,7 +94,7 @@ export function sendToOwnerArk(state: MatchState, cardInstanceId: string): Match
         ark: pushTop(owner.ark, cardInstanceId)
       }
     }
-  };
+  });
 }
 
 export function returnToOwnerHand(
@@ -107,7 +109,7 @@ export function returnToOwnerHand(
   next = removeFromAllZones(next, cardInstanceId);
   const targetPlayer = next.players[targetPlayerId];
 
-  return {
+  return recomputeAuras({
     ...next,
     cards: {
       ...next.cards,
@@ -117,7 +119,8 @@ export function returnToOwnerHand(
         forceModifiers: [],
         attachedPowerUpIds: [],
         targetCardInstanceId: undefined,
-        wasAlphaAtBattleStart: false
+        wasAlphaAtBattleStart: false,
+        mustAttackThisTurn: false
       }
     },
     players: {
@@ -127,7 +130,7 @@ export function returnToOwnerHand(
         hand: pushTop(targetPlayer.hand, cardInstanceId)
       }
     }
-  };
+  });
 }
 
 export function shuffleIntoOwnerDeck(state: MatchState, cardInstanceIds: string[]): MatchState {
@@ -177,5 +180,5 @@ export function shuffleIntoOwnerDeck(state: MatchState, cardInstanceIds: string[
       }
     };
   }
-  return next;
+  return recomputeAuras(next);
 }

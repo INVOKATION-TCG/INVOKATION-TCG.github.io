@@ -1,4 +1,4 @@
-import { getAllDeckRecipes, getCardDefinition, getDeckRecipe } from '@invokation/engine';
+import { getAllCardDefinitions, getAllDeckRecipes, getCardDefinition, getDeckRecipe } from '@invokation/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DECK_COVER_BY_ID, getCardArtworkUrl } from '../arena/assets.js';
 import { EN_MESSAGES } from '../i18n/en.js';
@@ -11,7 +11,8 @@ interface DeckMenuProps {
 
 const PLAYABLE_DECK_IDS = [
   'gladiators-heart',
-  'mages-wisdom'
+  'mages-wisdom',
+  'amazonica-force'
 ];
 
 export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
@@ -37,7 +38,7 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
     <main class="menu-shell">
       <section class="menu-card">
         <header class="menu-header">
-          <p class="eyebrow">FULL CATALOG · 62 CARDS</p>
+          <p class="eyebrow">FULL CATALOG · {getAllCardDefinitions().length} CARDS</p>
           <h1>{EN_MESSAGES.appTitle}</h1>
           <p class="subtitle">{EN_MESSAGES.subtitle}</p>
         </header>

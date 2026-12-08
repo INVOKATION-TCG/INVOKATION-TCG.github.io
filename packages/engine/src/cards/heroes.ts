@@ -1,5 +1,6 @@
 import { getCardDefinition } from '../data/catalog.js';
 import { drawTop, pushTop, removeById, shuffleSeeded } from '../core/collections.js';
+import { nextInt } from '../core/rng.js';
 import {
   canInvokeIntoColumn,
   findHeroLocation,
@@ -8,8 +9,14 @@ import {
   placeHeroIntoColumn
 } from '../core/columns.js';
 import { alignDie } from '../core/dice.js';
-import { sendToOwnerArk } from '../core/ownership.js';
-import { drawCardsWithDeckOutCheck } from '../core/phases.js';
+import {
+  sendToOwnerArk,
+  shuffleIntoOwnerDeck
+} from '../core/ownership.js';
+import {
+  drawCardsWithDeckOutCheck,
+  processEndOfTurn
+} from '../core/phases.js';
 import {
   applyManicaArkTriggers,
   discardCardByEffect,
@@ -785,6 +792,474 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
         shuffleDeckOnFinish: true,
         promptLabel: 'Keeper of the Triskelion: Invoke up to 3 Mage Heroes from your deck'
       });
+    }
+  },
+  // =========================================================================
+  // Deck 3: Amazonica Force Heroes
+  // =========================================================================
+  {
+    code: 'AMFOIT0001', // Aurea Amazonica Archer: Hand: 1/turn Align one of your dice by ±2
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn) return false;
+      if (targets?.dieDelta !== undefined && targets.dieDelta !== 2 && targets.dieDelta !== -2) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets() {
+      return [
+        { dieTarget: 'RED', dieDelta: -2 },
+        { dieTarget: 'RED', dieDelta: 2 },
+        { dieTarget: 'BLUE', dieDelta: 2 },
+        { dieTarget: 'BLUE', dieDelta: -2 }
+      ];
+    },
+    resolve(state, entry) {
+      return alignDie(state, entry.targets.dieTarget ?? 'RED', entry.targets.dieDelta ?? -2);
+    }
+  },
+  {
+    code: 'AMFOIT0007', // Amazonica Fire Master: Hand: 1/turn when Amazonica defeats Hero in battle, invoke another Amazonica from deck
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
+      if (state.phase !== 'BATTLE' || !state.nextTurnFlags.amazonicaDefeatedHeroThisTurnByPlayer[playerId]) {
+        return false;
+      }
+      const candidates = state.players[playerId].deck.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          d.name.includes('Amazonica') &&
+          d.code !== 'AMFOIT0007' &&
+          getLegalColumnsForHero(state, playerId, id, false, 'DECK').length > 0
+        );
+      });
+      if (candidates.length === 0) return false;
+      if (targets?.targetCardInstanceId) {
+        if (!candidates.includes(targets.targetCardInstanceId)) return false;
+        if (targets.columnIndex !== undefined) {
+          return canInvokeIntoColumn(state, playerId, targets.targetCardInstanceId, targets.columnIndex, {
+            subjectToDice: false,
+            sourceZone: 'DECK'
+          }).ok;
+        }
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      if (state.phase !== 'BATTLE' || !state.nextTurnFlags.amazonicaDefeatedHeroThisTurnByPlayer[playerId]) {
+        return [];
+      }
+      const out: EffectTargets[] = [];
+      for (const id of state.players[playerId].deck) {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        if (d.category !== 'HERO' || !d.name.includes('Amazonica') || d.code === 'AMFOIT0007') continue;
+        for (const colIdx of getLegalColumnsForHero(state, playerId, id, false, 'DECK')) {
+          out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        }
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!targetId || !state.players[pid].deck.includes(targetId)) return state;
+      const colIdx = entry.targets.columnIndex ?? getLegalColumnForHero(state, pid, targetId, false, 'DECK');
+      if (colIdx === null) return state;
+      if (!canInvokeIntoColumn(state, pid, targetId, colIdx, { subjectToDice: false, sourceZone: 'DECK' }).ok) {
+        return state;
+      }
+      let next = placeHeroIntoColumn(
+        state,
+        pid,
+        targetId,
+        colIdx,
+        { subjectToDice: false, sourceZone: 'DECK' },
+        sendToOwnerArk
+      );
+      const [shuffled, rngState] = shuffleSeeded(next.players[pid].deck, next.rngState);
+      next = {
+        ...next,
+        rngState,
+        players: { ...next.players, [pid]: { ...next.players[pid], deck: shuffled } }
+      };
+      return maybeEnqueueMagesWordPrompt(next, pid, targetId);
+    }
+  },
+  {
+    code: 'AMFOIT0006', // Amazonica Ice Master: Continuous Arena skill (checked in columns.ts)
+    canActivate() {
+      return false;
+    },
+    enumerateTargets() {
+      return [];
+    },
+    resolve(state) {
+      return state;
+    }
+  },
+  {
+    code: 'AMFOIT0032', // Dancing Amazonica: Hand: Discard self to add different-named Amazonica Heroin from deck
+    canActivate(state, playerId, _id, targets) {
+      const candidates = state.players[playerId].deck.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.name.includes('Amazonica') && d.code !== 'AMFOIT0032';
+      });
+      if (candidates.length === 0) return false;
+      if (targets?.targetCardInstanceId && !candidates.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return state.players[playerId].deck
+        .filter((id) => {
+          const d = getCardDefinition(state.cards[id]!.definitionCode);
+          return d.category === 'HERO' && d.name.includes('Amazonica') && d.code !== 'AMFOIT0032';
+        })
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      if (!state.players[pid].hand.includes(entry.sourceInstanceId)) return state;
+      let next = discardCardByEffect(state, entry.sourceInstanceId);
+      if (next.winner) return next;
+      const p = next.players[pid];
+      const candidates = p.deck.filter((id) => {
+        const d = getCardDefinition(next.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.name.includes('Amazonica') && d.code !== 'AMFOIT0032';
+      });
+      if (candidates.length === 0) return next;
+      const chosen =
+        entry.targets.targetCardInstanceId && candidates.includes(entry.targets.targetCardInstanceId)
+          ? entry.targets.targetCardInstanceId
+          : candidates[0]!;
+      const [shuffled, rngState] = shuffleSeeded(removeById(p.deck, chosen), next.rngState);
+      return {
+        ...next,
+        rngState,
+        players: {
+          ...next.players,
+          [pid]: { ...p, deck: shuffled, hand: pushTop(p.hand, chosen) }
+        }
+      };
+    }
+  },
+  {
+    code: 'AMFOIT0004', // Amazonica Trainer: Continuous Arena aura (+5F to Amazonica Alpha Heroins via recomputeAuras)
+    canActivate() {
+      return false;
+    },
+    enumerateTargets() {
+      return [];
+    },
+    resolve(state) {
+      return state;
+    }
+  },
+  {
+    code: 'AMFOIT0003', // Young Amazonica: Arena 1/turn declare card name; opp discards matches or draws 2 and turn ends
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
+      if (state.turnPlayer !== playerId) return false;
+      const opp = state.players[opponentOf(playerId)];
+      if (opp.hand.length === 0) return false;
+      if (targets?.declaredCardCode !== undefined && targets.declaredCardCode.trim().length === 0) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const oppId = opponentOf(playerId);
+      const codes = new Set<string>();
+      for (const inst of Object.values(state.cards)) {
+        if (inst.ownerId === oppId) codes.add(inst.definitionCode);
+      }
+      return Array.from(codes)
+        .sort()
+        .map((declaredCardCode) => ({ declaredCardCode }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const oppId = opponentOf(pid);
+      const opp = state.players[oppId];
+      const declaredCode = entry.targets.declaredCardCode;
+      if (!declaredCode) return state;
+
+      const revealedNames = opp.hand.map((id) => getCardDefinition(state.cards[id]!.definitionCode).name);
+      const matching = opp.hand.filter((id) => state.cards[id]!.definitionCode === declaredCode);
+
+      let next: MatchState = {
+        ...state,
+        log: [
+          ...state.log,
+          {
+            seq: state.log.length + 1,
+            turn: state.turnNumber,
+            phase: state.phase,
+            type: 'YOUNG_AMAZONICA_DECLARE',
+            playerId: pid,
+            payload: {
+              declaredCardCode: declaredCode,
+              declaredCardName: getCardDefinition(declaredCode).name,
+              matchedCount: matching.length,
+              revealedHand: revealedNames
+            }
+          }
+        ]
+      };
+
+      if (matching.length > 0) {
+        for (const id of matching) {
+          next = discardCardByEffect(next, id);
+          if (next.winner) return next;
+        }
+        return next;
+      }
+
+      next = drawCardsWithDeckOutCheck(next, oppId, 2);
+      if (next.winner) return next;
+      return processEndOfTurn(next);
+    }
+  },
+  {
+    code: 'AMFOIT0002', // Little Amazonica: Arena 1/turn look at 1 random card in Challenger's hand
+    canActivate(state, playerId, cardInstanceId) {
+      if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
+      return state.players[opponentOf(playerId)].hand.length > 0;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const opp = state.players[opponentOf(pid)];
+      if (opp.hand.length === 0) return state;
+      const [idx, rngState] = nextInt(state.rngState, 0, opp.hand.length - 1);
+      const pickedId = opp.hand[idx]!;
+      const pickedDef = getCardDefinition(state.cards[pickedId]!.definitionCode);
+      return {
+        ...state,
+        rngState,
+        log: [
+          ...state.log,
+          {
+            seq: state.log.length + 1,
+            turn: state.turnNumber,
+            phase: state.phase,
+            type: 'REVEAL_OPPONENT_CARD',
+            playerId: pid,
+            payload: {
+              targetCardInstanceId: pickedId,
+              cardCode: pickedDef.code,
+              cardName: pickedDef.name
+            }
+          }
+        ]
+      };
+    }
+  },
+  {
+    code: 'AMFOIT0021', // Herald of Miracle: Arena 1/turn add Hero from Ark to hand, then discard 1 card
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
+      const arkHeroes = state.players[playerId].ark.filter(
+        (id) => getCardDefinition(state.cards[id]!.definitionCode).category === 'HERO'
+      );
+      if (arkHeroes.length === 0) return false;
+      if (targets?.targetCardInstanceId && !arkHeroes.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return state.players[playerId].ark
+        .filter((id) => getCardDefinition(state.cards[id]!.definitionCode).category === 'HERO')
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const p = state.players[pid];
+      const chosen =
+        entry.targets.targetCardInstanceId && p.ark.includes(entry.targets.targetCardInstanceId)
+          ? entry.targets.targetCardInstanceId
+          : p.ark.find((id) => getCardDefinition(state.cards[id]!.definitionCode).category === 'HERO');
+      if (!chosen) return state;
+      const def = getCardDefinition(state.cards[chosen]!.definitionCode);
+      if (def.category !== 'HERO') return state;
+
+      let next: MatchState = {
+        ...state,
+        players: {
+          ...state.players,
+          [pid]: { ...p, ark: removeById(p.ark, chosen), hand: pushTop(p.hand, chosen) }
+        }
+      };
+      if (entry.targets.discardInstanceIds?.[0] && next.players[pid].hand.includes(entry.targets.discardInstanceIds[0]!)) {
+        return discardCardByEffect(next, entry.targets.discardInstanceIds[0]!);
+      }
+      return enqueuePendingPrompt(next, {
+        playerId: pid,
+        kind: 'DISCARD_FROM_HAND',
+        sourceCode: 'AMFOIT0021',
+        sourceInstanceId: entry.sourceInstanceId,
+        optional: false,
+        remainingCount: 1,
+        promptLabel: 'Herald of Miracle: Discard 1 card from your hand'
+      });
+    }
+  },
+  {
+    code: 'AMFOIT0022', // Herald of Battle: Arena 1/turn invoke Hero from Ark; that Hero must attack this turn
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
+      const arkHeroes = state.players[playerId].ark.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && getLegalColumnsForHero(state, playerId, id, false, 'ARK').length > 0;
+      });
+      if (arkHeroes.length === 0) return false;
+      if (targets?.targetCardInstanceId) {
+        if (!arkHeroes.includes(targets.targetCardInstanceId)) return false;
+        if (targets.columnIndex !== undefined) {
+          return canInvokeIntoColumn(state, playerId, targets.targetCardInstanceId, targets.columnIndex, {
+            subjectToDice: false,
+            sourceZone: 'ARK'
+          }).ok;
+        }
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const out: EffectTargets[] = [];
+      for (const id of state.players[playerId].ark) {
+        if (getCardDefinition(state.cards[id]!.definitionCode).category !== 'HERO') continue;
+        for (const colIdx of getLegalColumnsForHero(state, playerId, id, false, 'ARK')) {
+          out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        }
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!targetId || !state.players[pid].ark.includes(targetId)) return state;
+      const colIdx = entry.targets.columnIndex ?? getLegalColumnForHero(state, pid, targetId, false, 'ARK');
+      if (colIdx === null) return state;
+      if (!canInvokeIntoColumn(state, pid, targetId, colIdx, { subjectToDice: false, sourceZone: 'ARK' }).ok) {
+        return state;
+      }
+      let next = placeHeroIntoColumn(
+        state,
+        pid,
+        targetId,
+        colIdx,
+        { subjectToDice: false, sourceZone: 'ARK' },
+        sendToOwnerArk
+      );
+      next = {
+        ...next,
+        cards: {
+          ...next.cards,
+          [targetId]: {
+            ...next.cards[targetId]!,
+            mustAttackThisTurn: true
+          }
+        }
+      };
+      return maybeEnqueueMagesWordPrompt(next, pid, targetId);
+    }
+  },
+  {
+    code: 'AMFOIT0023', // Herald of Abundance: Arena 1/turn select Column, invoke as many Heroes as possible from Ark; opp draws 1 per Hero
+    canActivate(state, playerId, cardInstanceId, targets) {
+      if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
+      const cols = ([0, 1, 2] as const).filter((colIdx) =>
+        state.players[playerId].ark.some(
+          (id) =>
+            canInvokeIntoColumn(state, playerId, id, colIdx, {
+              subjectToDice: false,
+              sourceZone: 'ARK'
+            }).ok
+        )
+      );
+      if (cols.length === 0) return false;
+      if (targets?.columnIndex !== undefined && !cols.includes(targets.columnIndex)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return ([0, 1, 2] as const)
+        .filter((colIdx) =>
+          state.players[playerId].ark.some(
+            (id) =>
+              canInvokeIntoColumn(state, playerId, id, colIdx, {
+                subjectToDice: false,
+                sourceZone: 'ARK'
+              }).ok
+          )
+        )
+        .map((columnIndex) => ({ columnIndex }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const colIdx = entry.targets.columnIndex;
+      if (colIdx === undefined) return state;
+
+      let next = state;
+      let invokedCount = 0;
+      let guard = 0;
+      while (!next.winner && guard < 8) {
+        guard++;
+        const candidateId = next.players[pid].ark.find(
+          (id) =>
+            canInvokeIntoColumn(next, pid, id, colIdx, {
+              subjectToDice: false,
+              sourceZone: 'ARK'
+            }).ok
+        );
+        if (!candidateId) break;
+        next = placeHeroIntoColumn(
+          next,
+          pid,
+          candidateId,
+          colIdx,
+          { subjectToDice: false, sourceZone: 'ARK' },
+          sendToOwnerArk
+        );
+        invokedCount++;
+        if (next.winner) return next;
+        next = maybeEnqueueMagesWordPrompt(next, pid, candidateId);
+      }
+      if (invokedCount > 0 && !next.winner) {
+        next = drawCardsWithDeckOutCheck(next, opponentOf(pid), invokedCount);
+      }
+      return next;
+    }
+  },
+  {
+    code: 'AMFOIT0013', // Toy Colonel: Arena: shuffle all "Toy" Heroes from Ark into deck; draw 1 per Toy Soldier
+    canActivate(state, playerId) {
+      return state.players[playerId].ark.some((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.name.includes('Toy');
+      });
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const toyIds = state.players[pid].ark.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.name.includes('Toy');
+      });
+      if (toyIds.length === 0) return state;
+      const toySoldierCount = toyIds.filter(
+        (id) => getCardDefinition(state.cards[id]!.definitionCode).code === 'AMFOIT0010'
+      ).length;
+      let next = shuffleIntoOwnerDeck(state, toyIds);
+      if (toySoldierCount > 0) {
+        next = drawCardsWithDeckOutCheck(next, pid, toySoldierCount);
+      }
+      return next;
     }
   }
 ];

@@ -19,6 +19,9 @@ export function computeEffectiveForce(view: PlayerView, cardInstanceId: string):
   return Math.max(0, force);
 }
 
+const AVAILABLE_TYPE_ICONS = new Set(['bst', 'fry', 'hra', 'mag', 'war']);
+const AVAILABLE_CIV_ICONS = new Set(['arc', 'atl', 'celt', 'rom']);
+
 export function CardFace({ instance, view, compact = false, className = '' }: CardFaceProps) {
   const def = getCardDefinition(instance.definitionCode);
   const effForce = def.category === 'HERO' ? computeEffectiveForce(view, instance.instanceId) : null;
@@ -31,8 +34,10 @@ export function CardFace({ instance, view, compact = false, className = '' }: Ca
         ? 'cat-powerup.webp'
         : 'cat-aligner.webp';
 
-  const typeIcon = def.heroType ? `type-${def.heroType.toLowerCase()}.webp` : null;
-  const civIcon = def.civilization ? `civ-${def.civilization.toLowerCase()}.webp` : null;
+  const typeKey = def.heroType ? def.heroType.toLowerCase() : null;
+  const civKey = def.civilization ? def.civilization.toLowerCase() : null;
+  const typeIcon = typeKey && AVAILABLE_TYPE_ICONS.has(typeKey) ? `type-${typeKey}.webp` : null;
+  const civIcon = civKey && AVAILABLE_CIV_ICONS.has(civKey) ? `civ-${civKey}.webp` : null;
 
   const len = def.text.length;
   const lengthClass = len > 115 ? 'is-long' : len > 72 ? 'is-medium' : '';
