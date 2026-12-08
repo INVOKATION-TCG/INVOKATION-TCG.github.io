@@ -15,6 +15,8 @@ interface QuadrantMeta {
   hemisphere: 'ARK' | 'DECK';
   themeClass: string;
   svgPath: string;
+  labelX: number;
+  labelY: number;
 }
 
 const QUADRANTS: Record<MapPathId, QuadrantMeta> = {
@@ -23,28 +25,36 @@ const QUADRANTS: Record<MapPathId, QuadrantMeta> = {
     code: 'q3',
     hemisphere: 'ARK',
     themeClass: 'is-herald',
-    svgPath: 'M 0 0 L -100 0 A 100 100 0 0 1 0 -100 Z'
+    svgPath: 'M 0 0 L -100 0 A 100 100 0 0 1 0 -100 Z',
+    labelX: -48,
+    labelY: -48
   },
   MAGE: {
     id: 'MAGE',
     code: 'q4',
     hemisphere: 'ARK',
     themeClass: 'is-mage',
-    svgPath: 'M 0 0 L 0 -100 A 100 100 0 0 1 100 0 Z'
+    svgPath: 'M 0 0 L 0 -100 A 100 100 0 0 1 100 0 Z',
+    labelX: 48,
+    labelY: -48
   },
   MERCHANT: {
     id: 'MERCHANT',
     code: 'q2',
     hemisphere: 'DECK',
     themeClass: 'is-merchant',
-    svgPath: 'M 0 0 L 0 100 A 100 100 0 0 1 -100 0 Z'
+    svgPath: 'M 0 0 L 0 100 A 100 100 0 0 1 -100 0 Z',
+    labelX: -48,
+    labelY: 48
   },
   WARRIOR: {
     id: 'WARRIOR',
     code: 'q1',
     hemisphere: 'DECK',
     themeClass: 'is-warrior',
-    svgPath: 'M 0 0 L 100 0 A 100 100 0 0 1 0 100 Z'
+    svgPath: 'M 0 0 L 100 0 A 100 100 0 0 1 0 100 Z',
+    labelX: 48,
+    labelY: 48
   }
 };
 
@@ -161,7 +171,7 @@ export function HeroMapWheelOverlay({ snapshot, controller }: HeroMapWheelOverla
         </div>
         <p class="map-quad-desc">{copy.desc}</p>
         <span class="map-quad-status">
-          {isUsed ? '✓ ' : ''}
+          {isUsed ? '✕ ' : ''}
           {badgeText}
         </span>
       </button>
@@ -232,16 +242,31 @@ export function HeroMapWheelOverlay({ snapshot, controller }: HeroMapWheelOverla
                   const { isUsed, canUse } = getPathStatus(id);
                   const isHovered = hoveredPath === id;
                   return (
-                    <path
-                      key={id}
-                      d={meta.svgPath}
-                      class={`map-wheel-wedge ${meta.themeClass} ${canUse ? 'is-ready' : ''} ${isUsed ? 'is-used' : ''} ${isHovered ? 'is-hovered' : ''}`}
-                      onMouseEnter={() => setHoveredPath(id)}
-                      onMouseLeave={() => setHoveredPath((curr) => (curr === id ? null : curr))}
-                      onClick={() => {
-                        if (canUse) controller.selectMapPath(id);
-                      }}
-                    />
+                    <g key={id}>
+                      <path
+                        d={meta.svgPath}
+                        class={`map-wheel-wedge ${meta.themeClass} ${canUse ? 'is-ready' : ''} ${isUsed ? 'is-used' : ''} ${isHovered ? 'is-hovered' : ''}`}
+                        onMouseEnter={() => setHoveredPath(id)}
+                        onMouseLeave={() => setHoveredPath((curr) => (curr === id ? null : curr))}
+                        onClick={() => {
+                          if (canUse) controller.selectMapPath(id);
+                        }}
+                      />
+                      {isUsed && (
+                        <text
+                          x={meta.labelX}
+                          y={meta.labelY}
+                          text-anchor="middle"
+                          dominant-baseline="central"
+                          fill="#f87171"
+                          font-size="28"
+                          font-weight="900"
+                          pointer-events="none"
+                        >
+                          ✕
+                        </text>
+                      )}
+                    </g>
                   );
                 })}
                 <line x1="-100" y1="0" x2="100" y2="0" class="map-wheel-axis" />

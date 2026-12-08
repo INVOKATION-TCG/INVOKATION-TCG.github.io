@@ -674,12 +674,12 @@ export class ArenaScene {
     for (const q of paths) {
       if (used[q.id]) {
         const sealTxt = new Text({
-          text: '✓',
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 11, fontWeight: '900', fill: 0xfde68a }
+          text: '✕',
+          style: { fontFamily: 'system-ui, sans-serif', fontSize: 12, fontWeight: '900', fill: 0xf87171 }
         });
         sealTxt.anchor.set(0.5);
         sealTxt.position.set(q.dx * radius * 0.46, q.dy * radius * 0.46);
-        sealTxt.alpha = 0.82;
+        sealTxt.alpha = 0.92;
         medallion.addChild(sealTxt);
       }
     }
