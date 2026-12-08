@@ -1,0 +1,36 @@
+Code,Category,Quantity,Name,Original Text,ENG text,Type,Level,Civilization,Force,Hero Skill?,Copyright
+AMFOIT0001,Hero,2,Aurea Amazonica Archer,,"Hand: Once per turn, you can Align one of your dice by ±2.",Guardian (GRD),8,Amazons (AMZ),74,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0007,Hero,2,Amazonica Fire Master,,"Hand: Once per turn, when an ""Amazonica"" Heroin defeats a Hero in battle, you can Invoke another ""Amazonica"" Heroin from your deck.",Guardian (GRD),7,Amazons (AMZ),62,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0006,Hero,1,Amazonica Ice Master,,Arena: Your Challenger cannot Invoke during the Battle Phase.,Guardian (GRD),6,Amazons (AMZ),56,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0032,Hero,2,Dancing Amazonica,,"Hand: You can discard this card to add an ""Amazonica"" Heroin from your deck to your hand with a different name from this card.",Guardian (GRD),5,Amazons (AMZ),35,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0004,Hero,2,Amazonica Trainer,,"Arena: Each ""Amazonica"" Alpha Heroin gains +5F.",Guardian (GRD),4,Amazons (AMZ),34,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0003,Hero,2,Young Amazonica,,"Arena: Once per turn, you can declare a card name: look at your Challenger's hand and have them discard all cards with that name. If they do not discard any cards, your Challenger draws 2 cards and your turn ends.",Guardian (GRD),3,Amazons (AMZ),24,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0002,Hero,2,Little Amazonica,,"Arena: Once per turn, you can look at 1 random card in your Challenger's hand.",Guardian (GRD),2,Amazons (AMZ),15,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0005,Hero,1,Newborn Amazonica Guardian,,"All the Amazonicas are dancing and singing with joy, because a new guardian of nature has arrived.",Guardian (GRD),1,Amazons (AMZ),1,no,© 2026 JUAN MANUEL RIOS
+AMFOIT0021,Hero,1,Herald of Miracle,,"Arena: Once per turn, you can target a Hero in your Ark: add it to your hand. If you do, discard 1 card.",Heerald (HRA),1,Archaic (ARC),0,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0022,Hero,2,Herald of Battle,,"Arena: Once per turn, you can target a Hero in your Ark: Invoke it into one of your Columns. If you do, that Hero must attack this turn.",Heerald (HRA),2,Archaic (ARC),0,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0023,Hero,1,Herald of Abundance,,"Arena: Once per turn, you can select a Column of Invocation: Invoke as many Heroes as possible from your Ark into that Column. If you do, your Challenger draws 1 card for each Hero Invoked by this effect.",Heerald (HRA),6,Archaic (ARC),0,YES,© 2026 JUAN MANUEL RIOS
+AMFOIT0010,Hero,2,Toy Soldier,,A small plastic soldier. Some mystics say it might contain the soul of a great war hero.,Warrior (WAR),1,Modern (MOD),5,no,© 2026 JUAN MANUEL RIOS
+AMFOIT0024,Hero,1,Toy Sergeant,,"His courage and tactical skills are remarkable, especially during aerial operations.",Warrior (WAR),3,Modern (MOD),23,no,© 2026 JUAN MANUEL RIOS
+AMFOIT0013,Hero,1,Toy Colonel,,"Arena: You can shuffle all ""Toy"" Heroes from your Ark into your deck. Then, draw 1 card for each ""Toy Soldier"" you shuffled into your deck.",Warrior (WAR),7,Modern (MOD),57,YES,© 2026 JUAN MANUEL RIOS
+MAWIEN0025,Power-up,1,Merchant of Corinth,,Add a Level 1 Hero from your deck to your hand.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0026,Power-up,1,Merchant of Karkamis,,"Add a ""Merchant"" card from your deck to your hand, except ""Merchant of Karkamis"".",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0027,Power-up,1,Merchant of the Rubicon,,If this card is discarded by another card's effect: draw 2 cards.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0018,Power-up,2,Merchant of Alexandria,,Discard 1 card from your hand and draw 3 cards from your deck.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0016,Power-up,1,Return from the Afterlife,,"Select a Hero that fell in battle this turn or during the previous turn: return it to the Arena, in the same Column and position it previously occupied, if that position is still unoccupied. This action is not considered an Invocation.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0008,Power-up,3,Amazonica Order,,"Once per turn, you can discard an ""Amazonica"" Heroin from your hand to add another ""Amazonica"" Heroin of a lower Level from your deck to your hand.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0015,Power-up,1,Amazonica Spear,,"The targeted ""Amazonica"" Heroin gains +7F.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0014,Power-up,1,Amazonica Shield,,"The targeted ""Amazonica"" Heroin cannot fall in battle.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0009,Power-up,2,Amazonica War Cry,,Your Challenger cannot declare attacks this turn.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0025,Power-up,1,Matriarchal Call,,"Add an ""Amazonica"" Heroin of an even Level (2, 4, 6 or 8) from your deck to your hand.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0026,Power-up,2,Amazonica Instinct,,"You must reveal an ""Amazonica"" Heroin in your hand to use this Power-up. Target a card in the Arena: negate its effects and destroy it. ",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0031,Aligner,1,Unicorn's Gift,,Change the result of a red die to 1.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIIT0036,Aligner,1,Between Two Rivers,,You can Align a die by ±2.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0032,Aligner,1,Trident of Alignment,,Discard 1 card. You can Align a die by ±3.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0033,Aligner,1,The Paths of Destiny,,You can only activate this card during your Dice Phase. Reroll both of your dice. You can discard 1 card to add this card from your Ark to your hand.,N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0031,Aligner,2,Amazonica Will,,"Reveal an ""Amazonica"" Heroin in your hand. You can Align one of your dice by ±3.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+MAWIEN0035,THIS IS NOT A CARD,1,The Hero's Map,,"Warrior's Path: Add a Lv4 or lower Hero from your deck to your hand.
+Merchant Path: Add a Power-up or Aligner card from your deck to your hand.
+Herald Path: Add a Hero from your Ark to your hand.
+Mage Path: Add a card from your Ark to your hand.
+",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
