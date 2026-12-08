@@ -536,6 +536,17 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
   const pid = view.viewerId;
   const moves: LegalMoveDescriptor[] = [];
 
+  if (view.phase === 'TURN_0') {
+    if (view.turnPlayer === pid) {
+      const other = pid === 'p1' ? 'p2' : 'p1';
+      moves.push(
+        { move: { type: 'CHOOSE_FIRST_PLAYER', firstPlayer: pid }, label: 'Go First' },
+        { move: { type: 'CHOOSE_FIRST_PLAYER', firstPlayer: other }, label: 'Go Second' }
+      );
+    }
+    return moves;
+  }
+
   // Discard to 11 limit at End of Turn
   if (view.priority.kind === 'DISCARD_TO_LIMIT' && view.priority.holder === pid) {
     const excess = view.self.hand.length - 11;
@@ -828,6 +839,13 @@ export function chooseAIMove(view: PlayerView): Move {
   const legal = getLegalMovesForView(view);
   if (legal.length === 0) {
     return { type: 'PASS_PRIORITY' };
+  }
+
+  if (view.phase === 'TURN_0') {
+    const goFirst = legal.find(
+      (d) => d.move.type === 'CHOOSE_FIRST_PLAYER' && d.move.firstPlayer === view.viewerId
+    );
+    return goFirst ? goFirst.move : legal[0]!.move;
   }
 
   if (view.priority.kind === 'DISCARD_TO_LIMIT') {

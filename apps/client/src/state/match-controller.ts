@@ -121,6 +121,7 @@ export class ClientMatchController implements MatchController {
       seed,
       p1Deck,
       p2Deck,
+      deferOpeningChoice: this.aiDelayMs > 0,
       bluffMode: { p1: this.snapshot.bluffEnabled, p2: false }
     });
     this.matchState = state;
@@ -128,36 +129,90 @@ export class ClientMatchController implements MatchController {
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const isTurn0Choice = state.phase === 'TURN_0';
     const shouldPlayIntro =
-      this.aiDelayMs > 0 && state.openingRoll != null && !prefersReducedMotion;
+      isTurn0Choice || (this.aiDelayMs > 0 && state.openingRoll != null && !prefersReducedMotion);
     this.emit({
       hasUsedDragPlay: false,
       matchSessionId: nextSessionId,
       openingIntroActive: shouldPlayIntro
     });
+    const initialLogText = isTurn0Choice
+      ? `Challenge started: ${p1Deck.name} vs ${p2Deck.name} — rolling dice before dealing.`
+      : `Challenge started: ${p1Deck.name} vs ${p2Deck.name} (${state.turnPlayer === 'p1' ? 'You go first' : 'AI goes first'}).`;
     this.syncFromMatchState(null, { kind: 'IDLE' }, [
       {
         seq: ++this.logSeqCounter,
         turn: state.turnNumber,
-        text: `Challenge started: ${p1Deck.name} vs ${p2Deck.name} (${state.turnPlayer === 'p1' ? 'You go first' : 'AI goes first'}).`,
+        text: initialLogText,
         actor: 'SYSTEM'
       }
     ]);
     soundManager.startAmbientBgm();
-    if (shouldPlayIntro) {
+    if (isTurn0Choice && state.openingRoll?.winner === 'p2') {
+      const delayMs = prefersReducedMotion ? 0 : OPENING_INTRO_MS;
+      this.introTimer = setTimeout(() => {
+        this.introTimer = null;
+        this.chooseFirstPlayer('p2');
+      }, delayMs);
+    } else if (!isTurn0Choice && shouldPlayIntro) {
       this.introTimer = setTimeout(() => {
         this.introTimer = null;
         this.emit({ openingIntroActive: false });
         this.scheduleAiIfNeeded();
       }, OPENING_INTRO_MS);
-    } else {
+    } else if (!isTurn0Choice) {
       this.scheduleAiIfNeeded();
     }
+  }
+
+  chooseFirstPlayer(firstPlayer: PlayerId): void {
+    if (!this.matchState || this.matchState.phase !== 'TURN_0' || this.matchState.winner !== null) {
+      return;
+    }
+    this.clearIntroTimer();
+    const chooser = this.matchState.turnPlayer;
+    this.matchState = applyMove(this.matchState, chooser, {
+      type: 'CHOOSE_FIRST_PLAYER',
+      firstPlayer
+    });
+    const msg =
+      chooser === 'p1'
+        ? firstPlayer === 'p1'
+          ? 'You won the opening roll and chose to go first.'
+          : 'You won the opening roll and chose to go second.'
+        : firstPlayer === 'p2'
+          ? 'AI won the opening roll and chose to go first.'
+          : 'AI won the opening roll and let you go first.';
+    const nextLog: UiLogEntry[] = [
+      ...this.snapshot.log,
+      {
+        seq: ++this.logSeqCounter,
+        turn: this.matchState.turnNumber,
+        text: msg,
+        actor: 'SYSTEM'
+      }
+    ];
+    this.emit({ openingIntroActive: false });
+    this.syncFromMatchState(null, { kind: 'IDLE' }, nextLog);
+    this.scheduleAiIfNeeded();
   }
 
   resumeMatch(): void {
     if (!this.matchState || this.matchState.winner !== null) return;
     this.clearIntroTimer();
+    if (this.matchState.phase === 'TURN_0') {
+      this.emit({ openingIntroActive: true });
+      this.syncFromMatchState(null, { kind: 'IDLE' }, this.pausedLog);
+      soundManager.startAmbientBgm();
+      if (this.matchState.openingRoll?.winner === 'p2') {
+        this.introTimer = setTimeout(() => {
+          this.introTimer = null;
+          this.chooseFirstPlayer('p2');
+        }, OPENING_INTRO_MS);
+      }
+      return;
+    }
     this.emit({ openingIntroActive: false });
     this.syncFromMatchState(null, { kind: 'IDLE' }, this.pausedLog);
     soundManager.startAmbientBgm();

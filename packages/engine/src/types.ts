@@ -259,6 +259,7 @@ export type Move =
   | { type: 'RESOLVE_PENDING_PROMPT'; cardInstanceId?: string; columnIndex?: ColumnIndex }
   | { type: 'DISCARD_CARDS'; cardInstanceIds: string[] }
   | { type: 'SET_BLUFF_MODE'; enabled: boolean }
+  | { type: 'CHOOSE_FIRST_PLAYER'; firstPlayer: PlayerId }
   | { type: 'ADVANCE_PHASE' }
   | { type: 'PASS_PRIORITY' }
   | { type: 'SURRENDER' };
@@ -273,5 +274,6 @@ export interface MatchConfig {
   p1Deck: DeckRecipe;
   p2Deck: DeckRecipe;
   startingPlayer?: PlayerId;
+  deferOpeningChoice?: boolean;
   bluffMode?: Partial<Record<PlayerId, boolean>>;
 }

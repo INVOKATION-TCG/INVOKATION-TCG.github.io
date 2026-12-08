@@ -762,32 +762,74 @@ describe('ClientMatchController', () => {
     throw new Error('Expected at least one seed with a non-permanent Power Area card in Turn 1 Invocation');
   });
 
-  it('activates openingIntroActive only when aiDelayMs > 0 and clears it after intro duration or returnToMenu', () => {
+  it('activates openingIntroActive only when aiDelayMs > 0 and lets lowest-sum player choose Go First or Go Second before dealing', () => {
     vi.useFakeTimers();
     try {
       const syncCtrl = new ClientMatchController({ aiDelayMs: 0 });
       syncCtrl.startMatch(901);
       expect(syncCtrl.getSnapshot().openingIntroActive).toBe(false);
+      expect(syncCtrl.getSnapshot().humanView!.phase).toBe('DICE');
       syncCtrl.dispose();
 
-      const liveCtrl = new ClientMatchController({ aiDelayMs: 250 });
-      liveCtrl.startMatch(902);
-      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(true);
-      expect(liveCtrl.getSnapshot().humanView!.openingRoll).toBeDefined();
+      // Find seeds where human wins vs AI wins the opening roll
+      let p1WinSeed = 1;
+      while (true) {
+        const probe = new ClientMatchController({ aiDelayMs: 250 });
+        probe.startMatch(p1WinSeed);
+        if (probe.getSnapshot().humanView!.openingRoll!.winner === 'p1') {
+          probe.dispose();
+          break;
+        }
+        probe.dispose();
+        p1WinSeed++;
+      }
 
-      // Clearing timers via timer advance ends intro and keeps match active
+      const humanWinCtrl = new ClientMatchController({ aiDelayMs: 250 });
+      humanWinCtrl.startMatch(p1WinSeed);
+      expect(humanWinCtrl.getSnapshot().openingIntroActive).toBe(true);
+      expect(humanWinCtrl.getSnapshot().humanView!.phase).toBe('TURN_0');
+      expect(humanWinCtrl.getSnapshot().humanView!.self.hand).toHaveLength(0);
+      expect(humanWinCtrl.getSnapshot().humanView!.opponent.handCount).toBe(0);
+
+      // Intro stays open waiting for human choice; returning to menu hides overlay and resume re-shows TURN_0
       vi.advanceTimersByTime(3000);
-      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(false);
+      expect(humanWinCtrl.getSnapshot().openingIntroActive).toBe(true);
+      humanWinCtrl.returnToMenu();
+      expect(humanWinCtrl.getSnapshot().openingIntroActive).toBe(false);
+      humanWinCtrl.resumeMatch();
+      expect(humanWinCtrl.getSnapshot().openingIntroActive).toBe(true);
 
-      // Starting another match and returning to menu clears intro immediately and keeps resume clean
-      liveCtrl.startMatch(903);
-      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(true);
-      liveCtrl.returnToMenu();
-      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(false);
-      liveCtrl.resumeMatch();
-      expect(liveCtrl.getSnapshot().openingIntroActive).toBe(false);
+      // Human chooses Go Second -> AI starts Turn 1 DICE after dealing 8+8 cards
+      humanWinCtrl.chooseFirstPlayer('p2');
+      expect(humanWinCtrl.getSnapshot().openingIntroActive).toBe(false);
+      expect(humanWinCtrl.getSnapshot().humanView!.phase).toBe('DICE');
+      expect(humanWinCtrl.getSnapshot().humanView!.turnPlayer).toBe('p2');
+      expect(humanWinCtrl.getSnapshot().humanView!.self.hand).toHaveLength(8);
+      expect(humanWinCtrl.getSnapshot().humanView!.opponent.handCount).toBe(8);
+      humanWinCtrl.dispose();
 
-      liveCtrl.dispose();
+      // When AI wins opening roll, AI automatically chooses Go First after intro delay
+      let p2WinSeed = 1;
+      while (true) {
+        const probe = new ClientMatchController({ aiDelayMs: 250 });
+        probe.startMatch(p2WinSeed);
+        if (probe.getSnapshot().humanView!.openingRoll!.winner === 'p2') {
+          probe.dispose();
+          break;
+        }
+        probe.dispose();
+        p2WinSeed++;
+      }
+
+      const aiWinCtrl = new ClientMatchController({ aiDelayMs: 250 });
+      aiWinCtrl.startMatch(p2WinSeed);
+      expect(aiWinCtrl.getSnapshot().openingIntroActive).toBe(true);
+      expect(aiWinCtrl.getSnapshot().humanView!.phase).toBe('TURN_0');
+      vi.advanceTimersByTime(3000);
+      expect(aiWinCtrl.getSnapshot().openingIntroActive).toBe(false);
+      expect(aiWinCtrl.getSnapshot().humanView!.phase).toBe('DICE');
+      expect(aiWinCtrl.getSnapshot().humanView!.self.hand).toHaveLength(8);
+      aiWinCtrl.dispose();
     } finally {
       vi.useRealTimers();
     }

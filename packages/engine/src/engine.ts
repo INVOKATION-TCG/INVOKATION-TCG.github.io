@@ -264,6 +264,27 @@ function passPriorityInternal(state: MatchState, playerId: PlayerId): MatchState
   };
 }
 
+function completeTurn0SetupAndStartTurn1(state: MatchState, firstPlayer: PlayerId): MatchState {
+  let next: MatchState = {
+    ...state,
+    turnPlayer: firstPlayer,
+    priority: {
+      ...state.priority,
+      holder: firstPlayer
+    }
+  };
+  next = drawCardsWithDeckOutCheck(next, 'p1', 8);
+  next = drawCardsWithDeckOutCheck(next, 'p2', 8);
+  next = appendLog(next, 'TURN_0_SETUP', firstPlayer);
+
+  next = {
+    ...next,
+    turnNumber: 1
+  };
+  next = enterPhase(next, 'DICE');
+  return advanceEmptyPriorityIfBluffDisabled(next);
+}
+
 export function createMatch(config: MatchConfig): MatchState {
   const v1 = validateDeckRecipe(config.p1Deck);
   if (!v1.valid) throw new Error(`Invalid p1Deck: ${v1.errors.join('; ')}`);
@@ -356,18 +377,11 @@ export function createMatch(config: MatchConfig): MatchState {
     }
   };
 
-  // Turn 0: Each player draws 8 cards
-  state = drawCardsWithDeckOutCheck(state, 'p1', 8);
-  state = drawCardsWithDeckOutCheck(state, 'p2', 8);
-  state = appendLog(state, 'TURN_0_SETUP', startingPlayer);
+  if (config.deferOpeningChoice && !config.startingPlayer) {
+    return state;
+  }
 
-  // Start Turn 1 in DICE phase
-  state = {
-    ...state,
-    turnNumber: 1
-  };
-  state = enterPhase(state, 'DICE');
-  return advanceEmptyPriorityIfBluffDisabled(state);
+  return completeTurn0SetupAndStartTurn1(state, startingPlayer);
 }
 
 export function applyMove(state: MatchState, playerId: PlayerId, move: Move): MatchState {
@@ -399,6 +413,23 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
       pendingPrompts: []
     };
     return appendLog(next, 'SURRENDER', playerId);
+  }
+
+  if (move.type === 'CHOOSE_FIRST_PLAYER') {
+    if (state.phase !== 'TURN_0') {
+      throw new Error('CHOOSE_FIRST_PLAYER is only valid during TURN_0');
+    }
+    if (state.turnPlayer !== playerId) {
+      throw new Error(`Player ${playerId} did not win the opening roll`);
+    }
+    const logged = appendLog(state, 'CHOOSE_FIRST_PLAYER', playerId, {
+      firstPlayer: move.firstPlayer
+    });
+    return completeTurn0SetupAndStartTurn1(logged, move.firstPlayer);
+  }
+
+  if (state.phase === 'TURN_0') {
+    throw new Error('Must choose first player before performing Turn 1 actions');
   }
 
   if (move.type === 'PASS_PRIORITY') {
@@ -802,6 +833,7 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
 
   // Also include CardEffectHandler moves when in priority windows (e.g. Lacertus, Makarunga, Arena/Hand Skills, Power-ups)
   if (state.winner !== null) return [];
+  if (state.phase === 'TURN_0') return base;
   const isHolder =
     state.priority.kind === 'NONE'
       ? state.turnPlayer === playerId

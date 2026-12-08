@@ -253,4 +253,42 @@ describe('US1: Turn Loop, Dice Limits, Bluff Mode & Lv8 Victory', () => {
       expect(getPlayerView(state, 'p1').openingRoll).toEqual(roll);
     }
   });
+
+  it('supports pre-deal TURN_0 opening choice where lowest sum chooses Go First or Go Second before 8 cards are dealt (Issue #35)', () => {
+    const state = createMatch({
+      seed: 101,
+      p1Deck: getDeckRecipe('gladiators-heart'),
+      p2Deck: getDeckRecipe('mages-wisdom'),
+      deferOpeningChoice: true
+    });
+
+    expect(state.phase).toBe('TURN_0');
+    expect(state.turnNumber).toBe(0);
+    expect(state.players.p1.hand).toHaveLength(0);
+    expect(state.players.p2.hand).toHaveLength(0);
+    expect(state.players.p1.deck).toHaveLength(38);
+    expect(state.players.p2.deck).toHaveLength(38);
+
+    const winner = state.openingRoll!.winner;
+    const loser = winner === 'p1' ? 'p2' : 'p1';
+    expect(state.turnPlayer).toBe(winner);
+    expect(getLegalMoves(state, loser)).toHaveLength(0);
+
+    const winnerMoves = getLegalMoves(state, winner);
+    expect(winnerMoves).toHaveLength(2);
+    expect(winnerMoves.map((m) => m.label)).toEqual(['Go First', 'Go Second']);
+
+    // Choosing Go Second lets the loser start Turn 1 after dealing 8 cards each
+    const next = applyMove(state, winner, {
+      type: 'CHOOSE_FIRST_PLAYER',
+      firstPlayer: loser
+    });
+    expect(next.phase).toBe('DICE');
+    expect(next.turnNumber).toBe(1);
+    expect(next.turnPlayer).toBe(loser);
+    expect(next.players.p1.hand).toHaveLength(8);
+    expect(next.players.p2.hand).toHaveLength(8);
+    expect(next.players.p1.deck).toHaveLength(30);
+    expect(next.players.p2.deck).toHaveLength(30);
+  });
 });

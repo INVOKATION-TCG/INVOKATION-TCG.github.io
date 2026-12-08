@@ -94,6 +94,7 @@ export class ArenaScene {
   private activeDealAnims: ActiveDealAnim[] = [];
   private lastMatchSessionId = 0;
   private wasInMatch = false;
+  private hasDealtInitialHand = false;
   private prevP1HandIds = new Set<string>();
   private prevP1DeckIds = new Set<string>();
   private prevP2HandCount = 0;
@@ -1543,45 +1544,54 @@ export class ArenaScene {
       this.clearDealAnimations();
       this.lastMatchSessionId = snapshot.matchSessionId;
       this.wasInMatch = true;
-
-      if (!this.prefersReducedMotion()) {
-        const totalDealCount = Math.max(view.self.hand.length, view.opponent.handCount);
-        let slotOrder = 0;
-        for (let i = 0; i < totalDealCount; i++) {
-          if (i < view.self.hand.length) {
-            const cardId = view.self.hand[i]!;
-            const pos = this.computeP1HandCardPosition(view.self.hand, cardId);
-            if (pos) {
-              this.enqueueDealFlight({
-                owner: 'p1',
-                view,
-                cardId,
-                startMs: now + 180 + slotOrder * 135,
-                durationMs: 560,
-                targetX: pos.x,
-                targetY: pos.y,
-                playSound: slotOrder % 2 === 0
-              });
-            }
-            slotOrder++;
-          }
-          if (i < view.opponent.handCount) {
-            this.enqueueDealFlight({
-              owner: 'p2',
-              view,
-              startMs: now + 180 + slotOrder * 135,
-              durationMs: 540,
-              targetX: this.layout.p2HandFan.x,
-              targetY: this.layout.p2HandFan.y,
-              playSound: false
-            });
-            slotOrder++;
-          }
-        }
-      }
+      this.hasDealtInitialHand = false;
     } else if (!this.wasInMatch) {
       // Returned from Menu via Resume Match: restore without re-dealing
       this.wasInMatch = true;
+      if (view.self.hand.length > 0 || view.opponent.handCount > 0) {
+        this.hasDealtInitialHand = true;
+      }
+    }
+
+    if (!this.hasDealtInitialHand) {
+      if (view.self.hand.length > 0 || view.opponent.handCount > 0) {
+        this.hasDealtInitialHand = true;
+        if (!this.prefersReducedMotion()) {
+          const totalDealCount = Math.max(view.self.hand.length, view.opponent.handCount);
+          let slotOrder = 0;
+          for (let i = 0; i < totalDealCount; i++) {
+            if (i < view.self.hand.length) {
+              const cardId = view.self.hand[i]!;
+              const pos = this.computeP1HandCardPosition(view.self.hand, cardId);
+              if (pos) {
+                this.enqueueDealFlight({
+                  owner: 'p1',
+                  view,
+                  cardId,
+                  startMs: now + 180 + slotOrder * 135,
+                  durationMs: 560,
+                  targetX: pos.x,
+                  targetY: pos.y,
+                  playSound: slotOrder % 2 === 0
+                });
+              }
+              slotOrder++;
+            }
+            if (i < view.opponent.handCount) {
+              this.enqueueDealFlight({
+                owner: 'p2',
+                view,
+                startMs: now + 180 + slotOrder * 135,
+                durationMs: 540,
+                targetX: this.layout.p2HandFan.x,
+                targetY: this.layout.p2HandFan.y,
+                playSound: false
+              });
+              slotOrder++;
+            }
+          }
+        }
+      }
     } else if (!this.prefersReducedMotion()) {
       const existingP1Ids = new Set(
         this.activeDealAnims.filter((a) => a.owner === 'p1' && a.cardId).map((a) => a.cardId!)

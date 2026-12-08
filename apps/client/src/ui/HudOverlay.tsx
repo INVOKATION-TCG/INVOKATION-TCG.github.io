@@ -54,7 +54,21 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
   useEffect(() => {
     if (!snapshot.openingIntroActive || !view?.openingRoll) {
-      setOpeningRollSettled(false);
+      const prefersReduced =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    if (prefersReduced) {
+      setOpeningRollSettled(true);
+      return;
+    }
+    setOpeningRollSettled(false);
+      return;
+    }
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    if (prefersReduced) {
+      setOpeningRollSettled(true);
       return;
     }
     setOpeningRollSettled(false);
@@ -480,7 +494,19 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
       )}
 
       {snapshot.openingIntroActive && view.openingRoll && (
-        <div class="opening-roll-overlay" role="status" aria-live="polite">
+        <div
+          class={`opening-roll-overlay ${
+            openingRollSettled && view.phase === 'TURN_0' && view.openingRoll.winner === 'p1'
+              ? 'is-interactive'
+              : ''
+          }`}
+          role={
+            openingRollSettled && view.phase === 'TURN_0' && view.openingRoll.winner === 'p1'
+              ? 'dialog'
+              : 'status'
+          }
+          aria-live="polite"
+        >
           <div class="opening-roll-card">
             <span class="opening-roll-kicker">
               {EN_MESSAGES.openingRollTitle} · {EN_MESSAGES.openingRollRule}
@@ -541,10 +567,30 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
             >
               {openingRollSettled
                 ? view.openingRoll.winner === 'p1'
-                  ? EN_MESSAGES.openingRollYouStart
-                  : EN_MESSAGES.openingRollAiStarts
+                  ? EN_MESSAGES.openingRollYouWon
+                  : EN_MESSAGES.openingRollAiChoseFirst
                 : EN_MESSAGES.openingRollRolling}
             </div>
+            {openingRollSettled &&
+              view.phase === 'TURN_0' &&
+              view.openingRoll.winner === 'p1' && (
+                <div class="opening-roll-actions">
+                  <button
+                    type="button"
+                    class="primary-btn"
+                    onClick={() => controller.chooseFirstPlayer('p1')}
+                  >
+                    {EN_MESSAGES.openingRollGoFirst}
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-btn"
+                    onClick={() => controller.chooseFirstPlayer('p2')}
+                  >
+                    {EN_MESSAGES.openingRollGoSecond}
+                  </button>
+                </div>
+              )}
           </div>
         </div>
       )}

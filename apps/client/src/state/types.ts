@@ -117,6 +117,7 @@ export interface MatchController {
   subscribe(listener: (snapshot: ClientSnapshot) => void): () => void;
   setDeckSelection(playerDeckId: string, aiDeckId: string): void;
   startMatch(seed?: number): void;
+  chooseFirstPlayer(firstPlayer: PlayerId): void;
   resumeMatch(): void;
   surrender(): void;
   returnToMenu(): void;

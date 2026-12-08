@@ -40,8 +40,10 @@ export interface LocaleMessages {
   openingRollTitle: string;
   openingRollRule: string;
   openingRollRolling: string;
-  openingRollYouStart: string;
-  openingRollAiStarts: string;
+  openingRollYouWon: string;
+  openingRollGoFirst: string;
+  openingRollGoSecond: string;
+  openingRollAiChoseFirst: string;
   close: string;
   aiThinking: string;
   yourTurn: string;
@@ -129,10 +131,12 @@ export const EN_MESSAGES: LocaleMessages = {
   dragCardUpHint: 'Drag card up to play',
   swipeUpToPlay: 'or drag card up',
   openingRollTitle: 'Opening Roll',
-  openingRollRule: 'Lowest total goes first',
+  openingRollRule: 'Lowest total chooses who starts',
   openingRollRolling: 'Rolling dice to decide who starts…',
-  openingRollYouStart: 'You go first!',
-  openingRollAiStarts: 'AI goes first!',
+  openingRollYouWon: 'Lowest sum! Choose who starts:',
+  openingRollGoFirst: 'Go First',
+  openingRollGoSecond: 'Go Second',
+  openingRollAiChoseFirst: 'AI got the lowest total and goes first!',
   close: 'Close',
   aiThinking: 'AI thinking…',
   yourTurn: 'Your Turn',

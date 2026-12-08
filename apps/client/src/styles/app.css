@@ -1861,6 +1861,10 @@ dialog.game-dialog::backdrop {
   pointer-events: none;
 }
 
+.opening-roll-overlay.is-interactive {
+  pointer-events: auto;
+}
+
 .opening-roll-card {
   inline-size: min(410px, 84dvw);
   padding: 0.65rem 1rem 0.72rem;
@@ -2018,6 +2022,20 @@ dialog.game-dialog::backdrop {
   font-family: var(--font-display);
   color: #f3e8ff;
   background: rgba(126, 34, 206, 0.85);
+}
+
+.opening-roll-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.opening-roll-actions button {
+  flex: 1;
+  min-height: 36px;
 }
 
 /* Circular Hero's Map Radial Wheel Overlay */
