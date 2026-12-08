@@ -105,6 +105,8 @@ pnpm apk:debug
 
 ## Roadmap
 
+> For the detailed, task-level Scrum breakdown across **Pre-Stage 2**, **Stage 2A–2C**, and **Stage 3+**, see [docs/BACKLOG.md](docs/BACKLOG.md).
+
 1. **Stage 1 — Alpha Prototype (Completed):** Pure core engine + Vitest suite, 37 Alpha cards (`Gladiator's Heart` & `Mage's Wisdom`), heuristic AI, 2.5D Colosseum Arena web client, and Capacitor Android `.apk`.
 2. **Stage 2 — Vertical Slice:** Complete remaining ~25 cards from both CSV sets, production SFX/BGM, deck builder, `en`/`es`/`it` localization, and story/campaign mode.
 3. **Stage 3 — Closed Beta & Online PvP:** Authoritative multiplayer server reusing `@invokation/engine`, accounts, matchmaking, and telemetry.

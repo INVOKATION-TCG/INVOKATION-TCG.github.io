@@ -105,6 +105,8 @@ pnpm apk:debug
 
 ## Hoja de Ruta
 
+> Para ver el desglose detallado estilo Scrum por etapas (**Pre-Etapa 2**, **Etapas 2A–2C** y **Etapa 3+**), consulta [docs/BACKLOG.md](docs/BACKLOG.md).
+
 1. **Etapa 1 — Prototipo Alpha (Completada):** Motor puro + suite Vitest, 37 cartas Alpha (`Gladiator's Heart` y `Mage's Wisdom`), IA heurística, cliente Arena 2.5D en web y `.apk` Android con Capacitor.
 2. **Etapa 2 — Vertical Slice:** Completar las ~25 cartas restantes de ambos mazos CSV, SFX/BGM definitivos, constructor de mazos, localización `en`/`es`/`it` y modo historia/campaña.
 3. **Etapa 3 — Beta Cerrada y PvP Online:** Servidor multijugador autoritativo reutilizando `@invokation/engine`, cuentas de usuario, emparejamiento y telemetría.
