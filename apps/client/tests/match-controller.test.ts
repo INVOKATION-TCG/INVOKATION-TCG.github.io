@@ -861,4 +861,62 @@ describe('ClientMatchController', () => {
     expect(snap.selection.kind).toBe('SELECT_CARD_POOL');
     controller.dispose();
   });
+
+  it('paces consecutive AI moves according to aiPacing speed and emits readable aiCallout banners', () => {
+    vi.useFakeTimers();
+    try {
+      let p1WinSeed = 1;
+      while (true) {
+        const probe = new ClientMatchController({ aiDelayMs: 200 });
+        probe.startMatch(p1WinSeed);
+        if (probe.getSnapshot().humanView!.openingRoll!.winner === 'p1') {
+          probe.dispose();
+          break;
+        }
+        probe.dispose();
+        p1WinSeed++;
+      }
+
+      const slowCtrl = new ClientMatchController({ aiDelayMs: 200 });
+      slowCtrl.setAiPacing('SLOW');
+      slowCtrl.toggleBluffMode();
+      slowCtrl.startMatch(p1WinSeed);
+      // Choose Go Second so AI starts Turn 1 DICE and rolls dice automatically
+      slowCtrl.chooseFirstPlayer('p2');
+      // With aiPacing SLOW (1.6x) and aiDelayMs=200, first step (ROLL_DICE) waits 320ms
+      vi.advanceTimersByTime(319);
+      expect(slowCtrl.getSnapshot().aiCallout).toBeNull();
+
+      // At 320ms, AI executes ROLL_DICE, emits DICE callout, and schedules 850*1.6=1360ms pause
+      vi.advanceTimersByTime(10);
+      const rollSnap = slowCtrl.getSnapshot();
+      expect(rollSnap.aiCallout?.kind).toBe('DICE');
+      expect(rollSnap.aiCallout?.text).toContain('AI rolled');
+      const rollCalloutSeq = rollSnap.aiCallout!.seq;
+
+      // Wait less than SLOW ROLL_DICE pause (1360ms): next action shouldn't fire yet
+      vi.advanceTimersByTime(800);
+      expect(slowCtrl.getSnapshot().humanView!.phase).toBe('DICE');
+      expect(slowCtrl.getSnapshot().aiCallout?.seq).toBe(rollCalloutSeq);
+
+      // Finish SLOW ROLL_DICE wait -> AI advances to INVOCATION
+      vi.advanceTimersByTime(600);
+      expect(slowCtrl.getSnapshot().humanView!.phase).toBe('INVOCATION');
+
+      // Compare FAST (0.55x): first step waits 200*0.55=110ms
+      const fastCtrl = new ClientMatchController({ aiDelayMs: 200 });
+      fastCtrl.setAiPacing('FAST');
+      fastCtrl.toggleBluffMode();
+      expect(fastCtrl.getSnapshot().aiPacing).toBe('FAST');
+      fastCtrl.startMatch(p1WinSeed);
+      fastCtrl.chooseFirstPlayer('p2');
+      vi.advanceTimersByTime(115);
+      expect(fastCtrl.getSnapshot().aiCallout?.kind).toBe('DICE');
+
+      slowCtrl.dispose();
+      fastCtrl.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

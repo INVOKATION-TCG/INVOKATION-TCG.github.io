@@ -19,8 +19,9 @@ import {
 } from '@invokation/engine';
 import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
-import { loadUserPreferences, saveUserPreferences } from './user-preferences.js';
+import { loadUserPreferences, saveUserPreferences, type AiPacingSpeed } from './user-preferences.js';
 import type {
+  AiActionCallout,
   ClientSnapshot,
   InteractionSelectionState,
   MatchController,
@@ -29,10 +30,15 @@ import type {
   UiLogEntry
 } from './types.js';
 
-export type { ClientSnapshot, InteractionSelectionState, MatchController, PendingExplosionEvent, UiLogEntry };
+export type { AiActionCallout, AiPacingSpeed, ClientSnapshot, InteractionSelectionState, MatchController, PendingExplosionEvent, UiLogEntry };
 
 const AI_STEP_DELAY_MS = 420;
 const OPENING_INTRO_MS = 2750;
+const AI_PACING_MULTIPLIERS: Record<AiPacingSpeed, number> = {
+  FAST: 0.55,
+  NORMAL: 1.0,
+  SLOW: 1.6
+};
 
 export class ClientMatchController implements MatchController {
   private matchState: MatchState | null = null;
@@ -40,15 +46,20 @@ export class ClientMatchController implements MatchController {
   private listeners = new Set<(snapshot: ClientSnapshot) => void>();
   private aiTimer: ReturnType<typeof setTimeout> | null = null;
   private introTimer: ReturnType<typeof setTimeout> | null = null;
+  private aiCalloutTimer: ReturnType<typeof setTimeout> | null = null;
   private logSeqCounter = 0;
+  private aiCalloutSeq = 0;
   private explosionSeqCounter = 0;
   private readonly aiDelayMs: number;
+  private readonly explicitAiDelayMs: number | undefined;
+  private pendingNextAiDelayMs: number | null = null;
   private readonly validDeckIds: readonly string[];
   private pausedLog: UiLogEntry[] = [];
   private pendingDropPowerSlot: PowerSlotIndex | null = null;
   private matchSessionSeq = 0;
 
   constructor(options?: { aiDelayMs?: number }) {
+    this.explicitAiDelayMs = options?.aiDelayMs;
     this.aiDelayMs = options?.aiDelayMs ?? AI_STEP_DELAY_MS;
     this.validDeckIds = getAllDeckRecipes().map((d) => d.id);
     const devParam =
@@ -69,6 +80,8 @@ export class ClientMatchController implements MatchController {
       hasUsedDragPlay: false,
       selection: { kind: 'IDLE' },
       aiThinking: false,
+      aiPacing: prefs.aiPacing,
+      aiCallout: null,
       bluffEnabled: prefs.bluffEnabled,
       accessibilityEnabled: prefs.accessibilityEnabled,
       selectedPlayerDeckId: prefs.selectedPlayerDeckId,
@@ -112,6 +125,8 @@ export class ClientMatchController implements MatchController {
   startMatch(seed = Date.now() & 0x7fffffff): void {
     this.clearAiTimer();
     this.clearIntroTimer();
+    this.clearAiCalloutTimer();
+    this.pendingNextAiDelayMs = null;
     this.logSeqCounter = 0;
     this.pausedLog = [];
     this.pendingDropPowerSlot = null;
@@ -135,7 +150,8 @@ export class ClientMatchController implements MatchController {
     this.emit({
       hasUsedDragPlay: false,
       matchSessionId: nextSessionId,
-      openingIntroActive: shouldPlayIntro
+      openingIntroActive: shouldPlayIntro,
+      aiCallout: null
     });
     const initialLogText = isTurn0Choice
       ? `Challenge started: ${p1Deck.name} vs ${p2Deck.name} — rolling dice before dealing.`
@@ -223,7 +239,9 @@ export class ClientMatchController implements MatchController {
     if (!this.matchState || this.matchState.winner !== null) return;
     this.clearAiTimer();
     this.clearIntroTimer();
-    this.emit({ openingIntroActive: false });
+    this.clearAiCalloutTimer();
+    this.pendingNextAiDelayMs = null;
+    this.emit({ openingIntroActive: false, aiCallout: null });
     this.matchState = applyMove(this.matchState, 'p1', { type: 'SURRENDER' });
     const nextLog: UiLogEntry[] = [
       ...this.snapshot.log,
@@ -240,6 +258,8 @@ export class ClientMatchController implements MatchController {
   returnToMenu(): void {
     this.clearAiTimer();
     this.clearIntroTimer();
+    this.clearAiCalloutTimer();
+    this.pendingNextAiDelayMs = null;
     soundManager.stopAmbientBgm();
     this.pendingDropPowerSlot = null;
     const canResume = this.matchState !== null && this.matchState.winner === null;
@@ -262,6 +282,7 @@ export class ClientMatchController implements MatchController {
       hasUsedDragPlay: false,
       selection: { kind: 'IDLE' },
       aiThinking: false,
+      aiCallout: null,
       log: [],
       errorMessage: null,
       pendingExplosion: null,
@@ -326,6 +347,11 @@ export class ClientMatchController implements MatchController {
     const nextEnabled = !this.snapshot.accessibilityEnabled;
     saveUserPreferences({ accessibilityEnabled: nextEnabled });
     this.emit({ accessibilityEnabled: nextEnabled });
+  }
+
+  setAiPacing(pacing: AiPacingSpeed): void {
+    const prefs = saveUserPreferences({ aiPacing: pacing }, this.validDeckIds);
+    this.emit({ aiPacing: prefs.aiPacing });
   }
 
   inspectCard(cardInstanceId: string | null, anchor: ScreenAnchor | null = null): void {
@@ -1141,6 +1167,25 @@ export class ClientMatchController implements MatchController {
       const newEntries = this.describeRecentMoves(nextState, prevLogLen, playerId, move);
       const nextSelection = this.computeDefaultSelection(nextState);
       this.playMoveSound(move, nextState, explosion !== null);
+      if (playerId === 'p2') {
+        const nextDelay = this.computeAiActionDelayMs(move);
+        this.pendingNextAiDelayMs = nextDelay;
+        const callout = this.buildAiCallout(nextState, move);
+        if (callout) {
+          this.clearAiCalloutTimer();
+          this.emit({ aiCallout: callout });
+          if (this.aiDelayMs > 0) {
+            const calloutLifetime = Math.max(1800, nextDelay + 500);
+            this.aiCalloutTimer = setTimeout(() => {
+              this.aiCalloutTimer = null;
+              this.emit({ aiCallout: null });
+            }, calloutLifetime);
+          }
+        }
+      } else if (playerId === 'p1' && this.snapshot.aiCallout !== null) {
+        this.clearAiCalloutTimer();
+        this.emit({ aiCallout: null });
+      }
       this.syncFromMatchState(null, nextSelection, [...this.snapshot.log, ...newEntries], explosion);
       this.scheduleAiIfNeeded();
     } catch (err) {
@@ -1241,21 +1286,148 @@ export class ClientMatchController implements MatchController {
     return state.priority.kind === 'NONE' ? state.turnPlayer : state.priority.holder;
   }
 
+  private computeAiActionDelayMs(move: Move): number {
+    if (this.explicitAiDelayMs !== undefined && this.explicitAiDelayMs <= 0) {
+      return 0;
+    }
+    const baseMs = (() => {
+      switch (move.type) {
+        case 'PASS_PRIORITY':
+        case 'ADVANCE_PHASE':
+          return 450;
+        case 'ROLL_DICE':
+          return 850;
+        case 'INVOKE_HERO':
+        case 'REPAIR_COLUMN':
+        case 'ACTIVATE_MAP_PATH':
+        case 'RESOLVE_PENDING_PROMPT':
+        case 'DISCARD_CARDS':
+          return 1150;
+        case 'ACTIVATE_POWER_AREA_CARD':
+        case 'ACTIVATE_HERO_SKILL':
+        case 'ACTIVATE_ARK_ALIGNER':
+          return 1250;
+        case 'DECLARE_ATTACK':
+          return 1350;
+        default:
+          return this.aiDelayMs;
+      }
+    })();
+    const mult = AI_PACING_MULTIPLIERS[this.snapshot.aiPacing];
+    return Math.round(baseMs * mult);
+  }
+
+  private buildAiCallout(state: MatchState, move: Move): AiActionCallout | null {
+    const seq = ++this.aiCalloutSeq;
+    const c = EN_MESSAGES.aiCallouts;
+    switch (move.type) {
+      case 'ROLL_DICE':
+        return {
+          seq,
+          kind: 'DICE',
+          text: c.rolledDice(state.dice.redValue, state.dice.blueValue)
+        };
+      case 'INVOKE_HERO': {
+        const def = getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode);
+        return {
+          seq,
+          kind: 'INVOKE',
+          text: c.invokedHero(def.name, def.level, move.columnIndex + 1)
+        };
+      }
+      case 'REPAIR_COLUMN': {
+        const def = getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode);
+        return {
+          seq,
+          kind: 'INVOKE',
+          text: c.repairedColumn(def.name, move.columnIndex + 1)
+        };
+      }
+      case 'DECLARE_ATTACK': {
+        const atk = getCardDefinition(state.cards[move.attackerInstanceId]!.definitionCode);
+        const tgt = getCardDefinition(state.cards[move.targetInstanceId]!.definitionCode);
+        return {
+          seq,
+          kind: 'ATTACK',
+          text: c.declaredAttack(atk.name, tgt.name)
+        };
+      }
+      case 'ACTIVATE_POWER_AREA_CARD': {
+        const def = getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode);
+        return {
+          seq,
+          kind: 'POWER',
+          text: c.activatedPowerArea(def.name, move.slotIndex + 1)
+        };
+      }
+      case 'ACTIVATE_HERO_SKILL': {
+        const def = getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode);
+        return {
+          seq,
+          kind: 'SKILL',
+          text: c.activatedHeroSkill(def.name)
+        };
+      }
+      case 'ACTIVATE_ARK_ALIGNER': {
+        const def = getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode);
+        return {
+          seq,
+          kind: 'POWER',
+          text: c.activatedHeroSkill(def.name)
+        };
+      }
+      case 'ACTIVATE_MAP_PATH':
+        return {
+          seq,
+          kind: 'MAP',
+          text: c.activatedMapPath(EN_MESSAGES.mapPaths[move.pathId].title)
+        };
+      case 'DISCARD_CARDS':
+        return {
+          seq,
+          kind: 'OTHER',
+          text: c.discardedCards(move.cardInstanceIds.length)
+        };
+      case 'RESOLVE_PENDING_PROMPT': {
+        const cname =
+          move.cardInstanceId && state.cards[move.cardInstanceId]
+            ? getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode).name
+            : undefined;
+        return {
+          seq,
+          kind: 'OTHER',
+          text: c.resolvedPrompt(cname)
+        };
+      }
+      default:
+        return null;
+    }
+  }
+
   private scheduleAiIfNeeded(): void {
     this.clearAiTimer();
     if (!this.matchState || this.matchState.winner !== null) return;
     const actor = this.getActiveActor(this.matchState);
-    if (actor !== 'p2') return;
+    if (actor !== 'p2') {
+      this.pendingNextAiDelayMs = null;
+      return;
+    }
 
     if (this.aiDelayMs <= 0) {
+      this.pendingNextAiDelayMs = null;
       this.stepAiOnce();
       return;
     }
 
+    const delayMs =
+      this.pendingNextAiDelayMs ??
+      Math.round(this.aiDelayMs * AI_PACING_MULTIPLIERS[this.snapshot.aiPacing]);
+    this.pendingNextAiDelayMs = null;
+
     this.aiTimer = setTimeout(() => {
       this.aiTimer = null;
       this.stepAiOnce();
-    }, this.aiDelayMs);
+    }, delayMs);
   }
 
   stepAiOnce(): void {
@@ -1278,6 +1450,13 @@ export class ClientMatchController implements MatchController {
     if (this.introTimer !== null) {
       clearTimeout(this.introTimer);
       this.introTimer = null;
+    }
+  }
+
+  private clearAiCalloutTimer(): void {
+    if (this.aiCalloutTimer !== null) {
+      clearTimeout(this.aiCalloutTimer);
+      this.aiCalloutTimer = null;
     }
   }
 
@@ -1391,6 +1570,8 @@ export class ClientMatchController implements MatchController {
   dispose(): void {
     this.clearAiTimer();
     this.clearIntroTimer();
+    this.clearAiCalloutTimer();
+    this.pendingNextAiDelayMs = null;
     soundManager.stopAmbientBgm();
     this.pendingDropPowerSlot = null;
     this.listeners.clear();

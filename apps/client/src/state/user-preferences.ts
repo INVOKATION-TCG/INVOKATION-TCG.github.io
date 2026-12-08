@@ -1,7 +1,10 @@
+export type AiPacingSpeed = 'FAST' | 'NORMAL' | 'SLOW';
+
 export interface UserPreferences {
   accessibilityEnabled: boolean;
   bluffEnabled: boolean;
   devRevealAiHand: boolean;
+  aiPacing: AiPacingSpeed;
   selectedPlayerDeckId: string;
   selectedAiDeckId: string;
   musicVolume: number;
@@ -14,11 +17,19 @@ export const DEFAULT_USER_PREFERENCES: Readonly<UserPreferences> = {
   accessibilityEnabled: true,
   bluffEnabled: true,
   devRevealAiHand: false,
+  aiPacing: 'NORMAL',
   selectedPlayerDeckId: 'gladiators-heart',
   selectedAiDeckId: 'mages-wisdom',
   musicVolume: 0.7,
   sfxVolume: 0.8
 };
+
+function sanitizeAiPacing(value: unknown, fallback: AiPacingSpeed): AiPacingSpeed {
+  if (value === 'FAST' || value === 'NORMAL' || value === 'SLOW') {
+    return value;
+  }
+  return fallback;
+}
 
 const LEGACY_MUSIC_VOLUME_KEY = 'invokation.audio.musicVolume';
 const LEGACY_SFX_VOLUME_KEY = 'invokation.audio.sfxVolume';
@@ -95,6 +106,7 @@ export function loadUserPreferences(validDeckIds?: readonly string[]): UserPrefe
       typeof parsed.devRevealAiHand === 'boolean'
         ? parsed.devRevealAiHand
         : DEFAULT_USER_PREFERENCES.devRevealAiHand,
+    aiPacing: sanitizeAiPacing(parsed.aiPacing, DEFAULT_USER_PREFERENCES.aiPacing),
     selectedPlayerDeckId: sanitizeDeckId(
       parsed.selectedPlayerDeckId,
       DEFAULT_USER_PREFERENCES.selectedPlayerDeckId,
@@ -132,6 +144,10 @@ export function saveUserPreferences(
       typeof patch.devRevealAiHand === 'boolean'
         ? patch.devRevealAiHand
         : current.devRevealAiHand,
+    aiPacing:
+      patch.aiPacing !== undefined
+        ? sanitizeAiPacing(patch.aiPacing, current.aiPacing)
+        : current.aiPacing,
     selectedPlayerDeckId:
       patch.selectedPlayerDeckId !== undefined
         ? sanitizeDeckId(patch.selectedPlayerDeckId, current.selectedPlayerDeckId, validDeckIds)

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { soundManager } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
+import type { AiPacingSpeed } from '../state/user-preferences.js';
 import { HoldToConfirmButton } from './HoldToConfirmButton.js';
 import { SwipeUpHint } from './SwipeUpHint.js';
 
@@ -255,6 +256,26 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                 onChange={() => controller.toggleBluffMode()}
               />
             </label>
+
+            <div class="settings-pacing-row">
+              <div class="settings-switch-copy">
+                <strong>{EN_MESSAGES.aiPacingLabel}</strong>
+                <small>{EN_MESSAGES.aiPacingHint}</small>
+              </div>
+              <div class="ai-pacing-group" role="group" aria-label={EN_MESSAGES.aiPacingLabel}>
+                {(['FAST', 'NORMAL', 'SLOW'] as const).map((speed: AiPacingSpeed) => (
+                  <button
+                    key={speed}
+                    type="button"
+                    class={`ai-pacing-btn ${snapshot.aiPacing === speed ? 'is-active' : ''}`}
+                    aria-pressed={snapshot.aiPacing === speed}
+                    onClick={() => controller.setAiPacing(speed)}
+                  >
+                    {EN_MESSAGES.aiPacingOptions[speed]}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div class="settings-range-group">
               <div class="settings-range-row">
@@ -592,6 +613,18 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                 </div>
               )}
           </div>
+        </div>
+      )}
+
+      {!snapshot.openingIntroActive && snapshot.aiCallout && (
+        <div
+          key={snapshot.aiCallout.seq}
+          class={`ai-callout-banner is-${snapshot.aiCallout.kind}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span class="ai-callout-dot" aria-hidden="true" />
+          <span class="ai-callout-text">{snapshot.aiCallout.text}</span>
         </div>
       )}
 

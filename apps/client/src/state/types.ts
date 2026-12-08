@@ -8,6 +8,22 @@ import type {
   PlayerView,
   PowerSlotIndex
 } from '@invokation/engine';
+import type { AiPacingSpeed } from './user-preferences.js';
+
+export type AiActionCalloutKind =
+  | 'INVOKE'
+  | 'POWER'
+  | 'ATTACK'
+  | 'DICE'
+  | 'SKILL'
+  | 'MAP'
+  | 'OTHER';
+
+export interface AiActionCallout {
+  seq: number;
+  kind: AiActionCalloutKind;
+  text: string;
+}
 
 export type InteractionSelectionState =
   | { kind: 'IDLE' }
@@ -100,6 +116,8 @@ export interface ClientSnapshot {
   hasUsedDragPlay: boolean;
   selection: InteractionSelectionState;
   aiThinking: boolean;
+  aiPacing: AiPacingSpeed;
+  aiCallout: AiActionCallout | null;
   bluffEnabled: boolean;
   accessibilityEnabled: boolean;
   selectedPlayerDeckId: string;
@@ -123,6 +141,7 @@ export interface MatchController {
   returnToMenu(): void;
   toggleBluffMode(): void;
   toggleAccessibilityMode(): void;
+  setAiPacing(pacing: AiPacingSpeed): void;
   inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
   inspectMap(anchor?: ScreenAnchor | null, owner?: PlayerId): void;
   openZoneInspector(title: string, cardInstanceIds: string[]): void;

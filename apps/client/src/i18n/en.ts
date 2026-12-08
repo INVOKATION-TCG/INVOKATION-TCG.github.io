@@ -1,4 +1,5 @@
 import type { MapPathId, PriorityWindowKind, TurnPhase } from '@invokation/engine';
+import type { AiPacingSpeed } from '../state/user-preferences.js';
 
 export interface LocaleMessages {
   appTitle: string;
@@ -16,6 +17,9 @@ export interface LocaleMessages {
   accessibilityHint: string;
   bluffLabel: string;
   bluffHint: string;
+  aiPacingLabel: string;
+  aiPacingHint: string;
+  aiPacingOptions: Record<AiPacingSpeed, string>;
   musicVolumeLabel: string;
   sfxVolumeLabel: string;
   holdToAdvanceHint: string;
@@ -46,6 +50,17 @@ export interface LocaleMessages {
   openingRollAiChoseFirst: string;
   close: string;
   aiThinking: string;
+  aiCallouts: {
+    rolledDice: (red: number, blue: number) => string;
+    invokedHero: (name: string, level: number | null, col: number) => string;
+    repairedColumn: (name: string, col: number) => string;
+    declaredAttack: (attacker: string, target: string) => string;
+    activatedPowerArea: (name: string, slot: number) => string;
+    activatedHeroSkill: (name: string) => string;
+    activatedMapPath: (pathTitle: string) => string;
+    discardedCards: (count: number) => string;
+    resolvedPrompt: (cardName?: string) => string;
+  };
   yourTurn: string;
   opponentTurn: string;
   priorityYours: string;
@@ -109,6 +124,13 @@ export const EN_MESSAGES: LocaleMessages = {
   accessibilityHint: 'Highlight playable cards with a distinct glow',
   bluffLabel: 'Bluff Mode',
   bluffHint: 'Pause at empty priority windows',
+  aiPacingLabel: 'AI Speed',
+  aiPacingHint: 'Pause between consecutive AI actions',
+  aiPacingOptions: {
+    FAST: 'Fast',
+    NORMAL: 'Normal',
+    SLOW: 'Slow'
+  },
   musicVolumeLabel: 'Music',
   sfxVolumeLabel: 'Sound Effects',
   holdToAdvanceHint: 'Hold to confirm',
@@ -139,6 +161,19 @@ export const EN_MESSAGES: LocaleMessages = {
   openingRollAiChoseFirst: 'AI got the lowest total and goes first!',
   close: 'Close',
   aiThinking: 'AI thinking…',
+  aiCallouts: {
+    rolledDice: (red: number, blue: number) => `AI rolled Red ${red} · Blue ${blue}`,
+    invokedHero: (name: string, level: number | null, col: number) =>
+      `AI invoked ${name}${level !== null ? ` (Lv${level})` : ''} → Col ${col}`,
+    repairedColumn: (name: string, col: number) => `AI repaired Col ${col} with ${name}`,
+    declaredAttack: (attacker: string, target: string) => `AI attacks: ${attacker} → ${target}`,
+    activatedPowerArea: (name: string, slot: number) => `AI activated ${name} (Slot ${slot})`,
+    activatedHeroSkill: (name: string) => `AI activated ${name}'s Skill`,
+    activatedMapPath: (pathTitle: string) => `AI used Hero's Map: ${pathTitle}`,
+    discardedCards: (count: number) => `AI discarded ${count} card(s)`,
+    resolvedPrompt: (cardName?: string) =>
+      cardName ? `AI selected ${cardName}` : 'AI resolved trigger'
+  },
   yourTurn: 'Your Turn',
   opponentTurn: 'AI Turn',
   priorityYours: 'Your Priority',
