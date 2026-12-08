@@ -81,10 +81,12 @@ export function createCardNode(opts: CardRenderOptions): Container {
   if (highlight !== 'NONE') {
     const halo = new Graphics();
     if (highlight === 'PLAYABLE') {
-      halo.roundRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 12);
-      halo.stroke({ color: 0x2ea066, width: 5, alpha: 0.38 });
+      halo.roundRect(-w / 2 - 7, -h / 2 - 7, w + 14, h + 14, 13);
+      halo.stroke({ color: 0x34d399, width: 8, alpha: 0.28 });
+      halo.roundRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, 11);
+      halo.stroke({ color: 0x4ade80, width: 4.5, alpha: 0.55 });
       halo.roundRect(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 9);
-      halo.stroke({ color: 0x4ade80, width: 2.8, alpha: 0.96 });
+      halo.stroke({ color: 0x86efac, width: 2.4, alpha: 0.98 });
     } else {
       const haloColor = highlight === 'TARGET' ? 0xdc2626 : 0xd4a442;
       halo.roundRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 10);
@@ -140,7 +142,7 @@ export function createCardNode(opts: CardRenderOptions): Container {
     const nameTxt = new Text({
       text: def.name,
       style: {
-        fontFamily: '"Arial Narrow", system-ui, sans-serif',
+        fontFamily: '"Trade Gothic Condensed", "Trade Gothic LT Std", "Roboto Condensed", "Arial Narrow", sans-serif',
         fontSize: titleFontSize,
         lineHeight: Math.round(titleFontSize * 1.05),
         fontWeight: '800',

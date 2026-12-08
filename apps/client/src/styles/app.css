@@ -684,6 +684,8 @@ button:focus-visible {
   display: grid;
   place-items: center;
   text-align: center;
+  font-family: 'Trade Gothic Condensed', 'Trade Gothic LT Std', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
+  letter-spacing: 0;
   font-weight: 800;
   font-size: clamp(10px, 7cqi, 21px);
   line-height: 1.04;
@@ -770,10 +772,11 @@ button:focus-visible {
   align-items: safe center;
   justify-content: center;
   text-align: center;
+  font-family: 'Trade Gothic Condensed', 'Trade Gothic LT Std', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
   font-size: clamp(10.5px, 5.4cqi, 16px);
   line-height: 1.22;
   color: #111827;
-  font-weight: 600;
+  font-weight: 400;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-inline: 2%;
@@ -791,7 +794,7 @@ button:focus-visible {
 
 .composed-card-text.is-flavor {
   font-style: italic;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .composed-card.is-map-card .composed-card-title {

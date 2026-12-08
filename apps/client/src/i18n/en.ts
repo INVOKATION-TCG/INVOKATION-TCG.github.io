@@ -106,7 +106,7 @@ export const EN_MESSAGES: LocaleMessages = {
   backToMenu: 'Deck Menu',
   optionsTitle: 'Options',
   accessibilityLabel: 'Accessibility',
-  accessibilityHint: 'Highlight playable cards & dim locked ones',
+  accessibilityHint: 'Highlight playable cards with a distinct glow',
   bluffLabel: 'Bluff Mode',
   bluffHint: 'Pause at empty priority windows',
   musicVolumeLabel: 'Music',

@@ -245,7 +245,6 @@ export class ArenaScene {
                   disabled = !isSelectableCol;
                 } else {
                   highlight = isActivelySelected ? 'SELECTED' : isPlayable ? 'PLAYABLE' : 'NONE';
-                  disabled = !isPlayable && !isActivelySelected;
                 }
               } else {
                 highlight = isActivelySelected ? 'SELECTED' : 'NONE';
@@ -1060,7 +1059,6 @@ export class ArenaScene {
           yLift = isSourceCard ? 12 : 0;
         } else {
           highlight = isSelected ? 'SELECTED' : isPlayable ? 'PLAYABLE' : 'NONE';
-          disabled = !isPlayable && !isSelected;
           yLift = isSelected ? 12 : isPlayable ? 6 : 0;
         }
       } else {
