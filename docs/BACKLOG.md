@@ -33,8 +33,8 @@ This backlog organizes development incrementally following the project's **Scrum
 - [ ] **`PRE-01` (`#35`) [Engine][Client/UI] Opening turn-order dice roll before initial deal & lowest-sum player choice**
   - **Rule (Rulebook 3.1–3.2):** Before dealing the 8 starting cards, both players roll their Red and Blue dice and sum them (re-rolling ties). **The player with the lowest sum chooses whether to go first or second.**
   - **Acceptance Criteria:** Update Turn-0 state machine in `@invokation/engine` (pre-deal roll, tie re-roll, `CHOOSE_FIRST_PLAYER` prompt + AI heuristic), adapt Turn-0 UI flow in `apps/client`, and cover with Vitest tests.
-- [ ] **`PRE-02` (`#3`) [Assets/Art][Engine][Client/UI] Upload and implement Deck 3: *Amazons (`AMZ`)* — "The Golden Tide"**
-  - **Scope:** Upload optimized WebP artwork to `assets/`, add CSV/definitions to `data/raw/`, implement card abilities (*Toy Soldier*, *Little Amazon*, *Toy Bazooka*, *Return from Beyond*, *Ace Golden Amazon Archer*, etc.), and add rule tests + seeded AI simulations.
+- [ ] **`PRE-02` (`#3`) [Assets/Art][Engine][Client/UI] Upload and implement Deck 3: *Amazons (`AMZ` · `Guardian`)* — "Order of Nature & The Golden Tide"**
+  - **Scope:** Upload optimized WebP artwork to `assets/` (following the *Amazonas Visual Bible*: multicultural Guardians of Nature, `Guardian (GRD)` type, natural fibers without leather, free protected wildlife), add CSV/definitions to `data/raw/`, implement card abilities (*Toy Soldier*, *Little Amazon*, *Toy Bazooka*, *Return from Beyond*, *Ace Golden Amazon Archer*, etc.), and add rule tests + seeded AI simulations.
 - [ ] **`PRE-03` (`#4`) [Client/UI] Readable AI turn pacing & delays**
   - **Scope:** Add configurable pauses (`delay`) between consecutive AI actions and short on-screen callouts so players can follow every Invocation, Power-up, Aligner, or attack without instant bursts.
 - [ ] **`PRE-04A` (`#1`) [Client/UI] Hero's Map exhausted paths: cross (`✕`) instead of checkmark (`✓`)**
@@ -67,8 +67,8 @@ This backlog organizes development incrementally following the project's **Scrum
   - **Scope:** Main Hub featuring the **Tree of the Fifth Season** (Stations 0 → 5) accompanied by **Maia and Marte as spiritual-world guides**, XP progression, and `137.5°` golden-angle leaf drops forming **Aureas**.
 - [ ] **`2A-05` (`#13`) [Client/UI][Engine] Merchants' Market (Aureas packs & duplicate crafting)**
   - **Scope:** 3-card virtual booster packs unlocked by Station + 4th-copy essence conversion so all cards are 100% earnable through play.
-- [ ] **`2A-06` (`#14`) [Assets/Art] Visual Bible integration with 8–11+ All-Ages Guardrails**
-  - **Scope:** Establish shared art-direction parameters ensuring mystical, awe-inspiring fantasy (gold, lapis, starlight, sacred geometry — **zero gore, blood, or macabre horror**) suitable for Book 2's 8–11 target audience as well as adult players, plus initial card sketches for Renn's Nemesis deck.
+- [ ] **`2A-06` (`#14`) [Assets/Art] 3-Layer Visual Bible Architecture & 8–11+ All-Ages Guardrails**
+  - **Scope:** Codify the official 3-layer Visual Bible system (`1_ID VISUAL INVOKATION`: **`Premium anime-painterly fantasy TCG illustration`**, causal lighting, `1/4` Latent → `2/4` Active → `3/4` Aligner → `4/4` Power-up magic intensity grammar, Nielsen card-size readability heuristics, strict anti-AI-look rules, animal-respect ethics, and **zero gore/macabre horror** for ages 8–11+), plus author the dedicated Archetype Visual Bible & per-card briefs for Priority #1 Deck (`#20`).
 
 ---
 
@@ -78,20 +78,20 @@ This backlog organizes development incrementally following the project's **Scrum
 
 - [ ] **`2B-01` (`#15`) [Client/UI][L10n] Narrative dialogue system with Skip button**
   - **Scope:** Pre-match and mid-match story dialogues making philosophical & shadow-integration lessons explicit for young and adult players alike, with an immediate **Skip** button.
-- [ ] **`2B-02` (`#16`) [Client/UI][Engine] Campaign Station 1 — *The Gladiator's Mirror* (Book 1A · Carl)**
-  - **Scope:** Graduated practice duels with **Carl** (`Gladiator's Heart`), appearances by Renn/Luna/Sarah, unlocking Wizard/Gladiator packs and Carl's avatar.
+- [ ] **`2B-02` (`#16`) [Client/UI][Engine] Campaign Station 1 — *The Gladiator's Mirror* (Book 1A · Carl: *Gladiatori di Cuore* vs *Barbari*)**
+  - **Scope:** Graduated practice duels with **Carl** (`Gladiator's Heart`, highlighting the brotherhood of *Gladiatori di Cuore* protecting captive beasts vs honorless *Barbari*), appearances by Renn/Luna/Sarah, unlocking Wizard/Gladiator packs and Carl's avatar.
 - [ ] **`2B-03` (`#17`) [Client/UI][Engine] Campaign Station 2 — *Now or Never! Tournament* (Book 1B · Lara Costa & Organization)**
   - **Scope:** Tournament brackets vs Japanese *Samurai* challenger and corporate promo duelists (*All-Terrain Tech Hero*), **Lara Costa** boss (*Amazons + Toy Soldiers*), and the nocturnal *Renn vs Carl* `Lv5`-seal duel.
 - [ ] **`2B-04` (`#18`) [Assets/Art][Client/UI] Unique per-deck Arena stages (Wave 1)**
-  - **Scope:** Roman Colosseum (Gladiators), Ancestral Forest Glade (Celtic Mages), and Golden Coastal Temple / *Now or Never!* Stadium (Amazons).
-- [ ] **`2B-05` (`#19`) [Engine][Assets/Art] Deck 4 — *The Pachacútec* (`INC` · Inca Culture / Guardian Type)**
-  - **Scope:** Official **`Guardian (GRD)`** Hero type and cyclic solar mechanics (*Highland Shaman*, Arena/hand/Ark loops).
+  - **Scope:** Roman Colosseum (Gladiators), Ancestral Forest Glade (Celtic Mages), and Living Ecosystem Jungle Sanctuary / *Now or Never!* Stadium (Amazons).
+- [ ] **`2B-05` (`#19`) [Engine][Assets/Art] Deck 4 — *The Pachacútec* (`INC` · Inca Culture / Solar Cycles)**
+  - **Scope:** Expands `Guardian (GRD)`, `Mage`, and `Beast` under the canonical solar palette (`gold + deep blue`) with cyclic bounce/return mechanics (*Highland Shaman*).
 - [ ] **`2B-06` (`#20`) [Engine][Assets/Art] [PRIORITY #1] Deck 5 — *Guardians of the Duat & Heka* (`ARC` · Egyptian Necromancers of Balance · Renn's Book 2 Nemesis)**
   - **Scope:**
-    - Adapted visually & tonally for **ages 8–11+** (golden-ivory *Ushabti*, starlit *Dendera Zodiac*, lapis & obsidian guardians — zero gore/macabre).
+    - Dedicated Archetype Visual Bible (`anime-painterly`, canonical `gold + deep blue / lapis + obsidian` solar-starlit palette, `1/4`–`4/4` magic intensity scale, ages **8–11+** all-ages guardrail — zero gore/macabre).
     - **Narrative two-step arc:** Initially challenges Renn's beliefs with tactical sacrifices, symmetrical feather-scale judgments, and non-Herald Ark manipulation (`Ark:` skills) with high consistency; culminates in explicit **Shadow Integration** rooted in Ancient Egyptian initiatic wisdom (*Heka* sacred sound/word, priestly *Ren* true-name system & *Sheut* living shadow, *Book of Coming Forth by Day*, Pyramid Golden Ratio, and *Anubis* as sacred mirror of the heart).
 - [ ] **`2B-07` (`#21`) [Engine][Assets/Art] Deck 6 — *Tempest Fury* (`CELT` · Shapeshifter Druids)**
-  - **Scope:** Dynamic in-Column Type shifting (`Mage` ↔ `Beast` Werewolf ↔ `Guardian` Werebear) per Rulebook sec. 9 + Earth & Storm Power-ups.
+  - **Scope:** Dynamic in-Column Type shifting (`Mage` ↔ `Beast` Werewolf ↔ `Guardian` Werebear) per Rulebook sec. 9 + Earth & Storm Power-ups, honoring free spiritual communion with forest wildlife (never taming or weaponizing animals).
 
 ---
 
