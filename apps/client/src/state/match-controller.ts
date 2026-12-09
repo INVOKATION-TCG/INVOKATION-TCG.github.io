@@ -17,7 +17,7 @@ import {
   type PlayerView,
   type PowerSlotIndex
 } from '@invokation/engine';
-import { soundManager } from '../audio/sound-manager.js';
+import { soundManager, getMusicStageForLevel } from '../audio/sound-manager.js';
 import { EN_MESSAGES } from '../i18n/en.js';
 import { loadUserPreferences, saveUserPreferences, type AiPacingSpeed } from './user-preferences.js';
 import type {
@@ -1260,6 +1260,7 @@ export class ClientMatchController implements MatchController {
   ): void {
     if (!this.matchState) return;
     const humanView = getPlayerView(this.matchState, 'p1');
+    soundManager.setMusicStage(getMusicStageForLevel(this.getHighestColumnLevel(this.matchState)));
     const humanLegalMoves = getLegalMoves(this.matchState, 'p1');
     const actor = this.getActiveActor(this.matchState);
     const aiThinking = this.matchState.winner === null && actor === 'p2';
@@ -1280,6 +1281,19 @@ export class ClientMatchController implements MatchController {
       pendingExplosion: explosion ?? null,
       ...devMirror
     });
+  }
+
+  private getHighestColumnLevel(state: MatchState): number {
+    let highest = 0;
+    for (const pid of ['p1', 'p2'] as const) {
+      for (const col of state.players[pid].columns) {
+        const topId = col.cards[col.cards.length - 1];
+        if (!topId) continue;
+        const lv = getCardDefinition(state.cards[topId]!.definitionCode).level ?? 0;
+        if (lv > highest) highest = lv;
+      }
+    }
+    return highest;
   }
 
   private getActiveActor(state: MatchState): 'p1' | 'p2' {

@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_MUSIC_VOLUME,
   DEFAULT_SFX_VOLUME,
-  SoundManager
+  SoundManager,
+  getMusicStageForLevel
 } from '../src/audio/sound-manager.js';
 
 function createMemoryStorage(): Storage {
@@ -38,6 +39,16 @@ describe('SoundManager', () => {
     const manager = new SoundManager();
     expect(manager.getMusicVolume()).toBe(DEFAULT_MUSIC_VOLUME);
     expect(manager.getSfxVolume()).toBe(DEFAULT_SFX_VOLUME);
+  });
+
+  it('maps highest Column level to the 3 progressive music stages', () => {
+    expect([0, 1, 3].map(getMusicStageForLevel)).toEqual([1, 1, 1]);
+    expect([4, 5, 6].map(getMusicStageForLevel)).toEqual([2, 2, 2]);
+    expect([7, 8].map(getMusicStageForLevel)).toEqual([3, 3]);
+    const manager = new SoundManager();
+    expect(manager.getMusicStage()).toBe(1);
+    manager.setMusicStage(3);
+    expect(manager.getMusicStage()).toBe(3);
   });
 
   it('clamps out-of-range volumes and ignores non-finite values', () => {

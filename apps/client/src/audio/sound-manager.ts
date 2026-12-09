@@ -28,6 +28,26 @@ const SOUND_FILES: Record<SoundId, { url: string; volume: number; loop?: boolean
   'sfx-victory': { url: '/assets/audio/sfx-victory.mp3', volume: 0.6 }
 };
 
+export type MusicStage = 1 | 2 | 3;
+
+/**
+ * Progressive music (internal Alpha): stage is driven by the highest Column level on the board.
+ * Stage 1 (Lv1-3) Foundations, Stage 2 (Lv4-6) Ascent, Stage 3 (Lv7-8) Victory Threshold.
+ * Only one BGM file exists today, so every stage reuses `bgm-arena` with a rising tempo.
+ * To ship dedicated tracks: add them to SOUND_FILES / SoundId and point the stage here.
+ */
+export const MUSIC_STAGE_TRACKS: Record<MusicStage, { soundId: SoundId; speed: number }> = {
+  1: { soundId: 'bgm-arena', speed: 1.0 },
+  2: { soundId: 'bgm-arena', speed: 1.07 },
+  3: { soundId: 'bgm-arena', speed: 1.15 }
+};
+
+export function getMusicStageForLevel(highestColumnLevel: number): MusicStage {
+  if (highestColumnLevel >= 7) return 3;
+  if (highestColumnLevel >= 4) return 2;
+  return 1;
+}
+
 export const DEFAULT_MUSIC_VOLUME = DEFAULT_USER_PREFERENCES.musicVolume;
 export const DEFAULT_SFX_VOLUME = DEFAULT_USER_PREFERENCES.sfxVolume;
 
@@ -37,6 +57,7 @@ export class SoundManager {
   private musicVolume: number;
   private sfxVolume: number;
   private bgmRequested = false;
+  private musicStage: MusicStage = 1;
 
   constructor() {
     const prefs = loadUserPreferences();
@@ -97,12 +118,36 @@ export class SoundManager {
           api.volume('bgm-arena', this.getEffectiveVolume('bgm-arena'));
         }
         if (!api.find('bgm-arena')?.isPlaying) {
-          api.play('bgm-arena', { loop: true });
+          api.play('bgm-arena', { loop: true, speed: MUSIC_STAGE_TRACKS[this.musicStage].speed });
         }
       } catch {
         // Ignore browser autoplay restrictions until user gesture
       }
     });
+  }
+
+  getMusicStage(): MusicStage {
+    return this.musicStage;
+  }
+
+  setMusicStage(stage: MusicStage): void {
+    if (stage === this.musicStage) return;
+    const prev = MUSIC_STAGE_TRACKS[this.musicStage];
+    const next = MUSIC_STAGE_TRACKS[stage];
+    this.musicStage = stage;
+    const api = this.soundApi;
+    if (!api || !this.bgmRequested) return;
+    try {
+      if (prev.soundId !== next.soundId) {
+        api.stop(prev.soundId);
+        if (this.musicVolume > 0) api.play(next.soundId, { loop: true, speed: next.speed });
+      } else {
+        const inst = api.find(next.soundId);
+        if (inst) inst.speed = next.speed;
+      }
+    } catch {
+      // Ignore audio backend errors
+    }
   }
 
   stopAmbientBgm(): void {
