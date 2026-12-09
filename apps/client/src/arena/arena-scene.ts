@@ -9,6 +9,7 @@ import {
 import { Container, Graphics, Sprite, Text, type Application, type FederatedPointerEvent } from 'pixi.js';
 import type { ClientSnapshot, MatchController, ScreenAnchor } from '../state/types.js';
 import { soundManager } from '../audio/sound-manager.js';
+import { getMessages } from '../i18n/index.js';
 import { ARENA_BG_FILENAME, CARD_REVERSE_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
 import { createCardNode, getHeroMapDiscTexture } from './card-sprite.js';
 import { createDie25DNode } from './dice-sprite.js';
@@ -201,7 +202,7 @@ export class ArenaScene {
 
         this.drawSlotFrame(
           slot,
-          `COL ${colIdx + 1}`,
+          `${getMessages(this.lastSnapshot?.locale).arena.colShort} ${colIdx + 1}`,
           isSelectableCol ? 0xfbbf24 : col.lockedForInvocationsThisTurn ? 0xef4444 : 0x334155,
           isSelectableCol ? 0.35 : 0.18,
           () => {
@@ -294,7 +295,7 @@ export class ArenaScene {
           pillBg.fill({ color: 0x14110c, alpha: 0.94 });
           pillBg.stroke({ color: pid === 'p1' ? 0xd4a442 : 0x2ea066, width: 1.3 });
           const pillText = new Text({
-            text: `COL ${colIdx + 1} (${col.cards.length})`,
+            text: `${getMessages(this.lastSnapshot?.locale).arena.colShort} ${colIdx + 1} (${col.cards.length})`,
             style: {
               fontFamily: 'system-ui, sans-serif',
               fontSize: 9.5,
@@ -329,14 +330,17 @@ export class ArenaScene {
 
       this.drawSlotFrame(
         slot,
-        `POWER ${slotIdx + 1}`,
+        getMessages(this.lastSnapshot?.locale).arena.powerSlot(slotIdx + 1),
         isSelectableSlot ? 0x34d399 : 0x8c6220,
         isSelectableSlot ? 0.35 : 0.2,
         () => {
           if (isSelectableSlot) {
             this.controller.selectPowerSlot(slotIdx as PowerSlotIndex);
           } else if (stack.length > 0) {
-            this.controller.openZoneInspector(`Power Area Slot ${slotIdx + 1}`, stack);
+            this.controller.openZoneInspector(
+              getMessages(this.lastSnapshot?.locale).arena.powerSlotInspector(slotIdx + 1),
+              stack
+            );
           }
         }
       );
@@ -490,7 +494,8 @@ export class ArenaScene {
   }
 
   private renderDeckPile(pid: PlayerId, count: number, slot: ProjectedSlot): void {
-    this.drawSlotFrame(slot, `DECK (${count})`, 0x475569, 0.25);
+    const a = getMessages(this.lastSnapshot?.locale).arena;
+    this.drawSlotFrame(slot, a.deckLabel(count), 0x475569, 0.25);
     if (count > 0) {
       const node = createCardNode({
         width: slot.width - 8,
@@ -502,7 +507,7 @@ export class ArenaScene {
       this.cardsLayer.addChild(node);
     }
     const badge = new Text({
-      text: `${pid === 'p1' ? 'YOUR' : 'AI'} DECK: ${count}`,
+      text: pid === 'p1' ? a.yourDeck(count) : a.aiDeck(count),
       style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xe2e8f0 }
     });
     badge.anchor.set(0.5);
@@ -517,10 +522,14 @@ export class ArenaScene {
     slot: ProjectedSlot,
     playableIds?: Set<string>
   ): void {
+    const a = getMessages(this.lastSnapshot?.locale).arena;
     const openArk = () =>
-      this.controller.openZoneInspector(`${pid === 'p1' ? 'Your' : 'AI'} Ark (${arkIds.length})`, arkIds);
+      this.controller.openZoneInspector(
+        pid === 'p1' ? a.yourArkTitle(arkIds.length) : a.aiArkTitle(arkIds.length),
+        arkIds
+      );
 
-    this.drawSlotFrame(slot, `ARK (${arkIds.length})`, 0x8b6a3e, 0.2, openArk);
+    this.drawSlotFrame(slot, a.arkLabel(arkIds.length), 0x8b6a3e, 0.2, openArk);
     const topId = arkIds[arkIds.length - 1];
     if (topId && view.visibleCards[topId]) {
       const canActivateTopArk = pid === 'p1' && playableIds?.has(topId);
@@ -536,7 +545,7 @@ export class ArenaScene {
       this.cardsLayer.addChild(node);
     }
     const badge = new Text({
-      text: `ARK: ${arkIds.length}`,
+      text: a.arkCount(arkIds.length),
       style: { fontFamily: 'system-ui, sans-serif', fontSize: 10, fontWeight: '700', fill: 0xc7d2fe }
     });
     badge.anchor.set(0.5);
@@ -706,7 +715,7 @@ export class ArenaScene {
 
     const remaining = paths.filter((q) => !used[q.id]).length;
     const title = new Text({
-      text: `${pid === 'p1' ? 'YOUR' : 'AI'} MAP (${remaining}/4)${isEmergencyDouble ? ' · 2×' : ''}`,
+      text: `${pid === 'p1' ? getMessages(this.lastSnapshot?.locale).arena.yourMap(remaining) : getMessages(this.lastSnapshot?.locale).arena.aiMap(remaining)}${isEmergencyDouble ? ' · 2×' : ''}`,
       style: {
         fontFamily: 'system-ui, sans-serif',
         fontSize: 10,
@@ -908,11 +917,12 @@ export class ArenaScene {
 
     const invRem =
       view.dice.blueValue < 1 ? 0 : Math.max(0, view.dice.blueValue - view.dice.invocationsUsed);
+    const a = getMessages(this.lastSnapshot?.locale).arena;
     const infoText = canRoll
-      ? 'TAP DICE TO ROLL'
+      ? a.tapDiceToRoll
       : view.dice.rolledThisTurn
-        ? `Invocations left: ${invRem}`
-        : 'Waiting for Dice Roll';
+        ? a.invocationsLeft(invRem)
+        : a.waitingForDiceRoll;
     const info = new Text({
       text: infoText,
       style: {
@@ -985,7 +995,7 @@ export class ArenaScene {
     countTxt.position.set(0, 29);
 
     const labelTxt = new Text({
-      text: 'AI HAND',
+      text: getMessages(this.lastSnapshot?.locale).arena.aiHand,
       style: {
         fontFamily: 'system-ui, sans-serif',
         fontSize: 9.5,

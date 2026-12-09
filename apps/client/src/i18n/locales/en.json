@@ -156,5 +156,23 @@
     "DECK_OUT": "A Challenger could not draw from an empty Deck.",
     "SIMULTANEOUS_DRAW": "Both Challengers satisfied a decisive condition simultaneously.",
     "SURRENDER": "A Challenger surrendered the match."
+  },
+  "arena": {
+    "colShort": "COL",
+    "powerSlot": "POWER {slot}",
+    "powerSlotInspector": "Power Area Slot {slot}",
+    "deckLabel": "DECK ({count})",
+    "yourDeck": "YOUR DECK: {count}",
+    "aiDeck": "AI DECK: {count}",
+    "arkLabel": "ARK ({count})",
+    "arkCount": "ARK: {count}",
+    "yourArkTitle": "Your Ark ({count})",
+    "aiArkTitle": "AI Ark ({count})",
+    "yourMap": "YOUR MAP ({remaining}/4)",
+    "aiMap": "AI MAP ({remaining}/4)",
+    "aiHand": "AI HAND",
+    "tapDiceToRoll": "TAP DICE TO ROLL",
+    "invocationsLeft": "Invocations left: {count}",
+    "waitingForDiceRoll": "Waiting for Dice Roll"
   }
 }

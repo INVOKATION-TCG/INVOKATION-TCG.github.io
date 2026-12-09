@@ -156,5 +156,23 @@
     "DECK_OUT": "Un Desafiante no pudo robar de un Mazo vacío.",
     "SIMULTANEOUS_DRAW": "Ambos Desafiantes cumplieron una condición decisiva simultáneamente.",
     "SURRENDER": "Un Desafiante se rindió en la partida."
+  },
+  "arena": {
+    "colShort": "COL",
+    "powerSlot": "PODER {slot}",
+    "powerSlotInspector": "Ranura {slot} del Área de Poder",
+    "deckLabel": "MAZO ({count})",
+    "yourDeck": "TU MAZO: {count}",
+    "aiDeck": "MAZO IA: {count}",
+    "arkLabel": "ARCA ({count})",
+    "arkCount": "ARCA: {count}",
+    "yourArkTitle": "Tu Arca ({count})",
+    "aiArkTitle": "Arca IA ({count})",
+    "yourMap": "TU MAPA ({remaining}/4)",
+    "aiMap": "MAPA IA ({remaining}/4)",
+    "aiHand": "MANO IA",
+    "tapDiceToRoll": "TOCA LOS DADOS PARA TIRAR",
+    "invocationsLeft": "Invocaciones restantes: {count}",
+    "waitingForDiceRoll": "Esperando tirada de dados"
   }
 }

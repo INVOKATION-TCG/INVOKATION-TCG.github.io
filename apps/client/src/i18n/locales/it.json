@@ -156,5 +156,23 @@
     "DECK_OUT": "Uno Sfidante non può pescare da un Mazzo vuoto.",
     "SIMULTANEOUS_DRAW": "Entrambi gli Sfidanti hanno soddisfatto una condizione decisiva contemporaneamente.",
     "SURRENDER": "Uno Sfidante si è arreso."
+  },
+  "arena": {
+    "colShort": "COL",
+    "powerSlot": "POTERE {slot}",
+    "powerSlotInspector": "Slot {slot} Area Potere",
+    "deckLabel": "MAZZO ({count})",
+    "yourDeck": "TUO MAZZO: {count}",
+    "aiDeck": "MAZZO IA: {count}",
+    "arkLabel": "ARCA ({count})",
+    "arkCount": "ARCA: {count}",
+    "yourArkTitle": "Tua Arca ({count})",
+    "aiArkTitle": "Arca IA ({count})",
+    "yourMap": "TUA MAPPA ({remaining}/4)",
+    "aiMap": "MAPPA IA ({remaining}/4)",
+    "aiHand": "MANO IA",
+    "tapDiceToRoll": "TOCCA I DADI PER TIRARE",
+    "invocationsLeft": "Evocazioni rimaste: {count}",
+    "waitingForDiceRoll": "In attesa del tiro dei dadi"
   }
 }

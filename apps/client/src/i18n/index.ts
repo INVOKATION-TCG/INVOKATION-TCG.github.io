@@ -125,6 +125,24 @@ export interface LocaleMessages {
     discardExcess: (count: number) => string;
   };
   winReasons: Record<string, string>;
+  arena: {
+    colShort: string;
+    powerSlot: (slot: number) => string;
+    powerSlotInspector: (slot: number) => string;
+    deckLabel: (count: number) => string;
+    yourDeck: (count: number) => string;
+    aiDeck: (count: number) => string;
+    arkLabel: (count: number) => string;
+    arkCount: (count: number) => string;
+    yourArkTitle: (count: number) => string;
+    aiArkTitle: (count: number) => string;
+    yourMap: (remaining: number) => string;
+    aiMap: (remaining: number) => string;
+    aiHand: string;
+    tapDiceToRoll: string;
+    invocationsLeft: (count: number) => string;
+    waitingForDiceRoll: string;
+  };
 }
 
 export type RawLocaleJson = typeof enJson;
@@ -144,6 +162,7 @@ function interpolate(template: string, vars: Record<string, string | number>): s
 function buildMessages(raw: RawLocaleJson): LocaleMessages {
   const callouts = raw.aiCallouts ?? enJson.aiCallouts;
   const prompts = raw.prompts ?? enJson.prompts;
+  const arena = raw.arena ?? enJson.arena;
   return {
     ...enJson,
     ...raw,
@@ -178,6 +197,29 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
       ...enJson.prompts,
       ...prompts,
       discardExcess: (count: number) => interpolate(prompts.discardExcess, { count })
+    },
+    arena: {
+      colShort: arena.colShort ?? enJson.arena.colShort,
+      powerSlot: (slot: number) => interpolate(arena.powerSlot ?? enJson.arena.powerSlot, { slot }),
+      powerSlotInspector: (slot: number) =>
+        interpolate(arena.powerSlotInspector ?? enJson.arena.powerSlotInspector, { slot }),
+      deckLabel: (count: number) => interpolate(arena.deckLabel ?? enJson.arena.deckLabel, { count }),
+      yourDeck: (count: number) => interpolate(arena.yourDeck ?? enJson.arena.yourDeck, { count }),
+      aiDeck: (count: number) => interpolate(arena.aiDeck ?? enJson.arena.aiDeck, { count }),
+      arkLabel: (count: number) => interpolate(arena.arkLabel ?? enJson.arena.arkLabel, { count }),
+      arkCount: (count: number) => interpolate(arena.arkCount ?? enJson.arena.arkCount, { count }),
+      yourArkTitle: (count: number) =>
+        interpolate(arena.yourArkTitle ?? enJson.arena.yourArkTitle, { count }),
+      aiArkTitle: (count: number) =>
+        interpolate(arena.aiArkTitle ?? enJson.arena.aiArkTitle, { count }),
+      yourMap: (remaining: number) =>
+        interpolate(arena.yourMap ?? enJson.arena.yourMap, { remaining }),
+      aiMap: (remaining: number) => interpolate(arena.aiMap ?? enJson.arena.aiMap, { remaining }),
+      aiHand: arena.aiHand ?? enJson.arena.aiHand,
+      tapDiceToRoll: arena.tapDiceToRoll ?? enJson.arena.tapDiceToRoll,
+      invocationsLeft: (count: number) =>
+        interpolate(arena.invocationsLeft ?? enJson.arena.invocationsLeft, { count }),
+      waitingForDiceRoll: arena.waitingForDiceRoll ?? enJson.arena.waitingForDiceRoll
     }
   };
 }
