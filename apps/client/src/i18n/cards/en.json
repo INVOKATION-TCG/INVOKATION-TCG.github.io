@@ -1,0 +1,342 @@
+{
+  "AMFOIT0001": {
+    "name": "Aurea Amazonica Archer",
+    "text": "Hand: Once per turn, you can Align one of your dice by ±2."
+  },
+  "AMFOIT0002": {
+    "name": "Little Amazonica",
+    "text": "Arena: Once per turn, you can look at 1 random card in your Challenger's hand."
+  },
+  "AMFOIT0003": {
+    "name": "Young Amazonica",
+    "text": "Arena: Once per turn, you can declare a card name: look at your Challenger's hand and have them discard all cards with that name. If they do not discard any cards, your Challenger draws 2 cards and your turn ends."
+  },
+  "AMFOIT0004": {
+    "name": "Amazonica Trainer",
+    "text": "Arena: Each \"Amazonica\" Alpha Heroin gains +5F."
+  },
+  "AMFOIT0005": {
+    "name": "Newborn Amazonica Guardian",
+    "text": "All the Amazonicas are dancing and singing with joy, because a new guardian of nature has arrived."
+  },
+  "AMFOIT0006": {
+    "name": "Amazonica Ice Master",
+    "text": "Arena: Your Challenger cannot Invoke during the Battle Phase."
+  },
+  "AMFOIT0007": {
+    "name": "Amazonica Fire Master",
+    "text": "Hand: Once per turn, when an \"Amazonica\" Heroin defeats a Hero in battle, you can Invoke another \"Amazonica\" Heroin from your deck."
+  },
+  "AMFOIT0008": {
+    "name": "Amazonica Order",
+    "text": "Once per turn, you can discard an \"Amazonica\" Heroin from your hand to add another \"Amazonica\" Heroin of a lower Level from your deck to your hand."
+  },
+  "AMFOIT0009": {
+    "name": "Amazonica War Cry",
+    "text": "Your Challenger cannot declare attacks this turn."
+  },
+  "AMFOIT0010": {
+    "name": "Toy Soldier",
+    "text": "A small plastic soldier. Some mystics say it might contain the soul of a great war hero."
+  },
+  "AMFOIT0013": {
+    "name": "Toy Colonel",
+    "text": "Arena: You can shuffle all \"Toy\" Heroes from your Ark into your deck. Then, draw 1 card for each \"Toy Soldier\" you shuffled into your deck."
+  },
+  "AMFOIT0014": {
+    "name": "Amazonica Shield",
+    "text": "The targeted \"Amazonica\" Heroin cannot fall in battle."
+  },
+  "AMFOIT0015": {
+    "name": "Amazonica Spear",
+    "text": "The targeted \"Amazonica\" Heroin gains +7F."
+  },
+  "AMFOIT0016": {
+    "name": "Return from the Afterlife",
+    "text": "Select a Hero that fell in battle this turn or during the previous turn: return it to the Arena, in the same Column and position it previously occupied, if that position is still unoccupied. This action is not considered an Invocation."
+  },
+  "AMFOIT0018": {
+    "name": "Merchant of Alexandria",
+    "text": "Discard 1 card from your hand and draw 3 cards from your deck."
+  },
+  "AMFOIT0021": {
+    "name": "Herald of Miracle",
+    "text": "Arena: Once per turn, you can target a Hero in your Ark: add it to your hand. If you do, discard 1 card."
+  },
+  "AMFOIT0022": {
+    "name": "Herald of Battle",
+    "text": "Arena: Once per turn, you can target a Hero in your Ark: Invoke it into one of your Columns. If you do, that Hero must attack this turn."
+  },
+  "AMFOIT0023": {
+    "name": "Herald of Abundance",
+    "text": "Arena: Once per turn, you can select a Column of Invocation: Invoke as many Heroes as possible from your Ark into that Column. If you do, your Challenger draws 1 card for each Hero Invoked by this effect."
+  },
+  "AMFOIT0024": {
+    "name": "Toy Sergeant",
+    "text": "His courage and tactical skills are remarkable, especially during aerial operations."
+  },
+  "AMFOIT0025": {
+    "name": "Matriarchal Call",
+    "text": "Add an \"Amazonica\" Heroin of an even Level (2, 4, 6 or 8) from your deck to your hand."
+  },
+  "AMFOIT0026": {
+    "name": "Amazonica Instinct",
+    "text": "You must reveal an \"Amazonica\" Heroin in your hand to use this Power-up. Target a card in the Arena: negate its effects and destroy it."
+  },
+  "AMFOIT0031": {
+    "name": "Amazonica Will",
+    "text": "Reveal an \"Amazonica\" Heroin in your hand. You can Align one of your dice by ±3."
+  },
+  "AMFOIT0032": {
+    "name": "Dancing Amazonica",
+    "text": "Hand: You can discard this card to add an \"Amazonica\" Heroin from your deck to your hand with a different name from this card."
+  },
+  "GLHEIT0001": {
+    "name": "Gladiator Lionheart",
+    "text": "Arena: Once per turn, you can Align your blue die by ±4."
+  },
+  "GLHEIT0002": {
+    "name": "Gladiator's Frusta",
+    "text": "The targeted Roman Hero gains +5F and can attack twice during each Battle Phase."
+  },
+  "GLHEIT0003": {
+    "name": "Gladiator's Net",
+    "text": "Discard a Roman Hero from your hand: target a Hero in the Arena and negate all other cards targeting it. Then, draw 1 card."
+  },
+  "GLHEIT0004": {
+    "name": "Gladiator's Resilience",
+    "text": "When a Roman Hero falls in battle, you can Invoke up to 2 Beast-type or Warrior-type Heroes of a lower Level from your deck."
+  },
+  "GLHEIT0005": {
+    "name": "The Gladiator and the Tiger",
+    "text": "Legends tell of gladiators who lived in brotherhood with beasts, sharing their fate in captivity and fighting for their freedom."
+  },
+  "GLHEIT0006": {
+    "name": "Captive Beasts",
+    "text": "All beasts should belong to the Animalia Kingdom. However, these imprisoned creatures are loyal to the Gladiators of Heart and have therefore become Romans."
+  },
+  "GLHEIT0007": {
+    "name": "Short Sword Recruit",
+    "text": "Arena: When this Hero falls in battle, draw 1 card."
+  },
+  "GLHEIT0008": {
+    "name": "Chained Slave",
+    "text": "This young warrior was captured and sold to a lanista to entertain amphitheater crowds with bloody battles. His true origins are unknown."
+  },
+  "GLHEIT0009": {
+    "name": "Lion Cub",
+    "text": "A young feline born among other beasts, both with and without fur, fighting to defend themselves. It is the only world he knows so far, and so he too protects his pride."
+  },
+  "GLHEIT0010": {
+    "name": "Dungeon Serpent",
+    "text": "Arena: When this Hero falls in battle, destroy the Hero that defeated it."
+  },
+  "GLHEIT0011": {
+    "name": "Dweller of the Depths",
+    "text": "Arena: When a Hero attacks, you can discard 1 card to make this card the new target of the attack. This card cannot fall in battle."
+  },
+  "GLHEIT0014": {
+    "name": "Double-Edged Spear",
+    "text": "If both your dice results are even, halve both results. If at least one of your dice results is odd, change both results to 1."
+  },
+  "GLHEIT0018": {
+    "name": "Flipped Destiny",
+    "text": "Flip the red and blue dice onto their opposite faces."
+  },
+  "GLHEIT0020": {
+    "name": "Not a Chance",
+    "text": "Target a card in the Arena: negate its effects and destroy it. If you do, you cannot Invoke this turn."
+  },
+  "GLHEIT0022": {
+    "name": "Herald of Ego",
+    "text": "Arena: Once per turn, you can target a Hero in your Ark: Invoke it into one of your Columns. If you do, that Hero gains +8F, but you cannot Invoke any further Heroes into its Column until the end of the turn."
+  },
+  "GLHEIT0023": {
+    "name": "Herald of Destiny",
+    "text": "Hand: You can discard this Hero to send the top 2 cards of your deck to the Ark. Then, add to your hand every Hero sent from your deck to the Ark by this Skill."
+  },
+  "GLHEIT0024": {
+    "name": "Gladiator Magnus Ippolito",
+    "text": "Hand: Once per turn, you can reveal this card: shuffle 2 \"Gladiator\" cards from your hand into your deck, then draw 3 cards."
+  },
+  "GLHEIT0025": {
+    "name": "Gladiator Fiamma Rudis",
+    "text": "Arena: This Hero can attack up to 3 times during each of your Battle Phases. If it attacks more than once, no other Heroes can attack this turn."
+  },
+  "GLHEIT0026": {
+    "name": "Gladiator Ursarius",
+    "text": "Hand: You can discard this Hero to double the Force of all your Alpha Heroes until the end of the turn."
+  },
+  "GLHEIT0027": {
+    "name": "Gladiator Makarunga",
+    "text": "Arena: When this Hero defeats a Hero in battle, you can Invoke a Roman Beast-type or Warrior-type Hero from your deck."
+  },
+  "GLHEIT0028": {
+    "name": "Gladiator Adarma",
+    "text": "Hand: Discard 1 \"Gladiator\" card. This turn, each timer one of your Heroes is targeted by a Power-up, you can add a \"Gladiator\" Hero from your deck to your hand, except \"Gladiator Adarma\"."
+  },
+  "GLHEIT0029": {
+    "name": "Gladiator Raptus",
+    "text": "Arena: Once per turn, you can target an Alpha Hero: halve its Force until the end of the turn."
+  },
+  "GLHEIT0030": {
+    "name": "Gladiator Lacertus",
+    "text": "Arena: When your Challenger Invokes a Hero, you can send this card to the Ark to destroy the Invoked Hero."
+  },
+  "GLHEIT0032": {
+    "name": "Natural Selection",
+    "text": "Destroy all Alpha Heroes that are not Beast-type Heroes, and negate their Skills."
+  },
+  "GLHEIT0034": {
+    "name": "Gladiator's Manica",
+    "text": "Once per turn, the targeted Roman Hero cannot fall in battle. When this card is sent to the Ark, draw 1 card, then discard 1 card from your hand."
+  },
+  "GLHEIT0035": {
+    "name": "Gladiator's Pugio",
+    "text": "Invoke a Level 3 or lower Roman Hero from your deck. If you do, that Hero gains +5F."
+  },
+  "GLHEIT0036": {
+    "name": "Gladiator's Sica",
+    "text": "Target a Roman Hero in the Arena: negate the Skills of all other Heroes until the end of the turn."
+  },
+  "GLHEIT0037": {
+    "name": "Parma Shield",
+    "text": "Target a Roman Hero in the Arena. This turn, that Hero cannot attack or be attacked."
+  },
+  "GLHEIT0038": {
+    "name": "Merchant of Acalan",
+    "text": "Shuffle any number of cards from your hand into your deck. Then, draw the same number of cards."
+  },
+  "MAWIEN0001": {
+    "name": "Apprentice Mage",
+    "text": "Hand: Once per turn, you can add a Level 1 Celtic Hero from your deck to your hand. If you do, you can Align one of your dice by ±1."
+  },
+  "MAWIEN0002": {
+    "name": "Chaos Spellbook",
+    "text": "Discard all cards in your hand, including at least one Mage-type Hero. If you do, add 2 Heroes from your deck to your hand."
+  },
+  "MAWIEN0005": {
+    "name": "Wandering Mage",
+    "text": "An old mage who travels from village to village, carrying a protective amulet."
+  },
+  "MAWIEN0006": {
+    "name": "Fairy of the Glade",
+    "text": "Amid the golden rays of the glade, her wings hold the forest's most ancient whispers."
+  },
+  "MAWIEN0007": {
+    "name": "Mage of the Veiled Path",
+    "text": "He walks where the forest conceals its paths, guided only by signs that few can recognize."
+  },
+  "MAWIEN0008": {
+    "name": "Keeper of the Sacred Oak",
+    "text": "He silently watches over the ancient oak, protecting a wisdom older than any kingdom."
+  },
+  "MAWIEN0009": {
+    "name": "Fairy of the Still Spring",
+    "text": "She dances above still waters, where every reflection seems to hold an unspoken wish."
+  },
+  "MAWIEN0011": {
+    "name": "Druid of the Mist",
+    "text": "He wanders through the mist-shrouded forest, following paths that appear only to those who know how to listen."
+  },
+  "MAWIEN0012": {
+    "name": "Sage of the Ancient Runes",
+    "text": "He knows the meaning of forgotten symbols, carved when the world still listened to the voice of magic."
+  },
+  "MAWIEN0013": {
+    "name": "Druid of the Ancestral Forest",
+    "text": "The supreme messenger of Magic."
+  },
+  "MAWIEN0014": {
+    "name": "Keeper of the Triskelion",
+    "text": "Arena: If you have 3 Alpha Heroes, you can send all Heroes in 2 of your Columns of Invocation to the Ark. If you do, Align one of your dice by ±3, then Invoke up to 3 Mage-type Heroes from your deck."
+  },
+  "MAWIEN0015": {
+    "name": "Mage's Word",
+    "text": "Once per turn, when you Invoke a Hero without a Skill, you may add a Hero from your deck to your hand."
+  },
+  "MAWIEN0016": {
+    "name": "Mist of Chaos",
+    "text": "If at least one of your Alpha Heroes is a Hero without a Skill, negate the Skills of all Heroes until the end of the turn."
+  },
+  "MAWIEN0017": {
+    "name": "Hero's Oracle",
+    "text": "If the top card of your Challenger's Ark is an Aligner, add an Aligner from your deck or Ark to your hand."
+  },
+  "MAWIEN0018": {
+    "name": "Combat Magic",
+    "text": "During this turn, each time one of your Heroes falls in battle, draw 1 card."
+  },
+  "MAWIEN0019": {
+    "name": "Energy in Motion",
+    "text": "At the end of the turn, draw 1 card for each Hero your Challenger has Invoked this turn."
+  },
+  "MAWIEN0020": {
+    "name": "Harnessing Chance",
+    "text": "If all your Alpha Heroes are Heroes without a Skill, your Challenger cannot declare attacks."
+  },
+  "MAWIEN0021": {
+    "name": "Herald of Light",
+    "text": "Arena: Once per turn, you can target a Hero in your Ark: Invoke it into one of your Columns. If you do, you cannot declare attacks this turn."
+  },
+  "MAWIEN0022": {
+    "name": "Herald of Peace",
+    "text": "Arena: Once per turn, you can target a Hero in your Challenger's Ark: Invoke it into one of your Columns. If you do, that Hero cannot attack this turn, and your Challenger draws 1 card."
+  },
+  "MAWIEN0023": {
+    "name": "Herald of Chaos",
+    "text": "Arena: Once per turn, you can target 2 Heroes in your Ark: add one of them to your hand and the other to your Challenger's hand."
+  },
+  "MAWIEN0024": {
+    "name": "Merchant's Magic",
+    "text": "Target a \"Merchant\" Power-up in your Ark with a different name from this card: add it to your hand."
+  },
+  "MAWIEN0025": {
+    "name": "Merchant of Corinth",
+    "text": "Add a Level 1 Hero from your deck to your hand."
+  },
+  "MAWIEN0026": {
+    "name": "Merchant of Karkamis",
+    "text": "Add a \"Merchant\" card from your deck to your hand, except \"Merchant of Karkamis\"."
+  },
+  "MAWIEN0027": {
+    "name": "Merchant of the Rubicon",
+    "text": "If this card is discarded by another card's effect: draw 2 cards."
+  },
+  "MAWIEN0028": {
+    "name": "Merchant of Ostia",
+    "text": "Draw 1 card and discard 1 card. If you discard a \"Merchant\" card, you may draw 1 more card."
+  },
+  "MAWIEN0029": {
+    "name": "Merchant of Manching",
+    "text": "Draw 2 cards. Your Challenger draws 1 card."
+  },
+  "MAWIEN0030": {
+    "name": "Veto Power",
+    "text": "Negate a Power-up or Aligner card underneath this card."
+  },
+  "MAWIEN0031": {
+    "name": "Unicorn's Gift",
+    "text": "Change the result of a red die to 1."
+  },
+  "MAWIEN0032": {
+    "name": "Trident of Alignment",
+    "text": "Discard 1 card. You can Align a die by ±3."
+  },
+  "MAWIEN0033": {
+    "name": "The Paths of Destiny",
+    "text": "You can only activate this card during your Dice Phase. Reroll both of your dice. You can discard 1 card to add this card from your Ark to your hand."
+  },
+  "MAWIEN0034": {
+    "name": "Magic of the Result",
+    "text": "If the sum of your dice is higher than 7, change the result of one die so that the sum is 7 or less."
+  },
+  "MAWIEN0035": {
+    "name": "The Hero's Map",
+    "text": "Warrior's Path: Add a Lv4 or lower Hero from your deck to your hand.\r\nMerchant Path: Add a Power-up or Aligner card from your deck to your hand.\r\nHerald Path: Add a Hero from your Ark to your hand.\r\nMage Path: Add a card from your Ark to your hand."
+  },
+  "MAWIIT0036": {
+    "name": "Between Two Rivers",
+    "text": "You can Align a die by ±2."
+  }
+}

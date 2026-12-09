@@ -84,14 +84,13 @@ describe('2.5D Projection & English i18n', () => {
     const allCards = getAllCardDefinitions();
     expect(allCards).toHaveLength(85);
     for (const def of allCards) {
-      for (const loc of ['es', 'it'] as const) {
+      for (const loc of ['en', 'es', 'it'] as const) {
         const entry = RAW_CARD_LOCALES[loc][def.code];
         expect(entry, `Missing ${loc} translation for ${def.code}`).toBeDefined();
         expect(entry!.name.trim().length, `Empty ${loc} name for ${def.code}`).toBeGreaterThan(0);
         expect(entry!.text.trim().length, `Empty ${loc} text for ${def.code}`).toBeGreaterThan(0);
         expect(getLocalizedCard(def.code, loc).name).toBe(entry!.name);
       }
-      expect(getLocalizedCard(def.code, 'en').name).toBe(def.name);
     }
   });
 });

@@ -1,6 +1,7 @@
 import { getCardDefinition, type MapPathId, type PriorityWindowKind, type TurnPhase } from '@invokation/engine';
 import type { AiPacingSpeed } from '../state/user-preferences.js';
 import esCardsJson from './cards/es.json';
+import enCardsJson from './cards/en.json';
 import itCardsJson from './cards/it.json';
 import enJson from './locales/en.json';
 import esJson from './locales/es.json';
@@ -209,7 +210,8 @@ export function getMessages(locale?: LocaleCode): LocaleMessages {
 export type CardTranslationEntry = { name: string; text: string };
 export type CardLocaleMap = Record<string, CardTranslationEntry>;
 
-export const RAW_CARD_LOCALES: Record<'es' | 'it', CardLocaleMap> = {
+export const RAW_CARD_LOCALES: Record<LocaleCode, CardLocaleMap> = {
+  en: enCardsJson,
   es: esCardsJson,
   it: itCardsJson
 };
