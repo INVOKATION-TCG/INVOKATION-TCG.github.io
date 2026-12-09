@@ -1,10 +1,12 @@
 import { getCardDefinition, type CardInstance, type PlayerView } from '@invokation/engine';
 import { getCardArtworkUrl, getUiAssetUrl } from '../arena/assets.js';
+import { getLocalizedCard, type LocaleCode } from '../i18n/index.js';
 
 interface CardFaceProps {
   instance: CardInstance;
   view: PlayerView;
   compact?: boolean;
+  locale?: LocaleCode;
   className?: string;
 }
 
@@ -22,8 +24,9 @@ export function computeEffectiveForce(view: PlayerView, cardInstanceId: string):
 const AVAILABLE_TYPE_ICONS = new Set(['bst', 'fry', 'hra', 'mag', 'war']);
 const AVAILABLE_CIV_ICONS = new Set(['arc', 'atl', 'celt', 'rom']);
 
-export function CardFace({ instance, view, compact = false, className = '' }: CardFaceProps) {
+export function CardFace({ instance, view, compact = false, locale, className = '' }: CardFaceProps) {
   const def = getCardDefinition(instance.definitionCode);
+  const localized = getLocalizedCard(def.code, locale);
   const effForce = def.category === 'HERO' ? computeEffectiveForce(view, instance.instanceId) : null;
   const forceModified = effForce !== null && effForce !== def.force;
 
@@ -39,20 +42,20 @@ export function CardFace({ instance, view, compact = false, className = '' }: Ca
   const typeIcon = typeKey && AVAILABLE_TYPE_ICONS.has(typeKey) ? `type-${typeKey}.webp` : null;
   const civIcon = civKey && AVAILABLE_CIV_ICONS.has(civKey) ? `civ-${civKey}.webp` : null;
 
-  const len = def.text.length;
+  const len = localized.text.length;
   const lengthClass = len > 115 ? 'is-long' : len > 72 ? 'is-medium' : '';
 
   return (
     <div class={`composed-card ${compact ? 'is-compact' : ''} ${className}`}>
       <img
         src={getCardArtworkUrl(def.artworkFile)}
-        alt={def.name}
+        alt={localized.name}
         class="composed-card-base"
         decoding="async"
       />
 
       {/* Top parchment: Card Name */}
-      <div class="composed-card-title">{def.name}</div>
+      <div class="composed-card-title">{localized.name}</div>
 
       {/* Right edge of illustration: Attribute Tabs matching example.png */}
       <div class="composed-card-tabs">
@@ -106,7 +109,7 @@ export function CardFace({ instance, view, compact = false, className = '' }: Ca
           <div
             class={`composed-card-text ${!def.hasSkill && def.category === 'HERO' ? 'is-flavor' : ''} ${lengthClass}`}
           >
-            {def.text}
+            {localized.text}
           </div>
           <div class="composed-card-footer">
             <span>{def.code}</span>

@@ -1,9 +1,12 @@
+import { getAllCardDefinitions } from '@invokation/engine';
 import { describe, expect, it } from 'vitest';
 import { computeArenaLayout, project25D, STAGE_HEIGHT, STAGE_WIDTH } from '../src/arena/projection.js';
 import { EN_MESSAGES } from '../src/i18n/en.js';
 import {
+  RAW_CARD_LOCALES,
   RAW_LOCALES,
   SUPPORTED_LOCALES,
+  getLocalizedCard,
   getMessages
 } from '../src/i18n/index.js';
 
@@ -75,5 +78,20 @@ describe('2.5D Projection & English i18n', () => {
 
     expect(getMessages('es').rollDice).not.toBe(getMessages('en').rollDice);
     expect(getMessages('it').rollDice).not.toBe(getMessages('en').rollDice);
+  });
+
+  it('covers all 85 cards in ES and IT card translation files', () => {
+    const allCards = getAllCardDefinitions();
+    expect(allCards).toHaveLength(85);
+    for (const def of allCards) {
+      for (const loc of ['es', 'it'] as const) {
+        const entry = RAW_CARD_LOCALES[loc][def.code];
+        expect(entry, `Missing ${loc} translation for ${def.code}`).toBeDefined();
+        expect(entry!.name.trim().length, `Empty ${loc} name for ${def.code}`).toBeGreaterThan(0);
+        expect(entry!.text.trim().length, `Empty ${loc} text for ${def.code}`).toBeGreaterThan(0);
+        expect(getLocalizedCard(def.code, loc).name).toBe(entry!.name);
+      }
+      expect(getLocalizedCard(def.code, 'en').name).toBe(def.name);
+    }
   });
 });

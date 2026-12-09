@@ -1,7 +1,7 @@
 import { getCardDefinition } from '@invokation/engine';
 import { useEffect, useRef } from 'preact/hooks';
 import { getCardArtworkUrl } from '../arena/assets.js';
-import { getMessages } from '../i18n/index.js';
+import { getLocalizedCard, getMessages } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
 
@@ -145,6 +145,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   const inst = view.visibleCards[id] ?? view.searchableDeckCards[id];
                   if (!inst) return null;
                   const def = getCardDefinition(inst.definitionCode);
+                  const localized = getLocalizedCard(def.code, snapshot.locale);
                   const isPicked = sel.previewCardId === id;
                   return (
                     <button
@@ -155,13 +156,13 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                       class={`card-pool-tile ${isPicked ? 'is-picked' : ''}`}
                       onClick={() => controller.previewPoolCard(id)}
                       onDblClick={() => controller.pickCardFromPool(id)}
-                      aria-label={`${def.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
+                      aria-label={`${localized.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
                     >
                       <div class="card-pool-face">
                         <CardFace instance={inst} view={view} compact />
                       </div>
                       <span class="card-pool-caption">
-                        {def.name}
+                        {localized.name}
                         {def.level !== null ? ` · Lv${def.level}` : ''}
                       </span>
                     </button>
@@ -234,6 +235,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               const inst = view.visibleCards[id];
               if (!inst) return null;
               const def = getCardDefinition(inst.definitionCode);
+              const localized = getLocalizedCard(def.code, snapshot.locale);
               const picked = sel.selectedIds.includes(id);
               return (
                 <button
@@ -245,7 +247,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   <div class="card-pool-face">
                     <CardFace instance={inst} view={view} compact />
                   </div>
-                  <span class="card-pool-caption">{def.name}</span>
+                  <span class="card-pool-caption">{localized.name}</span>
                 </button>
               );
             })}
@@ -320,6 +322,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               const inst = view.visibleCards[id];
               if (!inst) return null;
               const def = getCardDefinition(inst.definitionCode);
+              const localized = getLocalizedCard(def.code, snapshot.locale);
               const picked = sel.selectedIds.includes(id);
               return (
                 <button
@@ -328,8 +331,8 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   class={`zone-card-tile ${picked ? 'is-picked' : ''}`}
                   onClick={() => controller.toggleDiscardCard(id)}
                 >
-                  <img src={getCardArtworkUrl(def.artworkFile)} alt={def.name} />
-                  <span>{def.name}</span>
+                  <img src={getCardArtworkUrl(def.artworkFile)} alt={localized.name} />
+                  <span>{localized.name}</span>
                 </button>
               );
             })}

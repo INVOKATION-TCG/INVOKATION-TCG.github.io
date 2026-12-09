@@ -1,5 +1,7 @@
-import type { MapPathId, PriorityWindowKind, TurnPhase } from '@invokation/engine';
+import { getCardDefinition, type MapPathId, type PriorityWindowKind, type TurnPhase } from '@invokation/engine';
 import type { AiPacingSpeed } from '../state/user-preferences.js';
+import esCardsJson from './cards/es.json';
+import itCardsJson from './cards/it.json';
 import enJson from './locales/en.json';
 import esJson from './locales/es.json';
 import itJson from './locales/it.json';
@@ -202,4 +204,25 @@ export function setActiveLocale(locale: LocaleCode): void {
 export function getMessages(locale?: LocaleCode): LocaleMessages {
   const key = locale && isValidLocale(locale) ? locale : activeLocale;
   return MESSAGES_CACHE[key];
+}
+
+export type CardTranslationEntry = { name: string; text: string };
+export type CardLocaleMap = Record<string, CardTranslationEntry>;
+
+export const RAW_CARD_LOCALES: Record<'es' | 'it', CardLocaleMap> = {
+  es: esCardsJson,
+  it: itCardsJson
+};
+
+export function getLocalizedCard(code: string, locale?: LocaleCode): CardTranslationEntry {
+  const def = getCardDefinition(code);
+  const key = locale && isValidLocale(locale) ? locale : activeLocale;
+  if (key === 'en') {
+    return { name: def.name, text: def.text };
+  }
+  const entry = RAW_CARD_LOCALES[key]?.[code];
+  return {
+    name: entry?.name || def.name,
+    text: entry?.text || def.text
+  };
 }

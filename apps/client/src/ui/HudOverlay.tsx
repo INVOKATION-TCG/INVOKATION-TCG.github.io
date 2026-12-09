@@ -1,9 +1,10 @@
-import { getCardDefinition, type TurnPhase } from '@invokation/engine';
+import { type TurnPhase } from '@invokation/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { soundManager } from '../audio/sound-manager.js';
 import {
   LOCALE_LABELS,
   SUPPORTED_LOCALES,
+  getLocalizedCard,
   getMessages,
   type LocaleMessages
 } from '../i18n/index.js';
@@ -483,7 +484,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
           <ol class="sequence-list">
             {[...view.sequence.entries].reverse().map((entry, idx) => {
               const inst = view.visibleCards[entry.sourceInstanceId];
-              const name = inst ? getCardDefinition(inst.definitionCode).name : entry.kind;
+              const name = inst ? getLocalizedCard(inst.definitionCode, snapshot.locale).name : entry.kind;
               return (
                 <li key={entry.id} class={entry.negated ? 'is-negated' : ''}>
                   <span class="seq-order">#{view.sequence.entries.length - idx}</span>

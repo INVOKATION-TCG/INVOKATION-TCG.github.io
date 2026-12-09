@@ -4,6 +4,7 @@ import { DECK_COVER_BY_ID, getCardArtworkUrl } from '../arena/assets.js';
 import {
   LOCALE_LABELS,
   SUPPORTED_LOCALES,
+  getLocalizedCard,
   getMessages
 } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
@@ -237,11 +238,12 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
             <ul class="deck-recipe-list">
               {inspectedDeck.cards.map((entry) => {
                 const def = getCardDefinition(entry.code);
+                const localized = getLocalizedCard(entry.code, snapshot.locale);
                 return (
                   <li key={entry.code} class="deck-recipe-row">
                     <span class="deck-recipe-qty">×{entry.quantity}</span>
                     <div class="deck-recipe-info">
-                      <strong>{def.name}</strong>
+                      <strong>{localized.name}</strong>
                       <small>
                         {def.category}
                         {def.level !== null ? ` · Lv${def.level}` : ''}

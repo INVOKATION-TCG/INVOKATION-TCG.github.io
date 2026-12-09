@@ -1,0 +1,342 @@
+{
+  "AMFOIT0001": {
+    "name": "Arquera Amazonica Áurea",
+    "text": "Mano: Una vez por turno, puedes Alinear uno de tus dados en ±2."
+  },
+  "AMFOIT0002": {
+    "name": "Pequeña Amazonica",
+    "text": "Arena: Una vez por turno, puedes mirar 1 carta al azar de la mano de tu Desafiante."
+  },
+  "AMFOIT0003": {
+    "name": "Joven Amazonica",
+    "text": "Arena: Una vez por turno, puedes declarar el nombre de una carta: mira la mano de tu Desafiante y haz que descarte todas las cartas con ese nombre. Si no descarta ninguna carta, tu Desafiante roba 2 cartas y tu turno termina."
+  },
+  "AMFOIT0004": {
+    "name": "Entrenadora Amazonica",
+    "text": "Arena: Cada Heroína Alfa \"Amazonica\" gana +5F."
+  },
+  "AMFOIT0005": {
+    "name": "Guardiana Amazonica Recién Nacida",
+    "text": "Todas las Amazonicas bailan y cantan de alegría, porque ha llegado una nueva guardiana de la naturaleza."
+  },
+  "AMFOIT0006": {
+    "name": "Maestra Amazonica de Hielo",
+    "text": "Arena: Tu Desafiante no puede Invocar durante la Fase de Batalla."
+  },
+  "AMFOIT0007": {
+    "name": "Maestra Amazonica de Fuego",
+    "text": "Mano: Una vez por turno, cuando una Heroína \"Amazonica\" derrota a un Héroe en batalla, puedes Invocar otra Heroína \"Amazonica\" desde tu mazo."
+  },
+  "AMFOIT0008": {
+    "name": "Orden Amazonica",
+    "text": "Una vez por turno, puedes descartar una Heroína \"Amazonica\" de tu mano para añadir otra Heroína \"Amazonica\" de un Nivel inferior de tu mazo a tu mano."
+  },
+  "AMFOIT0009": {
+    "name": "Grito de Guerra Amazonico",
+    "text": "Tu Desafiante no puede declarar ataques este turno."
+  },
+  "AMFOIT0010": {
+    "name": "Soldado de Juguete",
+    "text": "Un pequeño soldado de plástico. Algunos místicos dicen que podría contener el alma de un gran héroe de guerra."
+  },
+  "AMFOIT0013": {
+    "name": "Coronel de Juguete",
+    "text": "Arena: Puedes barajar todos los Héroes \"Toy\" / \"Juguete\" de tu Arca en tu mazo. Luego, roba 1 carta por cada \"Soldado de Juguete\" que barajaste en tu mazo."
+  },
+  "AMFOIT0014": {
+    "name": "Escudo Amazonico",
+    "text": "La Heroína \"Amazonica\" seleccionada no puede caer en batalla."
+  },
+  "AMFOIT0015": {
+    "name": "Lanza Amazonica",
+    "text": "La Heroína \"Amazonica\" seleccionada gana +7F."
+  },
+  "AMFOIT0016": {
+    "name": "Regreso del Más Allá",
+    "text": "Selecciona un Héroe que haya caído en batalla este turno o durante el turno anterior: devuélvelo a la Arena, en la misma Columna y posición que ocupaba antes, si esa posición sigue desocupada. Esta acción no se considera una Invocación."
+  },
+  "AMFOIT0018": {
+    "name": "Mercader de Alejandría",
+    "text": "Descarta 1 carta de tu mano y roba 3 cartas de tu mazo."
+  },
+  "AMFOIT0021": {
+    "name": "Heraldo del Milagro",
+    "text": "Arena: Una vez por turno, puedes seleccionar un Héroe en tu Arca: añádelo a tu mano. Si lo haces, descarta 1 carta."
+  },
+  "AMFOIT0022": {
+    "name": "Heraldo de la Batalla",
+    "text": "Arena: Una vez por turno, puedes seleccionar un Héroe en tu Arca: Invócalo en una de tus Columnas. Si lo haces, ese Héroe debe atacar este turno."
+  },
+  "AMFOIT0023": {
+    "name": "Heraldo de la Abundancia",
+    "text": "Arena: Una vez por turno, puedes seleccionar una Columna de Invocación: Invoca tantos Héroes como sea posible de tu Arca en esa Columna. Si lo haces, tu Desafiante roba 1 carta por cada Héroe Invocado por este efecto."
+  },
+  "AMFOIT0024": {
+    "name": "Sargento de Juguete",
+    "text": "Su coraje y habilidades tácticas son notables, especialmente durante operaciones aéreas."
+  },
+  "AMFOIT0025": {
+    "name": "Llamado Matriarcal",
+    "text": "Añade una Heroína \"Amazonica\" de Nivel par (2, 4, 6 u 8) de tu mazo a tu mano."
+  },
+  "AMFOIT0026": {
+    "name": "Instinto Amazonico",
+    "text": "Debes revelar una Heroína \"Amazonica\" en tu mano para usar este Power-up. Selecciona una carta en la Arena: niega sus efectos y destrúyela."
+  },
+  "AMFOIT0031": {
+    "name": "Voluntad Amazonica",
+    "text": "Revela una Heroína \"Amazonica\" en tu mano. Puedes Alinear uno de tus dados en ±3."
+  },
+  "AMFOIT0032": {
+    "name": "Amazonica Danzante",
+    "text": "Mano: Puedes descartar esta carta para añadir una Heroína \"Amazonica\" de tu mazo a tu mano con un nombre distinto al de esta carta."
+  },
+  "GLHEIT0001": {
+    "name": "Gladiador Corazón de León",
+    "text": "Arena: Una vez por turno, puedes Alinear tu dado azul en ±4."
+  },
+  "GLHEIT0002": {
+    "name": "Frusta del Gladiador",
+    "text": "El Héroe Romano seleccionado gana +5F y puede atacar dos veces durante cada Fase de Batalla."
+  },
+  "GLHEIT0003": {
+    "name": "Red del Gladiador",
+    "text": "Descarta un Héroe Romano de tu mano: selecciona un Héroe en la Arena y niega todas las demás cartas que lo seleccionen. Luego, roba 1 carta."
+  },
+  "GLHEIT0004": {
+    "name": "Resiliencia del Gladiador",
+    "text": "Cuando un Héroe Romano cae en batalla, puedes Invocar hasta 2 Héroes tipo Bestia o Guerrero de un Nivel inferior desde tu mazo."
+  },
+  "GLHEIT0005": {
+    "name": "El Gladiador y el Tigre",
+    "text": "Las leyendas hablan de gladiadores que vivieron en hermandad con las bestias, compartiendo su destino en cautiverio y luchando por su libertad."
+  },
+  "GLHEIT0006": {
+    "name": "Bestias Cautivas",
+    "text": "Todas las bestias deberían pertenecer al Reino Animalia. Sin embargo, estas criaturas prisioneras son leales a los Gladiadores de Corazón y por ello se han vuelto Romanas."
+  },
+  "GLHEIT0007": {
+    "name": "Recluta de Espada Corta",
+    "text": "Arena: Cuando este Héroe cae en batalla, roba 1 carta."
+  },
+  "GLHEIT0008": {
+    "name": "Esclavo Encadenado",
+    "text": "Este joven guerrero fue capturado y vendido a un lanista para entretener a las multitudes del anfiteatro con sangrientas batallas. Sus verdaderos orígenes son desconocidos."
+  },
+  "GLHEIT0009": {
+    "name": "Cachorro de León",
+    "text": "Un joven felino nacido entre otras bestias, con y sin pelaje, luchando para defenderse. Es el único mundo que conoce hasta ahora, y por eso también protege a su manada."
+  },
+  "GLHEIT0010": {
+    "name": "Serpiente de Mazmorra",
+    "text": "Arena: Cuando este Héroe cae en batalla, destruye al Héroe que lo derrotó."
+  },
+  "GLHEIT0011": {
+    "name": "Morador de las Profundidades",
+    "text": "Arena: Cuando un Héroe ataca, puedes descartar 1 carta para convertir a esta carta en el nuevo objetivo del ataque. Esta carta no puede caer en batalla."
+  },
+  "GLHEIT0014": {
+    "name": "Lanza de Doble Filo",
+    "text": "Si ambos resultados de tus dados son pares, reduce a la mitad ambos resultados. Si al menos uno es impar, cambia ambos resultados a 1."
+  },
+  "GLHEIT0018": {
+    "name": "Destino Invertido",
+    "text": "Voltea los dados rojo y azul a sus caras opuestas."
+  },
+  "GLHEIT0020": {
+    "name": "Ni Hablar",
+    "text": "Selecciona una carta en la Arena: niega sus efectos y destrúyela. Si lo haces, no puedes Invocar este turno."
+  },
+  "GLHEIT0022": {
+    "name": "Heraldo del Ego",
+    "text": "Arena: Una vez por turno, puedes seleccionar un Héroe en tu Arca: Invócalo en una de tus Columnas. Si lo haces, ese Héroe gana +8F, pero no podrás Invocar más Héroes en su Columna hasta el final del turno."
+  },
+  "GLHEIT0023": {
+    "name": "Heraldo del Destino",
+    "text": "Mano: Puedes descartar este Héroe para enviar las 2 cartas superiores de tu mazo al Arca. Luego, añade a tu mano cada Héroe enviado de tu mazo al Arca por esta Habilidad."
+  },
+  "GLHEIT0024": {
+    "name": "Gladiador Magnus Ippolito",
+    "text": "Mano: Una vez por turno, puedes revelar esta carta: baraja 2 cartas \"Gladiator\" de tu mano en tu mazo, luego roba 3 cartas."
+  },
+  "GLHEIT0025": {
+    "name": "Gladiador Fiamma Rudis",
+    "text": "Arena: Este Héroe puede atacar hasta 3 veces durante cada una de tus Fases de Batalla. Si ataca más de una vez, ningún otro Héroe puede atacar este turno."
+  },
+  "GLHEIT0026": {
+    "name": "Gladiador Ursarius",
+    "text": "Mano: Puedes descartar este Héroe para duplicar la Fuerza de todos tus Héroes Alfa hasta el final del turno."
+  },
+  "GLHEIT0027": {
+    "name": "Gladiador Makarunga",
+    "text": "Arena: Cuando este Héroe derrota a un Héroe en batalla, puedes Invocar un Héroe Romano tipo Bestia o Guerrero desde tu mazo."
+  },
+  "GLHEIT0028": {
+    "name": "Gladiador Adarma",
+    "text": "Mano: Descarta 1 carta \"Gladiator\". Este turno, cada vez que uno de tus Héroes sea seleccionado por un Power-up, puedes añadir un Héroe \"Gladiator\" de tu mazo a tu mano, excepto \"Gladiador Adarma\"."
+  },
+  "GLHEIT0029": {
+    "name": "Gladiador Raptus",
+    "text": "Arena: Una vez por turno, puedes seleccionar un Héroe Alfa: reduce a la mitad su Fuerza hasta el final del turno."
+  },
+  "GLHEIT0030": {
+    "name": "Gladiador Lacertus",
+    "text": "Arena: Cuando tu Desafiante Invoca un Héroe, puedes enviar esta carta al Arca para destruir al Héroe Invocado."
+  },
+  "GLHEIT0032": {
+    "name": "Selección Natural",
+    "text": "Destruye todos los Héroes Alfa que no sean Héroes tipo Bestia y niega sus Habilidades."
+  },
+  "GLHEIT0034": {
+    "name": "Manica del Gladiador",
+    "text": "Una vez por turno, el Héroe Romano seleccionado no puede caer en batalla. Cuando esta carta sea enviada al Arca, roba 1 carta, luego descarta 1 carta de tu mano."
+  },
+  "GLHEIT0035": {
+    "name": "Pugio del Gladiador",
+    "text": "Invoca un Héroe Romano de Nivel 3 o menor desde tu mazo. Si lo haces, ese Héroe gana +5F."
+  },
+  "GLHEIT0036": {
+    "name": "Sica del Gladiador",
+    "text": "Selecciona un Héroe Romano en la Arena: niega las Habilidades de todos los demás Héroes hasta el final del turno."
+  },
+  "GLHEIT0037": {
+    "name": "Escudo Parma",
+    "text": "Selecciona un Héroe Romano en la Arena. Este turno, ese Héroe no puede atacar ni ser atacado."
+  },
+  "GLHEIT0038": {
+    "name": "Mercader de Acalán",
+    "text": "Baraja cualquier cantidad de cartas de tu mano en tu mazo. Luego, roba la misma cantidad de cartas."
+  },
+  "MAWIEN0001": {
+    "name": "Aprendiz de Mago",
+    "text": "Mano: Una vez por turno, puedes añadir un Héroe Celta de Nivel 1 de tu mazo a tu mano. Si lo haces, puedes Alinear uno de tus dados en ±1."
+  },
+  "MAWIEN0002": {
+    "name": "Grimorio del Caos",
+    "text": "Descarta todas las cartas de tu mano, incluyendo al menos un Héroe tipo Mago. Si lo haces, añade 2 Héroes de tu mazo a tu mano."
+  },
+  "MAWIEN0005": {
+    "name": "Mago Errante",
+    "text": "Un viejo mago que viaja de aldea en aldea llevando un amuleto protector."
+  },
+  "MAWIEN0006": {
+    "name": "Hada del Claro",
+    "text": "Entre los rayos dorados del claro, sus alas guardan los susurros más antiguos del bosque."
+  },
+  "MAWIEN0007": {
+    "name": "Mago del Sendero Velado",
+    "text": "Camina donde el bosque oculta sus sendas, guiado solo por señales que pocos saben reconocer."
+  },
+  "MAWIEN0008": {
+    "name": "Guardián del Roble Sagrado",
+    "text": "Vigila en silencio el roble ancestral, protegiendo una sabiduría más antigua que cualquier reino."
+  },
+  "MAWIEN0009": {
+    "name": "Hada del Manantial Quieto",
+    "text": "Baila sobre aguas quietas, donde cada reflejo parece guardar un deseo no pronunciado."
+  },
+  "MAWIEN0011": {
+    "name": "Druida de la Niebla",
+    "text": "Vaga por el bosque envuelto en niebla, siguiendo caminos que solo aparecen a quienes saben escuchar."
+  },
+  "MAWIEN0012": {
+    "name": "Sabio de las Runas Antiguas",
+    "text": "Conoce el significado de símbolos olvidados, tallados cuando el mundo aún escuchaba la voz de la magia."
+  },
+  "MAWIEN0013": {
+    "name": "Druida del Bosque Ancestral",
+    "text": "El mensajero supremo de la Magia."
+  },
+  "MAWIEN0014": {
+    "name": "Guardián del Trisquel",
+    "text": "Arena: Si tienes 3 Héroes Alfa, puedes enviar todos los Héroes de 2 de tus Columnas de Invocación al Arca. Si lo haces, Alinea uno de tus dados en ±3 y luego Invoca hasta 3 Héroes tipo Mago desde tu mazo."
+  },
+  "MAWIEN0015": {
+    "name": "Palabra del Mago",
+    "text": "Una vez por turno, cuando Invocas un Héroe sin Habilidad, puedes añadir un Héroe de tu mazo a tu mano."
+  },
+  "MAWIEN0016": {
+    "name": "Niebla del Caos",
+    "text": "Si al menos uno de tus Héroes Alfa es un Héroe sin Habilidad, niega las Habilidades de todos los Héroes hasta el final del turno."
+  },
+  "MAWIEN0017": {
+    "name": "Oráculo del Héroe",
+    "text": "Si la carta superior del Arca de tu Desafiante es un Alineador, añade un Alineador de tu mazo o Arca a tu mano."
+  },
+  "MAWIEN0018": {
+    "name": "Magia de Combate",
+    "text": "Durante este turno, cada vez que uno de tus Héroes caiga en batalla, roba 1 carta."
+  },
+  "MAWIEN0019": {
+    "name": "Energía en Movimiento",
+    "text": "Al final del turno, roba 1 carta por cada Héroe que tu Desafiante haya Invocado este turno."
+  },
+  "MAWIEN0020": {
+    "name": "Dominando el Azar",
+    "text": "Si todos tus Héroes Alfa son Héroes sin Habilidad, tu Desafiante no puede declarar ataques."
+  },
+  "MAWIEN0021": {
+    "name": "Heraldo de la Luz",
+    "text": "Arena: Una vez por turno, puedes seleccionar un Héroe en tu Arca: Invócalo en una de tus Columnas. Si lo haces, no puedes declarar ataques este turno."
+  },
+  "MAWIEN0022": {
+    "name": "Heraldo de la Paz",
+    "text": "Arena: Una vez por turno, puedes seleccionar un Héroe en el Arca de tu Desafiante: Invócalo en una de tus Columnas. Si lo haces, ese Héroe no puede atacar este turno y tu Desafiante roba 1 carta."
+  },
+  "MAWIEN0023": {
+    "name": "Heraldo del Caos",
+    "text": "Arena: Una vez por turno, puedes seleccionar 2 Héroes en tu Arca: añade uno a tu mano y el otro a la mano de tu Desafiante."
+  },
+  "MAWIEN0024": {
+    "name": "Magia del Mercader",
+    "text": "Selecciona un Power-up \"Mercader\" en tu Arca con un nombre distinto al de esta carta: añádelo a tu mano."
+  },
+  "MAWIEN0025": {
+    "name": "Mercader de Corinto",
+    "text": "Añade un Héroe de Nivel 1 de tu mazo a tu mano."
+  },
+  "MAWIEN0026": {
+    "name": "Mercader de Karkamis",
+    "text": "Añade una carta \"Mercader\" de tu mazo a tu mano, excepto \"Mercader de Karkamis\"."
+  },
+  "MAWIEN0027": {
+    "name": "Mercader del Rubicón",
+    "text": "Si esta carta es descartada por el efecto de otra carta: roba 2 cartas."
+  },
+  "MAWIEN0028": {
+    "name": "Mercader de Ostia",
+    "text": "Roba 1 carta y descarta 1 carta. Si descartas una carta \"Mercader\", puedes robar 1 carta más."
+  },
+  "MAWIEN0029": {
+    "name": "Mercader de Manching",
+    "text": "Roba 2 cartas. Tu Desafiante roba 1 carta."
+  },
+  "MAWIEN0030": {
+    "name": "Poder de Veto",
+    "text": "Niega una carta Power-up o Alineador debajo de esta carta."
+  },
+  "MAWIEN0031": {
+    "name": "Don del Unicornio",
+    "text": "Cambia el resultado de un dado rojo a 1."
+  },
+  "MAWIEN0032": {
+    "name": "Tridente de Alineación",
+    "text": "Descarta 1 carta. Puedes Alinear un dado en ±3."
+  },
+  "MAWIEN0033": {
+    "name": "Los Caminos del Destino",
+    "text": "Solo puedes activar esta carta durante tu Fase de Dados. Vuelve a tirar ambos dados. Puedes descartar 1 carta para añadir esta carta de tu Arca a tu mano."
+  },
+  "MAWIEN0034": {
+    "name": "Magia del Resultado",
+    "text": "Si la suma de tus dados es mayor que 7, cambia el resultado de un dado para que la suma sea 7 o menos."
+  },
+  "MAWIEN0035": {
+    "name": "El Mapa del Héroe",
+    "text": "Senda del Guerrero: Añade un Héroe Nv4 o menor de tu mazo a tu mano.\nSenda del Mercader: Añade un Power-up o Alineador de tu mazo a tu mano.\nSenda del Heraldo: Añade un Héroe de tu Arca a tu mano.\nSenda del Mago: Añade una carta de tu Arca a tu mano."
+  },
+  "MAWIIT0036": {
+    "name": "Entre Dos Ríos",
+    "text": "Puedes Alinear un dado en ±2."
+  }
+}

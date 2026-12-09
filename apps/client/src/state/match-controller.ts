@@ -18,7 +18,7 @@ import {
   type PowerSlotIndex
 } from '@invokation/engine';
 import { soundManager, getMusicStageForLevel } from '../audio/sound-manager.js';
-import { getMessages, setActiveLocale, type LocaleCode } from '../i18n/index.js';
+import { getLocalizedCard, getMessages, setActiveLocale, type LocaleCode } from '../i18n/index.js';
 import { loadUserPreferences, saveUserPreferences, type AiPacingSpeed } from './user-preferences.js';
 import type {
   AiActionCallout,
@@ -1345,6 +1345,7 @@ export class ClientMatchController implements MatchController {
     const seq = ++this.aiCalloutSeq;
     const t = getMessages(this.snapshot.locale);
     const c = t.aiCallouts;
+    const loc = this.snapshot.locale;
     switch (move.type) {
       case 'ROLL_DICE':
         return {
@@ -1357,7 +1358,7 @@ export class ClientMatchController implements MatchController {
         return {
           seq,
           kind: 'INVOKE',
-          text: c.invokedHero(def.name, def.level, move.columnIndex + 1)
+          text: c.invokedHero(getLocalizedCard(def.code, loc).name, def.level, move.columnIndex + 1)
         };
       }
       case 'REPAIR_COLUMN': {
@@ -1365,40 +1366,40 @@ export class ClientMatchController implements MatchController {
         return {
           seq,
           kind: 'INVOKE',
-          text: c.repairedColumn(def.name, move.columnIndex + 1)
+          text: c.repairedColumn(getLocalizedCard(def.code, loc).name, move.columnIndex + 1)
         };
       }
       case 'DECLARE_ATTACK': {
-        const atk = getCardDefinition(state.cards[move.attackerInstanceId]!.definitionCode);
-        const tgt = getCardDefinition(state.cards[move.targetInstanceId]!.definitionCode);
+        const atk = getLocalizedCard(state.cards[move.attackerInstanceId]!.definitionCode, loc).name;
+        const tgt = getLocalizedCard(state.cards[move.targetInstanceId]!.definitionCode, loc).name;
         return {
           seq,
           kind: 'ATTACK',
-          text: c.declaredAttack(atk.name, tgt.name)
+          text: c.declaredAttack(atk, tgt)
         };
       }
       case 'ACTIVATE_POWER_AREA_CARD': {
-        const def = getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode);
+        const name = getLocalizedCard(state.cards[move.cardInstanceId]!.definitionCode, loc).name;
         return {
           seq,
           kind: 'POWER',
-          text: c.activatedPowerArea(def.name, move.slotIndex + 1)
+          text: c.activatedPowerArea(name, move.slotIndex + 1)
         };
       }
       case 'ACTIVATE_HERO_SKILL': {
-        const def = getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode);
+        const name = getLocalizedCard(state.cards[move.cardInstanceId]!.definitionCode, loc).name;
         return {
           seq,
           kind: 'SKILL',
-          text: c.activatedHeroSkill(def.name)
+          text: c.activatedHeroSkill(name)
         };
       }
       case 'ACTIVATE_ARK_ALIGNER': {
-        const def = getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode);
+        const name = getLocalizedCard(state.cards[move.cardInstanceId]!.definitionCode, loc).name;
         return {
           seq,
           kind: 'POWER',
-          text: c.activatedHeroSkill(def.name)
+          text: c.activatedHeroSkill(name)
         };
       }
       case 'ACTIVATE_MAP_PATH':
@@ -1416,7 +1417,7 @@ export class ClientMatchController implements MatchController {
       case 'RESOLVE_PENDING_PROMPT': {
         const cname =
           move.cardInstanceId && state.cards[move.cardInstanceId]
-            ? getCardDefinition(state.cards[move.cardInstanceId]!.definitionCode).name
+            ? getLocalizedCard(state.cards[move.cardInstanceId]!.definitionCode, loc).name
             : undefined;
         return {
           seq,

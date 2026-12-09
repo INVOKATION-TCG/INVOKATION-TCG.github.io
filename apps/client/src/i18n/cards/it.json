@@ -1,0 +1,342 @@
+{
+  "AMFOIT0001": {
+    "name": "Arciera Amazonica Aurea",
+    "text": "Mano: Una volta per turno, puoi Allineare uno dei tuoi dadi di ±2."
+  },
+  "AMFOIT0002": {
+    "name": "Piccola Amazonica",
+    "text": "Arena: Una volta per turno, puoi guardare 1 carta casuale nella mano del tuo Sfidante."
+  },
+  "AMFOIT0003": {
+    "name": "Giovane Amazonica",
+    "text": "Arena: Una volta per turno, puoi dichiarare il nome di una carta: guarda la mano del tuo Sfidante e fagli scartare tutte le carte con quel nome. Se non scarta alcuna carta, il tuo Sfidante pesca 2 carte e il tuo turno termina."
+  },
+  "AMFOIT0004": {
+    "name": "Addestratrice Amazonica",
+    "text": "Arena: Ogni Eroina Alfa \"Amazonica\" guadagna +5F."
+  },
+  "AMFOIT0005": {
+    "name": "Guardiana Amazonica Neonata",
+    "text": "Tutte le Amazoniche danzano e cantano di gioia, perché è arrivata una nuova guardiana della natura."
+  },
+  "AMFOIT0006": {
+    "name": "Maestra Amazonica del Ghiaccio",
+    "text": "Arena: Il tuo Sfidante non può Evocare durante la Fase di Battaglia."
+  },
+  "AMFOIT0007": {
+    "name": "Maestra Amazonica del Fuoco",
+    "text": "Mano: Una volta per turno, quando un'Eroina \"Amazonica\" sconfigge un Eroe in battaglia, puoi Evocare un'altra Eroina \"Amazonica\" dal tuo mazzo."
+  },
+  "AMFOIT0008": {
+    "name": "Ordine Amazonico",
+    "text": "Una volta per turno, puoi scartare un'Eroina \"Amazonica\" dalla tua mano per aggiungere un'altra Eroina \"Amazonica\" di Livello inferiore dal tuo mazzo alla tua mano."
+  },
+  "AMFOIT0009": {
+    "name": "Grido di Guerra Amazonico",
+    "text": "Il tuo Sfidante non può dichiarare attacchi questo turno."
+  },
+  "AMFOIT0010": {
+    "name": "Soldatino di Plastica",
+    "text": "Un piccolo soldatino di plastica. Alcuni mistici dicono che possa contenere l'anima di un grande eroe di guerra."
+  },
+  "AMFOIT0013": {
+    "name": "Colonnello Giocattolo",
+    "text": "Arena: Puoi mischiare tutti gli Eroi \"Toy\" dalla tua Arca nel tuo mazzo. Poi, pesca 1 carta per ogni \"Soldatino di Plastica\" che hai mischiato nel mazzo."
+  },
+  "AMFOIT0014": {
+    "name": "Scudo Amazonico",
+    "text": "L'Eroina \"Amazonica\" bersaglio non può cadere in battaglia."
+  },
+  "AMFOIT0015": {
+    "name": "Lancia Amazonica",
+    "text": "L'Eroina \"Amazonica\" bersaglio guadagna +7F."
+  },
+  "AMFOIT0016": {
+    "name": "Ritorno dall'Aldilà",
+    "text": "Seleziona un Eroe caduto in battaglia questo turno o durante il turno precedente: riportalo nell'Arena, nella stessa Colonna e posizione che occupava prima, se quella posizione è ancora libera. Questa azione non è considerata un'Evocazione."
+  },
+  "AMFOIT0018": {
+    "name": "Mercante di Alessandria",
+    "text": "Scarta 1 carta dalla tua mano e pesca 3 carte dal tuo mazzo."
+  },
+  "AMFOIT0021": {
+    "name": "Araldo del Miracolo",
+    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: aggiungilo alla tua mano. Se lo fai, scarta 1 carta."
+  },
+  "AMFOIT0022": {
+    "name": "Araldo della Battaglia",
+    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: Evocalo in una delle tue Colonne. Se lo fai, quell'Eroe deve attaccare questo turno."
+  },
+  "AMFOIT0023": {
+    "name": "Araldo dell'Abbondanza",
+    "text": "Arena: Una volta per turno, puoi selezionare una Colonna di Evocazione: Evoca quanti più Eroi possibili dalla tua Arca in quella Colonna. Se lo fai, il tuo Sfidante pesca 1 carta per ogni Eroe Evocato da questo effetto."
+  },
+  "AMFOIT0024": {
+    "name": "Sergente Giocattolo",
+    "text": "Il suo coraggio e le sue capacità tattiche sono notevoli, soprattutto durante le operazioni aeree."
+  },
+  "AMFOIT0025": {
+    "name": "Richiamo Matriarcale",
+    "text": "Aggiungi un'Eroina \"Amazonica\" di Livello pari (2, 4, 6 o 8) dal tuo mazzo alla tua mano."
+  },
+  "AMFOIT0026": {
+    "name": "Istinto Amazonico",
+    "text": "Devi rivelare un'Eroina \"Amazonica\" nella tua mano per usare questo Power-up. Scegli una carta nell'Arena: nega i suoi effetti e distruggila."
+  },
+  "AMFOIT0031": {
+    "name": "Volontà Amazonica",
+    "text": "Rivela un'Eroina \"Amazonica\" nella tua mano. Puoi Allineare uno dei tuoi dadi di ±3."
+  },
+  "AMFOIT0032": {
+    "name": "Amazonica Danzante",
+    "text": "Mano: Puoi scartare questa carta per aggiungere un'Eroina \"Amazonica\" dal tuo mazzo alla tua mano con un nome diverso da questa carta."
+  },
+  "GLHEIT0001": {
+    "name": "Gladiatore Cuor di Leone",
+    "text": "Arena: Una volta per turno, puoi Allineare il tuo dado blu di ±4."
+  },
+  "GLHEIT0002": {
+    "name": "Frusta del Gladiatore",
+    "text": "L'Eroe Romano bersaglio guadagna +5F e può attaccare due volte durante ogni Fase di Battaglia."
+  },
+  "GLHEIT0003": {
+    "name": "Rete del Gladiatore",
+    "text": "Scarta un Eroe Romano dalla tua mano: scegli un Eroe nell'Arena e nega tutte le altre carte che lo bersagliano. Poi, pesca 1 carta."
+  },
+  "GLHEIT0004": {
+    "name": "Resilienza del Gladiatore",
+    "text": "Quando un Eroe Romano cade in battaglia, puoi Evocare fino a 2 Eroi di tipo Bestia o Guerriero di Livello inferiore dal tuo mazzo."
+  },
+  "GLHEIT0005": {
+    "name": "Il Gladiatore e la Tigre",
+    "text": "Le leggende narrano di gladiatori che vissero in fratellanza con le belve, condividendo il destino in cattività e lottando per la libertà."
+  },
+  "GLHEIT0006": {
+    "name": "Belve in Cattività",
+    "text": "Tutte le belve dovrebbero appartenere al Regno Animalia. Tuttavia, queste creature prigioniere sono fedeli ai Gladiatori di Cuore e perciò sono diventate Romane."
+  },
+  "GLHEIT0007": {
+    "name": "Recluta con Spada Corta",
+    "text": "Arena: Quando questo Eroe cade in battaglia, pesca 1 carta."
+  },
+  "GLHEIT0008": {
+    "name": "Schiavo Incatenato",
+    "text": "Questo giovane guerriero fu catturato e venduto a un lanista per intrattenere le folle dell'anfiteatro con battaglie sanguinose. Le sue vere origini sono sconosciute."
+  },
+  "GLHEIT0009": {
+    "name": "Cucciolo di Leone",
+    "text": "Un giovane felino nato tra altre belve, con e senza pelliccia, che lotta per difendersi. È l'unico mondo che conosce finora, e così protegge anche il suo branco."
+  },
+  "GLHEIT0010": {
+    "name": "Serpente delle Segrete",
+    "text": "Arena: Quando questo Eroe cade in battaglia, distruggi l'Eroe che lo ha sconfitto."
+  },
+  "GLHEIT0011": {
+    "name": "Abitante degli Abissi",
+    "text": "Arena: Quando un Eroe attacca, puoi scartare 1 carta per rendere questa carta il nuovo bersaglio dell'attacco. Questa carta non può cadere in battaglia."
+  },
+  "GLHEIT0014": {
+    "name": "Lancia a Doppia Punta",
+    "text": "Se entrambi i risultati dei tuoi dadi sono pari, dimezza entrambi i risultati. Se almeno uno è dispari, cambia entrambi i risultati a 1."
+  },
+  "GLHEIT0018": {
+    "name": "Destino Capovolto",
+    "text": "Capovolgi i dadi rosso e blu sulle loro facce opposte."
+  },
+  "GLHEIT0020": {
+    "name": "Neanche per Sogno",
+    "text": "Scegli una carta nell'Arena: nega i suoi effetti e distruggila. Se lo fai, non puoi Evocare questo turno."
+  },
+  "GLHEIT0022": {
+    "name": "Araldo dell'Ego",
+    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: Evocalo in una delle tue Colonne. Se lo fai, quell'Eroe guadagna +8F, ma non puoi Evocare altri Eroi nella sua Colonna fino alla fine del turno."
+  },
+  "GLHEIT0023": {
+    "name": "Araldo del Destino",
+    "text": "Mano: Puoi scartare questo Eroe per mandare le 2 carte in cima al tuo mazzo nell'Arca. Poi, aggiungi alla tua mano ogni Eroe mandato dal tuo mazzo all'Arca da questa Abilità."
+  },
+  "GLHEIT0024": {
+    "name": "Gladiatore Magnus Ippolito",
+    "text": "Mano: Una volta per turno, puoi rivelare questa carta: mischia 2 carte \"Gladiator\" dalla tua mano nel tuo mazzo, poi pesca 3 carte."
+  },
+  "GLHEIT0025": {
+    "name": "Gladiatore Fiamma Rudis",
+    "text": "Arena: Questo Eroe può attaccare fino a 3 volte durante ogni tua Fase di Battaglia. Se attacca più di una volta, nessun altro Eroe può attaccare questo turno."
+  },
+  "GLHEIT0026": {
+    "name": "Gladiatore Ursarius",
+    "text": "Mano: Puoi scartare questo Eroe per raddoppiare la Forza di tutti i tuoi Eroi Alfa fino alla fine del turno."
+  },
+  "GLHEIT0027": {
+    "name": "Gladiatore Makarunga",
+    "text": "Arena: Quando questo Eroe sconfigge un Eroe in battaglia, puoi Evocare un Eroe Romano di tipo Bestia o Guerriero dal tuo mazzo."
+  },
+  "GLHEIT0028": {
+    "name": "Gladiatore Adarma",
+    "text": "Mano: Scarta 1 carta \"Gladiator\". Questo turno, ogni volta che uno dei tuoi Eroi viene bersagliato da un Power-up, puoi aggiungere un Eroe \"Gladiator\" dal tuo mazzo alla tua mano, tranne \"Gladiatore Adarma\"."
+  },
+  "GLHEIT0029": {
+    "name": "Gladiatore Raptus",
+    "text": "Arena: Una volta per turno, puoi scegliere un Eroe Alfa: dimezza la sua Forza fino alla fine del turno."
+  },
+  "GLHEIT0030": {
+    "name": "Gladiatore Lacertus",
+    "text": "Arena: Quando il tuo Sfidante Evoca un Eroe, puoi mandare questa carta nell'Arca per distruggere l'Eroe Evocato."
+  },
+  "GLHEIT0032": {
+    "name": "Selezione Naturale",
+    "text": "Distruggi tutti gli Eroi Alfa che non sono Eroi di tipo Bestia e nega le loro Abilità."
+  },
+  "GLHEIT0034": {
+    "name": "Manica del Gladiatore",
+    "text": "Una volta per turno, l'Eroe Romano bersaglio non può cadere in battaglia. Quando questa carta viene mandata nell'Arca, pesca 1 carta, poi scarta 1 carta dalla tua mano."
+  },
+  "GLHEIT0035": {
+    "name": "Pugio del Gladiatore",
+    "text": "Evoca un Eroe Romano di Livello 3 o inferiore dal tuo mazzo. Se lo fai, quell'Eroe guadagna +5F."
+  },
+  "GLHEIT0036": {
+    "name": "Sica del Gladiatore",
+    "text": "Scegli un Eroe Romano nell'Arena: nega le Abilità di tutti gli altri Eroi fino alla fine del turno."
+  },
+  "GLHEIT0037": {
+    "name": "Scudo Parma",
+    "text": "Scegli un Eroe Romano nell'Arena. Questo turno, quell'Eroe non può attaccare né essere attaccato."
+  },
+  "GLHEIT0038": {
+    "name": "Mercante di Acalan",
+    "text": "Mischia un qualsiasi numero di carte dalla tua mano nel tuo mazzo. Poi, pesca lo stesso numero di carte."
+  },
+  "MAWIEN0001": {
+    "name": "Apprendista Mago",
+    "text": "Mano: Una volta per turno, puoi aggiungere un Eroe Celtico di Livello 1 dal tuo mazzo alla tua mano. Se lo fai, puoi Allineare uno dei tuoi dadi di ±1."
+  },
+  "MAWIEN0002": {
+    "name": "Grimorio del Caos",
+    "text": "Scarta tutte le carte nella tua mano, incluso almeno un Eroe di tipo Mago. Se lo fai, aggiungi 2 Eroi dal tuo mazzo alla tua mano."
+  },
+  "MAWIEN0005": {
+    "name": "Mago Errante",
+    "text": "Un vecchio mago che viaggia di villaggio in villaggio portando un amuleto protettivo."
+  },
+  "MAWIEN0006": {
+    "name": "Fata della Radura",
+    "text": "Tra i raggi dorati della radura, le sue ali custodiscono i sussurri più antichi della foresta."
+  },
+  "MAWIEN0007": {
+    "name": "Mago del Sentiero Velato",
+    "text": "Cammina dove la foresta cela i suoi sentieri, guidato solo da segni che pochi sanno riconoscere."
+  },
+  "MAWIEN0008": {
+    "name": "Custode della Quercia Sacra",
+    "text": "Veglia in silenzio sulla quercia secolare, proteggendo una saggezza più antica di qualsiasi regno."
+  },
+  "MAWIEN0009": {
+    "name": "Fata della Fonte Quieta",
+    "text": "Danza sulle acque quiete, dove ogni riflesso sembra custodire un desiderio inespresso."
+  },
+  "MAWIEN0011": {
+    "name": "Druido della Nebbia",
+    "text": "Vaga nella foresta avvolta dalla nebbia, seguendo sentieri che appaiono solo a chi sa ascoltare."
+  },
+  "MAWIEN0012": {
+    "name": "Saggio delle Rune Antiche",
+    "text": "Conosce il significato di simboli dimenticati, incisi quando il mondo ascoltava ancora la voce della magia."
+  },
+  "MAWIEN0013": {
+    "name": "Druido della Foresta Ancestrale",
+    "text": "Il messaggero supremo della Magia."
+  },
+  "MAWIEN0014": {
+    "name": "Custode del Triskelion",
+    "text": "Arena: Se hai 3 Eroi Alfa, puoi mandare tutti gli Eroi in 2 delle tue Colonne di Evocazione nell'Arca. Se lo fai, Allinea uno dei tuoi dadi di ±3, poi Evoca fino a 3 Eroi di tipo Mago dal tuo mazzo."
+  },
+  "MAWIEN0015": {
+    "name": "Parola del Mago",
+    "text": "Una volta per turno, quando Evochi un Eroe senza Abilità, puoi aggiungere un Eroe dal tuo mazzo alla tua mano."
+  },
+  "MAWIEN0016": {
+    "name": "Nebbia del Caos",
+    "text": "Se almeno uno dei tuoi Eroi Alfa è un Eroe senza Abilità, nega le Abilità di tutti gli Eroi fino alla fine del turno."
+  },
+  "MAWIEN0017": {
+    "name": "Oracolo dell'Eroe",
+    "text": "Se la carta in cima all'Arca del tuo Sfidante è un Allineatore, aggiungi un Allineatore dal tuo mazzo o dall'Arca alla tua mano."
+  },
+  "MAWIEN0018": {
+    "name": "Magia da Combattimento",
+    "text": "Durante questo turno, ogni volta che uno dei tuoi Eroi cade in battaglia, pesca 1 carta."
+  },
+  "MAWIEN0019": {
+    "name": "Energia in Movimento",
+    "text": "Alla fine del turno, pesca 1 carta per ogni Eroe che il tuo Sfidante ha Evocato questo turno."
+  },
+  "MAWIEN0020": {
+    "name": "Padroneggiare il Caso",
+    "text": "Se tutti i tuoi Eroi Alfa sono Eroi senza Abilità, il tuo Sfidante non può dichiarare attacchi."
+  },
+  "MAWIEN0021": {
+    "name": "Araldo della Luce",
+    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: Evocalo in una delle tue Colonne. Se lo fai, non puoi dichiarare attacchi questo turno."
+  },
+  "MAWIEN0022": {
+    "name": "Araldo della Pace",
+    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nell'Arca del tuo Sfidante: Evocalo in una delle tue Colonne. Se lo fai, quell'Eroe non può attaccare questo turno e il tuo Sfidante pesca 1 carta."
+  },
+  "MAWIEN0023": {
+    "name": "Araldo del Caos",
+    "text": "Arena: Una volta per turno, puoi scegliere 2 Eroi nella tua Arca: aggiungi uno alla tua mano e l'altro alla mano del tuo Sfidante."
+  },
+  "MAWIEN0024": {
+    "name": "Magia del Mercante",
+    "text": "Scegli un Power-up \"Mercante\" nella tua Arca con un nome diverso da questa carta: aggiungilo alla tua mano."
+  },
+  "MAWIEN0025": {
+    "name": "Mercante di Corinto",
+    "text": "Aggiungi un Eroe di Livello 1 dal tuo mazzo alla tua mano."
+  },
+  "MAWIEN0026": {
+    "name": "Mercante di Karkamis",
+    "text": "Aggiungi una carta \"Mercante\" dal tuo mazzo alla tua mano, tranne \"Mercante di Karkamis\"."
+  },
+  "MAWIEN0027": {
+    "name": "Mercante del Rubicone",
+    "text": "Se questa carta viene scartata dall'effetto di un'altra carta: pesca 2 carte."
+  },
+  "MAWIEN0028": {
+    "name": "Mercante di Ostia",
+    "text": "Pesca 1 carta e scarta 1 carta. Se scarti una carta \"Mercante\", puoi pescare 1 carta in più."
+  },
+  "MAWIEN0029": {
+    "name": "Mercante di Manching",
+    "text": "Pesca 2 carte. Il tuo Sfidante pesca 1 carta."
+  },
+  "MAWIEN0030": {
+    "name": "Potere di Veto",
+    "text": "Nega una carta Power-up o Allineatore sotto questa carta."
+  },
+  "MAWIEN0031": {
+    "name": "Dono dell'Unicorno",
+    "text": "Cambia il risultato di un dado rosso a 1."
+  },
+  "MAWIEN0032": {
+    "name": "Tridente di Allineamento",
+    "text": "Scarta 1 carta. Puoi Allineare un dado di ±3."
+  },
+  "MAWIEN0033": {
+    "name": "I Sentieri del Destino",
+    "text": "Puoi attivare questa carta solo durante la tua Fase dei Dadi. Ritira entrambi i tuoi dadi. Puoi scartare 1 carta per aggiungere questa carta dalla tua Arca alla tua mano."
+  },
+  "MAWIEN0034": {
+    "name": "Magia del Risultato",
+    "text": "Se la somma dei tuoi dadi è superiore a 7, cambia il risultato di un dado in modo che la somma sia 7 o meno."
+  },
+  "MAWIEN0035": {
+    "name": "La Mappa dell'Eroe",
+    "text": "Sentiero del Guerriero: Aggiungi un Eroe di Lv4 o inferiore dal tuo mazzo alla tua mano.\nSentiero del Mercante: Aggiungi un Power-up o Allineatore dal tuo mazzo alla tua mano.\nSentiero dell'Araldo: Aggiungi un Eroe dalla tua Arca alla tua mano.\nSentiero del Mago: Aggiungi una carta dalla tua Arca alla tua mano."
+  },
+  "MAWIIT0036": {
+    "name": "Tra Due Fiumi",
+    "text": "Puoi Allineare un dado di ±2."
+  }
+}

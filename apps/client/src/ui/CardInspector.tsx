@@ -1,6 +1,6 @@
 import { getCardDefinition, type PlayerView } from '@invokation/engine';
 import { getCardArtworkUrl } from '../arena/assets.js';
-import { getMessages, type LocaleCode } from '../i18n/index.js';
+import { getLocalizedCard, getMessages, type LocaleCode } from '../i18n/index.js';
 
 interface CardInspectorProps {
   view: PlayerView;
@@ -26,13 +26,14 @@ export function CardInspector({ view, cardInstanceId, locale, onClose }: CardIns
   if (!inst) return null;
   const t = getMessages(locale);
   const def = getCardDefinition(inst.definitionCode);
+  const localized = getLocalizedCard(def.code, locale);
   const effForce = def.category === 'HERO' ? computeEffectiveForce(view, cardInstanceId) : null;
 
   return (
     <aside class="inspector-panel" aria-label="Card Inspector">
       <div class="inspector-header">
         <div>
-          <h3>{def.name}</h3>
+          <h3>{localized.name}</h3>
           <span class="inspector-sub">
             {def.category}
             {def.level !== null ? ` · Lv${def.level}` : ''}
@@ -49,7 +50,7 @@ export function CardInspector({ view, cardInstanceId, locale, onClose }: CardIns
       <div class="inspector-body">
         <img
           src={getCardArtworkUrl(def.artworkFile)}
-          alt={def.name}
+          alt={localized.name}
           class="inspector-art"
         />
         <div class="inspector-stats">
@@ -59,7 +60,7 @@ export function CardInspector({ view, cardInstanceId, locale, onClose }: CardIns
               {effForce !== def.force && <span class="base-note"> (Base {def.force})</span>}
             </div>
           )}
-          <p class="card-rules-text">{def.text || t.inspectorPlaceholder}</p>
+          <p class="card-rules-text">{localized.text || t.inspectorPlaceholder}</p>
           <div class="ownership-note">
             Owner: {inst.ownerId === 'p1' ? 'You' : 'AI'} · Command:{' '}
             {inst.commanderId === 'p1' ? 'You' : 'AI'}
