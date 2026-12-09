@@ -51,6 +51,7 @@ describe('UserPreferences persistence', () => {
     firstController.toggleBluffMode();
     firstController.toggleDevRevealAiHand();
     firstController.setAiPacing('SLOW');
+    firstController.setLocale('es');
     firstController.setDeckSelection('mages-wisdom', 'gladiators-heart');
     firstAudio.setMusicVolume(0.4);
     firstAudio.setSfxVolume(0.55);
@@ -63,6 +64,7 @@ describe('UserPreferences persistence', () => {
     expect(snap.bluffEnabled).toBe(false);
     expect(snap.devRevealAiHand).toBe(true);
     expect(snap.aiPacing).toBe('SLOW');
+    expect(snap.locale).toBe('es');
     expect(snap.selectedPlayerDeckId).toBe('mages-wisdom');
     expect(snap.selectedAiDeckId).toBe('gladiators-heart');
     expect(restoredAudio.getMusicVolume()).toBe(0.4);
@@ -106,6 +108,7 @@ describe('UserPreferences persistence', () => {
         bluffEnabled: 0,
         devRevealAiHand: null,
         aiPacing: 'WARP',
+        locale: 'fr',
         selectedPlayerDeckId: 'gladiators-heart-alpha',
         selectedAiDeckId: '',
         musicVolume: 4.5,
@@ -118,6 +121,7 @@ describe('UserPreferences persistence', () => {
       bluffEnabled: true,
       devRevealAiHand: false,
       aiPacing: 'NORMAL',
+      locale: 'en',
       selectedPlayerDeckId: 'gladiators-heart',
       selectedAiDeckId: 'mages-wisdom',
       musicVolume: 1,

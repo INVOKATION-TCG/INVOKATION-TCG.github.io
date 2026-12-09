@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { EN_MESSAGES } from '../i18n/en.js';
+import { getMessages } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
 import { SwipeUpHint } from './SwipeUpHint.js';
@@ -97,6 +97,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   }, [activeKey, controller, isClosing]);
 
   if (!cardId || !view) return null;
+  const t = getMessages(snapshot.locale);
   const inst =
     view.visibleCards[cardId] ?? (snapshot.devRevealAiHand ? snapshot.devAiCards[cardId] : undefined);
   if (!inst) return null;
@@ -291,7 +292,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
                 >
                   Use Card ({cardActions.length})
                 </button>
-                <SwipeUpHint variant="zoom" label={EN_MESSAGES.swipeUpToPlay} />
+                <SwipeUpHint variant="zoom" label={t.swipeUpToPlay} />
               </>
             )}
             {columnStackInfo && (
@@ -303,7 +304,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
                   controller.openZoneInspector(columnStackInfo!.title, columnStackInfo!.cardIds);
                 }}
               >
-                {EN_MESSAGES.viewColumnStack} ({columnStackInfo.cardIds.length})
+                {t.viewColumnStack} ({columnStackInfo.cardIds.length})
               </button>
             )}
             <button
@@ -311,7 +312,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
               class="ghost-btn"
               onClick={() => requestAnimatedClose()}
             >
-              {EN_MESSAGES.close}
+              {t.close}
             </button>
           </div>
         )}

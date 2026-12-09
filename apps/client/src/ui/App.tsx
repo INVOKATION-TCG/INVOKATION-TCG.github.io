@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { APP_VERSION, RELEASE_DATE } from '../config/version.js';
-import { EN_MESSAGES } from '../i18n/en.js';
+import { getMessages } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { DeckMenu } from './DeckMenu.js';
 import { HeroMapWheelOverlay } from './HeroMapWheelOverlay.js';
@@ -19,6 +19,7 @@ export function App({ controller }: AppProps) {
     () => window.innerHeight > window.innerWidth * 1.05
   );
   const [dismissPortrait, setDismissPortrait] = useState(false);
+  const t = getMessages(snapshot.locale);
 
   useEffect(() => {
     return controller.subscribe(setSnapshot);
@@ -39,10 +40,10 @@ export function App({ controller }: AppProps) {
       {isPortrait && !dismissPortrait && (
         <div class="portrait-guard">
           <div class="portrait-card">
-            <h2>{EN_MESSAGES.rotateTitle}</h2>
-            <p>{EN_MESSAGES.rotateHint}</p>
+            <h2>{t.rotateTitle}</h2>
+            <p>{t.rotateHint}</p>
             <button type="button" class="ghost-btn" onClick={() => setDismissPortrait(true)}>
-              {EN_MESSAGES.continuePortrait}
+              {t.continuePortrait}
             </button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { EN_MESSAGES } from '../i18n/en.js';
+import { getMessages } from '../i18n/index.js';
 
 interface HoldToConfirmButtonProps {
   onConfirm: () => void;
@@ -135,7 +135,7 @@ export function HoldToConfirmButton({
       <span class="hold-confirm-content">{children}</span>
       {showHint && (
         <span class="hold-quick-hint" role="status">
-          {EN_MESSAGES.holdToAdvanceHint}
+          {getMessages().holdToAdvanceHint}
         </span>
       )}
     </button>

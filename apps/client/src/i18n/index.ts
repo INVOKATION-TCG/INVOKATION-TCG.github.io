@@ -1,0 +1,205 @@
+import type { MapPathId, PriorityWindowKind, TurnPhase } from '@invokation/engine';
+import type { AiPacingSpeed } from '../state/user-preferences.js';
+import enJson from './locales/en.json';
+import esJson from './locales/es.json';
+import itJson from './locales/it.json';
+
+export type LocaleCode = 'en' | 'es' | 'it';
+
+export const SUPPORTED_LOCALES: readonly LocaleCode[] = ['en', 'es', 'it'];
+
+export const LOCALE_LABELS: Record<LocaleCode, string> = {
+  en: 'EN',
+  es: 'ES',
+  it: 'IT'
+};
+
+export interface LocaleMessages {
+  appTitle: string;
+  subtitle: string;
+  chooseDeck: string;
+  aiDeckLabel: string;
+  startMatch: string;
+  resumeMatch: string;
+  newMatch: string;
+  surrenderBtn: string;
+  rematch: string;
+  backToMenu: string;
+  optionsTitle: string;
+  languageLabel: string;
+  languageHint: string;
+  accessibilityLabel: string;
+  accessibilityHint: string;
+  bluffLabel: string;
+  bluffHint: string;
+  aiPacingLabel: string;
+  aiPacingHint: string;
+  aiPacingOptions: Record<AiPacingSpeed, string>;
+  musicVolumeLabel: string;
+  sfxVolumeLabel: string;
+  holdToAdvanceHint: string;
+  rollDice: string;
+  advancePhase: string;
+  passPriority: string;
+  cancel: string;
+  back: string;
+  confirmDiscard: string;
+  confirmSelection: string;
+  chooseOptions: string;
+  backToPool: string;
+  viewDeckCards: string;
+  viewColumnStack: string;
+  devAiHand: string;
+  devAiHandHint: string;
+  declinePrompt: string;
+  confirmMultiShuffle: string;
+  confirmIppolitoShuffle: string;
+  dragCardUpHint: string;
+  swipeUpToPlay: string;
+  openingRollTitle: string;
+  openingRollRule: string;
+  openingRollRolling: string;
+  openingRollYouWon: string;
+  openingRollGoFirst: string;
+  openingRollGoSecond: string;
+  openingRollAiChoseFirst: string;
+  close: string;
+  aiThinking: string;
+  aiCallouts: {
+    rolledDice: (red: number, blue: number) => string;
+    invokedHero: (name: string, level: number | null, col: number) => string;
+    repairedColumn: (name: string, col: number) => string;
+    declaredAttack: (attacker: string, target: string) => string;
+    activatedPowerArea: (name: string, slot: number) => string;
+    activatedHeroSkill: (name: string) => string;
+    activatedMapPath: (pathTitle: string) => string;
+    discardedCards: (count: number) => string;
+    resolvedPrompt: (cardName?: string) => string;
+  };
+  yourTurn: string;
+  opponentTurn: string;
+  priorityYours: string;
+  priorityOpponent: string;
+  sequenceTitle: string;
+  sequenceEmpty: string;
+  matchLogTitle: string;
+  inspectorPlaceholder: string;
+  rotateTitle: string;
+  rotateHint: string;
+  continuePortrait: string;
+  victory: string;
+  defeat: string;
+  draw: string;
+  phases: Record<TurnPhase, string>;
+  phaseShortLabels: Record<TurnPhase, string>;
+  priorityKinds: Record<PriorityWindowKind, string>;
+  mapPaths: Record<MapPathId, { title: string; desc: string }>;
+  heroMapTitle: string;
+  aiHeroMapTitle: string;
+  heroMapDescription: string;
+  mapHemisphereArk: string;
+  mapHemisphereDeck: string;
+  mapUsedLabel: string;
+  mapReadyLabel: string;
+  mapEmptyLabel: string;
+  mapLockedLabel: string;
+  mapDoubleTurnBadge: string;
+  mapAiReadOnlyHint: string;
+  prompts: {
+    selectColumnInvoke: string;
+    selectColumnRepair: string;
+    selectPowerSlot: string;
+    selectAttackTarget: string;
+    selectEffectTarget: string;
+    selectFromDeck: string;
+    selectFromArk: string;
+    selectDiscardCard: string;
+    selectArenaTarget: string;
+    selectSecondaryOption: string;
+    chooseAction: string;
+    selectMultiShuffle: string;
+    selectIppolitoShuffle: string;
+    discardExcess: (count: number) => string;
+  };
+  winReasons: Record<string, string>;
+}
+
+export type RawLocaleJson = typeof enJson;
+
+export const RAW_LOCALES: Record<LocaleCode, RawLocaleJson> = {
+  en: enJson,
+  es: esJson,
+  it: itJson
+};
+
+function interpolate(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_m, key: string) =>
+    key in vars ? String(vars[key]) : `{${key}}`
+  );
+}
+
+function buildMessages(raw: RawLocaleJson): LocaleMessages {
+  const callouts = raw.aiCallouts ?? enJson.aiCallouts;
+  const prompts = raw.prompts ?? enJson.prompts;
+  return {
+    ...enJson,
+    ...raw,
+    aiPacingOptions: { ...enJson.aiPacingOptions, ...raw.aiPacingOptions },
+    phases: { ...enJson.phases, ...raw.phases },
+    phaseShortLabels: { ...enJson.phaseShortLabels, ...raw.phaseShortLabels },
+    priorityKinds: { ...enJson.priorityKinds, ...raw.priorityKinds },
+    mapPaths: { ...enJson.mapPaths, ...raw.mapPaths },
+    winReasons: { ...enJson.winReasons, ...raw.winReasons },
+    aiCallouts: {
+      rolledDice: (red: number, blue: number) => interpolate(callouts.rolledDice, { red, blue }),
+      invokedHero: (name: string, level: number | null, col: number) =>
+        level !== null
+          ? interpolate(callouts.invokedHero, { name, level, col })
+          : interpolate(callouts.invokedHeroNoLevel, { name, col }),
+      repairedColumn: (name: string, col: number) =>
+        interpolate(callouts.repairedColumn, { name, col }),
+      declaredAttack: (attacker: string, target: string) =>
+        interpolate(callouts.declaredAttack, { attacker, target }),
+      activatedPowerArea: (name: string, slot: number) =>
+        interpolate(callouts.activatedPowerArea, { name, slot }),
+      activatedHeroSkill: (name: string) => interpolate(callouts.activatedHeroSkill, { name }),
+      activatedMapPath: (pathTitle: string) =>
+        interpolate(callouts.activatedMapPath, { pathTitle }),
+      discardedCards: (count: number) => interpolate(callouts.discardedCards, { count }),
+      resolvedPrompt: (cardName?: string) =>
+        cardName
+          ? interpolate(callouts.resolvedPromptCard, { cardName })
+          : callouts.resolvedPromptGeneric
+    },
+    prompts: {
+      ...enJson.prompts,
+      ...prompts,
+      discardExcess: (count: number) => interpolate(prompts.discardExcess, { count })
+    }
+  };
+}
+
+const MESSAGES_CACHE: Record<LocaleCode, LocaleMessages> = {
+  en: buildMessages(enJson),
+  es: buildMessages(esJson),
+  it: buildMessages(itJson)
+};
+
+let activeLocale: LocaleCode = 'en';
+
+export function isValidLocale(value: unknown): value is LocaleCode {
+  return value === 'en' || value === 'es' || value === 'it';
+}
+
+export function getActiveLocale(): LocaleCode {
+  return activeLocale;
+}
+
+export function setActiveLocale(locale: LocaleCode): void {
+  activeLocale = isValidLocale(locale) ? locale : 'en';
+}
+
+export function getMessages(locale?: LocaleCode): LocaleMessages {
+  const key = locale && isValidLocale(locale) ? locale : activeLocale;
+  return MESSAGES_CACHE[key];
+}

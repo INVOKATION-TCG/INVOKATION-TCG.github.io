@@ -8,6 +8,7 @@ import type {
   PlayerView,
   PowerSlotIndex
 } from '@invokation/engine';
+import type { LocaleCode } from '../i18n/index.js';
 import type { AiPacingSpeed } from './user-preferences.js';
 
 export type AiActionCalloutKind =
@@ -117,6 +118,7 @@ export interface ClientSnapshot {
   selection: InteractionSelectionState;
   aiThinking: boolean;
   aiPacing: AiPacingSpeed;
+  locale: LocaleCode;
   aiCallout: AiActionCallout | null;
   bluffEnabled: boolean;
   accessibilityEnabled: boolean;
@@ -142,6 +144,7 @@ export interface MatchController {
   toggleBluffMode(): void;
   toggleAccessibilityMode(): void;
   setAiPacing(pacing: AiPacingSpeed): void;
+  setLocale(locale: LocaleCode): void;
   inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
   inspectMap(anchor?: ScreenAnchor | null, owner?: PlayerId): void;
   openZoneInspector(title: string, cardInstanceIds: string[]): void;

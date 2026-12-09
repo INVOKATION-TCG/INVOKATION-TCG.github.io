@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { EN_MESSAGES } from '../i18n/en.js';
+import { getMessages } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 
 interface MatchResultModalProps {
@@ -26,14 +26,15 @@ export function MatchResultModal({ snapshot, controller }: MatchResultModalProps
     return <dialog ref={dialogRef} class="game-dialog" />;
   }
 
+  const t = getMessages(snapshot.locale);
   const title =
     winner === 'p1'
-      ? EN_MESSAGES.victory
+      ? t.victory
       : winner === 'p2'
-        ? EN_MESSAGES.defeat
-        : EN_MESSAGES.draw;
+        ? t.defeat
+        : t.draw;
 
-  const reason = (view.winReason && EN_MESSAGES.winReasons[view.winReason]) ?? view.winReason ?? '';
+  const reason = (view.winReason && t.winReasons[view.winReason]) ?? view.winReason ?? '';
 
   return (
     <dialog
@@ -52,10 +53,10 @@ export function MatchResultModal({ snapshot, controller }: MatchResultModalProps
             autofocus
             onClick={() => controller.startMatch()}
           >
-            {EN_MESSAGES.rematch}
+            {t.rematch}
           </button>
           <button type="button" class="ghost-btn" onClick={() => controller.returnToMenu()}>
-            {EN_MESSAGES.backToMenu}
+            {t.backToMenu}
           </button>
         </div>
       </div>

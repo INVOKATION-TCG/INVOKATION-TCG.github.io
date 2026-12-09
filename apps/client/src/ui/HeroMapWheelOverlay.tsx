@@ -1,7 +1,7 @@
 import { getCardDefinition, type MapPathId } from '@invokation/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { HERO_MAP_FILENAME, getCardArtworkUrl } from '../arena/assets.js';
-import { EN_MESSAGES } from '../i18n/en.js';
+import { getMessages } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 
 interface HeroMapWheelOverlayProps {
@@ -84,6 +84,7 @@ export function HeroMapWheelOverlay({ snapshot, controller }: HeroMapWheelOverla
   }, [snapshot.inspectedMap, controller]);
 
   if (!snapshot.inspectedMap || !view) return null;
+  const t = getMessages(snapshot.locale);
 
   const owner = snapshot.inspectedMapOwner;
   const isHuman = owner === 'p1';
@@ -133,24 +134,24 @@ export function HeroMapWheelOverlay({ snapshot, controller }: HeroMapWheelOverla
     const isUsed = usedMap[id];
     const canUse = canUseMap.has(id);
     const count = eligibleCounts[id];
-    let badgeText: string = EN_MESSAGES.mapLockedLabel;
+    let badgeText: string = t.mapLockedLabel;
     if (isUsed) {
-      badgeText = EN_MESSAGES.mapUsedLabel;
+      badgeText = t.mapUsedLabel;
     } else if (!isHuman) {
-      badgeText = EN_MESSAGES.mapReadyLabel;
+      badgeText = t.mapReadyLabel;
     } else if (canUse && count !== null) {
       badgeText = `${count} eligible`;
     } else if (count === 0) {
-      badgeText = EN_MESSAGES.mapEmptyLabel;
+      badgeText = t.mapEmptyLabel;
     } else if (count !== null) {
-      badgeText = `${count} · ${EN_MESSAGES.mapLockedLabel}`;
+      badgeText = `${count} · ${t.mapLockedLabel}`;
     }
     return { isUsed, canUse, badgeText };
   };
 
   const renderQuadrantCard = (id: MapPathId) => {
     const meta = QUADRANTS[id];
-    const copy = EN_MESSAGES.mapPaths[id];
+    const copy = t.mapPaths[id];
     const { isUsed, canUse, badgeText } = getPathStatus(id);
     const isHovered = hoveredPath === id;
     return (
@@ -202,21 +203,21 @@ export function HeroMapWheelOverlay({ snapshot, controller }: HeroMapWheelOverla
         <header class="map-wheel-header">
           <div>
             <h2 id="map-wheel-title">
-              {isHuman ? EN_MESSAGES.heroMapTitle : EN_MESSAGES.aiHeroMapTitle}
+              {isHuman ? t.heroMapTitle : t.aiHeroMapTitle}
             </h2>
             <p class="map-wheel-sub">
-              {isHuman ? `${remainingCount}/4 remaining` : EN_MESSAGES.mapAiReadOnlyHint}
+              {isHuman ? `${remainingCount}/4 remaining` : t.mapAiReadOnlyHint}
             </p>
           </div>
           <div class="map-wheel-badges">
             <span class="zone-badge">{remainingCount}/4</span>
             {colsEmpty && canUseMap.size > 0 && (
-              <span class="map-double-badge">{EN_MESSAGES.mapDoubleTurnBadge}</span>
+              <span class="map-double-badge">{t.mapDoubleTurnBadge}</span>
             )}
           </div>
         </header>
 
-        <div class="map-hemisphere-tag is-ark">{EN_MESSAGES.mapHemisphereArk}</div>
+        <div class="map-hemisphere-tag is-ark">{t.mapHemisphereArk}</div>
 
         <div class="map-wheel-grid">
           <div class="map-wheel-col">
@@ -228,7 +229,7 @@ export function HeroMapWheelOverlay({ snapshot, controller }: HeroMapWheelOverla
             <div class="map-wheel-disc">
               <img
                 src={getCardArtworkUrl(HERO_MAP_FILENAME)}
-                alt={EN_MESSAGES.heroMapTitle}
+                alt={t.heroMapTitle}
                 class="map-wheel-disc-img"
                 decoding="async"
               />
@@ -287,11 +288,11 @@ export function HeroMapWheelOverlay({ snapshot, controller }: HeroMapWheelOverla
           </div>
         </div>
 
-        <div class="map-hemisphere-tag is-deck">{EN_MESSAGES.mapHemisphereDeck}</div>
+        <div class="map-hemisphere-tag is-deck">{t.mapHemisphereDeck}</div>
 
         <div class="map-wheel-footer">
           <button type="button" class="ghost-btn" autofocus onClick={() => closeWheel()}>
-            {EN_MESSAGES.close}
+            {t.close}
           </button>
         </div>
       </div>

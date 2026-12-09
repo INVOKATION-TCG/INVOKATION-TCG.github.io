@@ -18,7 +18,7 @@ import {
   type PowerSlotIndex
 } from '@invokation/engine';
 import { soundManager, getMusicStageForLevel } from '../audio/sound-manager.js';
-import { EN_MESSAGES } from '../i18n/en.js';
+import { getMessages, setActiveLocale, type LocaleCode } from '../i18n/index.js';
 import { loadUserPreferences, saveUserPreferences, type AiPacingSpeed } from './user-preferences.js';
 import type {
   AiActionCallout,
@@ -66,6 +66,7 @@ export class ClientMatchController implements MatchController {
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location?.search ?? '').get('dev') === '1';
     const prefs = loadUserPreferences(this.validDeckIds);
+    setActiveLocale(prefs.locale);
     this.snapshot = {
       screen: 'MENU',
       matchSessionId: 0,
@@ -81,6 +82,7 @@ export class ClientMatchController implements MatchController {
       selection: { kind: 'IDLE' },
       aiThinking: false,
       aiPacing: prefs.aiPacing,
+      locale: prefs.locale,
       aiCallout: null,
       bluffEnabled: prefs.bluffEnabled,
       accessibilityEnabled: prefs.accessibilityEnabled,
@@ -352,6 +354,12 @@ export class ClientMatchController implements MatchController {
   setAiPacing(pacing: AiPacingSpeed): void {
     const prefs = saveUserPreferences({ aiPacing: pacing }, this.validDeckIds);
     this.emit({ aiPacing: prefs.aiPacing });
+  }
+
+  setLocale(locale: LocaleCode): void {
+    const prefs = saveUserPreferences({ locale }, this.validDeckIds);
+    setActiveLocale(prefs.locale);
+    this.emit({ locale: prefs.locale });
   }
 
   inspectCard(cardInstanceId: string | null, anchor: ScreenAnchor | null = null): void {
@@ -646,13 +654,13 @@ export class ClientMatchController implements MatchController {
             kind: 'SELECT_MULTI_CARDS',
             cardInstanceId,
             title: sourceDef.name,
-            subtitle: EN_MESSAGES.prompts.selectMultiShuffle,
+            subtitle: getMessages(this.snapshot.locale).prompts.selectMultiShuffle,
             candidateIds: candidates,
             selectedIds: [],
             minCount: 1,
             maxCount: candidates.length,
             moveKind: 'POWER_UP',
-            confirmLabel: EN_MESSAGES.confirmMultiShuffle
+            confirmLabel: getMessages(this.snapshot.locale).confirmMultiShuffle
           },
           errorMessage: null
         });
@@ -674,13 +682,13 @@ export class ClientMatchController implements MatchController {
             kind: 'SELECT_MULTI_CARDS',
             cardInstanceId,
             title: sourceDef.name,
-            subtitle: EN_MESSAGES.prompts.selectIppolitoShuffle,
+            subtitle: getMessages(this.snapshot.locale).prompts.selectIppolitoShuffle,
             candidateIds: candidates,
             selectedIds: [],
             minCount: 2,
             maxCount: 2,
             moveKind: 'HERO_SKILL',
-            confirmLabel: EN_MESSAGES.confirmIppolitoShuffle
+            confirmLabel: getMessages(this.snapshot.locale).confirmIppolitoShuffle
           },
           errorMessage: null
         });
@@ -703,7 +711,7 @@ export class ClientMatchController implements MatchController {
       selection: {
         kind: 'SELECT_EFFECT_TARGET',
         cardInstanceId,
-        title: sourceDef?.name ?? EN_MESSAGES.prompts.selectEffectTarget,
+        title: sourceDef?.name ?? getMessages(this.snapshot.locale).prompts.selectEffectTarget,
         options: otherMoves.map((opt) => ({
           move: opt.move,
           label: this.formatSecondaryOptionLabel(opt)
@@ -803,18 +811,19 @@ export class ClientMatchController implements MatchController {
       !optionsByCardId[sampleId]![0]!.move.targets?.targetCardInstanceId &&
       Boolean(optionsByCardId[sampleId]![0]!.move.targets?.discardInstanceIds?.length);
 
+    const t = getMessages(this.snapshot.locale);
     const subtitle =
       sourceZone === 'DECK'
-        ? EN_MESSAGES.prompts.selectFromDeck
+        ? t.prompts.selectFromDeck
         : sourceZone === 'ARK'
-          ? EN_MESSAGES.prompts.selectFromArk
+          ? t.prompts.selectFromArk
           : isDiscard || sourceZone === 'HAND'
-            ? EN_MESSAGES.prompts.selectDiscardCard
-            : EN_MESSAGES.prompts.selectArenaTarget;
+            ? t.prompts.selectDiscardCard
+            : t.prompts.selectArenaTarget;
 
     return {
       kind: 'SELECT_CARD_POOL',
-      title: sourceDef?.name ?? EN_MESSAGES.prompts.chooseAction,
+      title: sourceDef?.name ?? t.prompts.chooseAction,
       subtitle,
       sourceZone,
       cardInstanceIds: sortedIds,
@@ -954,7 +963,7 @@ export class ClientMatchController implements MatchController {
         kind: 'SELECT_EFFECT_TARGET',
         cardInstanceId,
         title: `${sel.title} — ${pickedName}`,
-        subtitle: EN_MESSAGES.prompts.selectSecondaryOption,
+        subtitle: getMessages(this.snapshot.locale).prompts.selectSecondaryOption,
         options: opts.map((d) => ({ move: d.move, label: this.formatSecondaryOptionLabel(d) })),
         promptDeclineAllowed: sel.promptDeclineAllowed,
         stepBackState: cleanSel
@@ -1030,7 +1039,7 @@ export class ClientMatchController implements MatchController {
     if (cardIds.length > 0) {
       const sourceZone: 'DECK' | 'ARK' =
         pathId === 'WARRIOR' || pathId === 'MERCHANT' ? 'DECK' : 'ARK';
-      const meta = EN_MESSAGES.mapPaths[pathId];
+      const meta = getMessages(this.snapshot.locale).mapPaths[pathId];
       this.emit({
         inspectedCardId: null,
         inspectedMap: false,
@@ -1217,7 +1226,7 @@ export class ClientMatchController implements MatchController {
       if (head.kind === 'OPTIONAL_DRAW') {
         const opts: LegalMoveDescriptor[] = [
           ...promptMoves,
-          ...(head.optional ? [{ move: { type: 'PASS_PRIORITY' } as Move, label: EN_MESSAGES.declinePrompt }] : [])
+          ...(head.optional ? [{ move: { type: 'PASS_PRIORITY' } as Move, label: getMessages(this.snapshot.locale).declinePrompt }] : [])
         ];
         return {
           kind: 'SELECT_EFFECT_TARGET',
@@ -1236,11 +1245,12 @@ export class ClientMatchController implements MatchController {
       }
       const cardIds = this.sortPickerIds(view, Object.keys(optionsByCardId));
       if (cardIds.length > 0) {
+        const t = getMessages(this.snapshot.locale);
         const sourceZone: 'DECK' | 'HAND' = head.kind === 'DISCARD_FROM_HAND' ? 'HAND' : 'DECK';
         return {
           kind: 'SELECT_CARD_POOL',
           title: head.promptLabel,
-          subtitle: sourceZone === 'HAND' ? EN_MESSAGES.prompts.selectDiscardCard : EN_MESSAGES.prompts.selectFromDeck,
+          subtitle: sourceZone === 'HAND' ? t.prompts.selectDiscardCard : t.prompts.selectFromDeck,
           sourceZone,
           cardInstanceIds: cardIds,
           optionsByCardId,
@@ -1333,7 +1343,8 @@ export class ClientMatchController implements MatchController {
 
   private buildAiCallout(state: MatchState, move: Move): AiActionCallout | null {
     const seq = ++this.aiCalloutSeq;
-    const c = EN_MESSAGES.aiCallouts;
+    const t = getMessages(this.snapshot.locale);
+    const c = t.aiCallouts;
     switch (move.type) {
       case 'ROLL_DICE':
         return {
@@ -1394,7 +1405,7 @@ export class ClientMatchController implements MatchController {
         return {
           seq,
           kind: 'MAP',
-          text: c.activatedMapPath(EN_MESSAGES.mapPaths[move.pathId].title)
+          text: c.activatedMapPath(t.mapPaths[move.pathId].title)
         };
       case 'DISCARD_CARDS':
         return {

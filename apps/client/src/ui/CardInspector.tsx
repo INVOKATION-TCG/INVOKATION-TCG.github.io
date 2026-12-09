@@ -1,10 +1,11 @@
 import { getCardDefinition, type PlayerView } from '@invokation/engine';
 import { getCardArtworkUrl } from '../arena/assets.js';
-import { EN_MESSAGES } from '../i18n/en.js';
+import { getMessages, type LocaleCode } from '../i18n/index.js';
 
 interface CardInspectorProps {
   view: PlayerView;
   cardInstanceId: string | null;
+  locale?: LocaleCode;
   onClose: () => void;
 }
 
@@ -19,10 +20,11 @@ function computeEffectiveForce(view: PlayerView, cardInstanceId: string): number
   return Math.max(0, force);
 }
 
-export function CardInspector({ view, cardInstanceId, onClose }: CardInspectorProps) {
+export function CardInspector({ view, cardInstanceId, locale, onClose }: CardInspectorProps) {
   if (!cardInstanceId) return null;
   const inst = view.visibleCards[cardInstanceId];
   if (!inst) return null;
+  const t = getMessages(locale);
   const def = getCardDefinition(inst.definitionCode);
   const effForce = def.category === 'HERO' ? computeEffectiveForce(view, cardInstanceId) : null;
 
@@ -39,7 +41,7 @@ export function CardInspector({ view, cardInstanceId, onClose }: CardInspectorPr
             {def.isPermanent ? ' · Permanent' : ''}
           </span>
         </div>
-        <button type="button" class="icon-btn" onClick={onClose} aria-label={EN_MESSAGES.close}>
+        <button type="button" class="icon-btn" onClick={onClose} aria-label={t.close}>
           ✕
         </button>
       </div>
@@ -57,7 +59,7 @@ export function CardInspector({ view, cardInstanceId, onClose }: CardInspectorPr
               {effForce !== def.force && <span class="base-note"> (Base {def.force})</span>}
             </div>
           )}
-          <p class="card-rules-text">{def.text || EN_MESSAGES.inspectorPlaceholder}</p>
+          <p class="card-rules-text">{def.text || t.inspectorPlaceholder}</p>
           <div class="ownership-note">
             Owner: {inst.ownerId === 'p1' ? 'You' : 'AI'} · Command:{' '}
             {inst.commanderId === 'p1' ? 'You' : 'AI'}

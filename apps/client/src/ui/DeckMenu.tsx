@@ -1,7 +1,11 @@
 import { getAllCardDefinitions, getAllDeckRecipes, getCardDefinition, getDeckRecipe } from '@invokation/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DECK_COVER_BY_ID, getCardArtworkUrl } from '../arena/assets.js';
-import { EN_MESSAGES } from '../i18n/en.js';
+import {
+  LOCALE_LABELS,
+  SUPPORTED_LOCALES,
+  getMessages
+} from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 
 interface DeckMenuProps {
@@ -19,6 +23,7 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
   const [inspectDeckId, setInspectDeckId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const byId = new Map(getAllDeckRecipes().map((d) => [d.id, d]));
+  const t = getMessages(snapshot.locale);
   const recipes = PLAYABLE_DECK_IDS.map((id) => byId.get(id)).filter(
     (d): d is NonNullable<typeof d> => d !== undefined
   );
@@ -38,14 +43,29 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
     <main class="menu-shell">
       <section class="menu-card">
         <header class="menu-header">
-          <p class="eyebrow">FULL CATALOG · {getAllCardDefinitions().length} CARDS</p>
-          <h1>{EN_MESSAGES.appTitle}</h1>
-          <p class="subtitle">{EN_MESSAGES.subtitle}</p>
+          <div class="menu-header-top">
+            <p class="eyebrow">FULL CATALOG · {getAllCardDefinitions().length} CARDS</p>
+            <div class="menu-locale-switch" role="group" aria-label={t.languageLabel}>
+              {SUPPORTED_LOCALES.map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  class={`ai-pacing-btn ${snapshot.locale === loc ? 'is-active' : ''}`}
+                  aria-pressed={snapshot.locale === loc}
+                  onClick={() => controller.setLocale(loc)}
+                >
+                  {LOCALE_LABELS[loc]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <h1>{t.appTitle}</h1>
+          <p class="subtitle">{t.subtitle}</p>
         </header>
 
         <div class="deck-columns">
           <div class="deck-group">
-            <h2>{EN_MESSAGES.chooseDeck}</h2>
+            <h2>{t.chooseDeck}</h2>
             <div class="deck-grid">
               {recipes.map((deck) => {
                 const selected = snapshot.selectedPlayerDeckId === deck.id;
@@ -80,7 +100,7 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                       class="ghost-btn deck-view-btn"
                       onClick={() => setInspectDeckId(deck.id)}
                     >
-                      {EN_MESSAGES.viewDeckCards}
+                      {t.viewDeckCards}
                     </button>
                   </div>
                 );
@@ -89,7 +109,7 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
           </div>
 
           <div class="deck-group">
-            <h2>{EN_MESSAGES.aiDeckLabel}</h2>
+            <h2>{t.aiDeckLabel}</h2>
             <div class="deck-grid">
               {recipes.map((deck) => {
                 const selected = snapshot.selectedAiDeckId === deck.id;
@@ -124,7 +144,7 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                       class="ghost-btn deck-view-btn"
                       onClick={() => setInspectDeckId(deck.id)}
                     >
-                      {EN_MESSAGES.viewDeckCards}
+                      {t.viewDeckCards}
                     </button>
                   </div>
                 );
@@ -135,7 +155,7 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
 
         <footer class="menu-footer">
           <div class="menu-toggles">
-            <label class="bluff-switch" title={EN_MESSAGES.accessibilityHint}>
+            <label class="bluff-switch" title={t.accessibilityHint}>
               <input
                 type="checkbox"
                 {...({ switch: '' } as Record<string, unknown>)}
@@ -143,10 +163,10 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                 checked={snapshot.accessibilityEnabled}
                 onChange={() => controller.toggleAccessibilityMode()}
               />
-              <span>{EN_MESSAGES.accessibilityLabel}</span>
+              <span>{t.accessibilityLabel}</span>
             </label>
 
-            <label class="bluff-switch" title={EN_MESSAGES.bluffHint}>
+            <label class="bluff-switch" title={t.bluffHint}>
               <input
                 type="checkbox"
                 {...({ switch: '' } as Record<string, unknown>)}
@@ -154,7 +174,7 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                 checked={snapshot.bluffEnabled}
                 onChange={() => controller.toggleBluffMode()}
               />
-              <span>{EN_MESSAGES.bluffLabel}</span>
+              <span>{t.bluffLabel}</span>
             </label>
           </div>
 
@@ -166,14 +186,14 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                   class="ghost-btn"
                   onClick={() => controller.startMatch()}
                 >
-                  {EN_MESSAGES.newMatch}
+                  {t.newMatch}
                 </button>
                 <button
                   type="button"
                   class="primary-btn start-btn"
                   onClick={() => controller.resumeMatch()}
                 >
-                  {EN_MESSAGES.resumeMatch}
+                  {t.resumeMatch}
                 </button>
               </>
             ) : (
@@ -182,7 +202,7 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                 class="primary-btn start-btn"
                 onClick={() => controller.startMatch()}
               >
-                {EN_MESSAGES.startMatch}
+                {t.startMatch}
               </button>
             )}
           </div>
@@ -211,7 +231,7 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                 autofocus
                 onClick={() => setInspectDeckId(null)}
               >
-                {EN_MESSAGES.close}
+                {t.close}
               </button>
             </div>
             <ul class="deck-recipe-list">

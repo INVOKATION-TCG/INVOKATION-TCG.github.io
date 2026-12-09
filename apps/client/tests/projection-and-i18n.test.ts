@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { computeArenaLayout, project25D, STAGE_HEIGHT, STAGE_WIDTH } from '../src/arena/projection.js';
 import { EN_MESSAGES } from '../src/i18n/en.js';
+import {
+  RAW_LOCALES,
+  SUPPORTED_LOCALES,
+  getMessages
+} from '../src/i18n/index.js';
+
+function collectLeafPaths(obj: Record<string, unknown>, prefix = ''): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    const path = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      Object.assign(out, collectLeafPaths(v as Record<string, unknown>, path));
+    } else {
+      out[path] = String(v ?? '');
+    }
+  }
+  return out;
+}
 
 describe('2.5D Projection & English i18n', () => {
   it('tapers opponent back-row scales smaller than player front-row scales within logical stage bounds', () => {
@@ -32,5 +50,30 @@ describe('2.5D Projection & English i18n', () => {
     expect(EN_MESSAGES.mapPaths.MERCHANT.title).toBeTruthy();
     expect(EN_MESSAGES.mapPaths.HERALD.title).toBeTruthy();
     expect(EN_MESSAGES.mapPaths.MAGE.title).toBeTruthy();
+  });
+
+  it('maintains full EN / ES / IT JSON key parity and formats localized templates cleanly', () => {
+    const baseLeaves = collectLeafPaths(RAW_LOCALES.en);
+    const baseKeys = Object.keys(baseLeaves).sort();
+
+    for (const loc of SUPPORTED_LOCALES) {
+      const leaves = collectLeafPaths(RAW_LOCALES[loc]);
+      expect(Object.keys(leaves).sort()).toEqual(baseKeys);
+      for (const key of baseKeys) {
+        expect(leaves[key]?.trim().length, `${loc}.${key} is empty`).toBeGreaterThan(0);
+      }
+
+      const msgs = getMessages(loc);
+      expect(msgs.phases.DICE).toBeTruthy();
+      expect(msgs.phaseShortLabels.BATTLE).toBeTruthy();
+      expect(msgs.prompts.discardExcess(3)).toContain('3');
+      expect(msgs.prompts.discardExcess(3)).not.toContain('{count}');
+      expect(msgs.aiCallouts.rolledDice(4, 2)).toContain('4');
+      expect(msgs.aiCallouts.rolledDice(4, 2)).toContain('2');
+      expect(msgs.aiCallouts.invokedHero('Little Amazonica', 2, 1)).toContain('Little Amazonica');
+    }
+
+    expect(getMessages('es').rollDice).not.toBe(getMessages('en').rollDice);
+    expect(getMessages('it').rollDice).not.toBe(getMessages('en').rollDice);
   });
 });

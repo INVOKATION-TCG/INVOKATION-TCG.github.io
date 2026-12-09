@@ -1,3 +1,5 @@
+import { isValidLocale, type LocaleCode } from '../i18n/index.js';
+
 export type AiPacingSpeed = 'FAST' | 'NORMAL' | 'SLOW';
 
 export interface UserPreferences {
@@ -5,6 +7,7 @@ export interface UserPreferences {
   bluffEnabled: boolean;
   devRevealAiHand: boolean;
   aiPacing: AiPacingSpeed;
+  locale: LocaleCode;
   selectedPlayerDeckId: string;
   selectedAiDeckId: string;
   musicVolume: number;
@@ -18,11 +21,16 @@ export const DEFAULT_USER_PREFERENCES: Readonly<UserPreferences> = {
   bluffEnabled: true,
   devRevealAiHand: false,
   aiPacing: 'NORMAL',
+  locale: 'en',
   selectedPlayerDeckId: 'gladiators-heart',
   selectedAiDeckId: 'mages-wisdom',
   musicVolume: 0.7,
   sfxVolume: 0.8
 };
+
+function sanitizeLocale(value: unknown, fallback: LocaleCode): LocaleCode {
+  return isValidLocale(value) ? value : fallback;
+}
 
 function sanitizeAiPacing(value: unknown, fallback: AiPacingSpeed): AiPacingSpeed {
   if (value === 'FAST' || value === 'NORMAL' || value === 'SLOW') {
@@ -107,6 +115,7 @@ export function loadUserPreferences(validDeckIds?: readonly string[]): UserPrefe
         ? parsed.devRevealAiHand
         : DEFAULT_USER_PREFERENCES.devRevealAiHand,
     aiPacing: sanitizeAiPacing(parsed.aiPacing, DEFAULT_USER_PREFERENCES.aiPacing),
+    locale: sanitizeLocale(parsed.locale, DEFAULT_USER_PREFERENCES.locale),
     selectedPlayerDeckId: sanitizeDeckId(
       parsed.selectedPlayerDeckId,
       DEFAULT_USER_PREFERENCES.selectedPlayerDeckId,
@@ -148,6 +157,10 @@ export function saveUserPreferences(
       patch.aiPacing !== undefined
         ? sanitizeAiPacing(patch.aiPacing, current.aiPacing)
         : current.aiPacing,
+    locale:
+      patch.locale !== undefined
+        ? sanitizeLocale(patch.locale, current.locale)
+        : current.locale,
     selectedPlayerDeckId:
       patch.selectedPlayerDeckId !== undefined
         ? sanitizeDeckId(patch.selectedPlayerDeckId, current.selectedPlayerDeckId, validDeckIds)

@@ -1,7 +1,7 @@
 import { getCardDefinition } from '@invokation/engine';
 import { useEffect, useRef } from 'preact/hooks';
 import { getCardArtworkUrl } from '../arena/assets.js';
-import { EN_MESSAGES } from '../i18n/en.js';
+import { getMessages } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
 
@@ -45,6 +45,8 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
     return <dialog ref={dialogRef} class="game-dialog" />;
   }
 
+  const t = getMessages(snapshot.locale);
+
   const isBlocking =
     sel.kind === 'DISCARD_TO_LIMIT' ||
     ((sel.kind === 'SELECT_CARD_POOL' || sel.kind === 'SELECT_EFFECT_TARGET') &&
@@ -79,7 +81,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
     >
       {sel.kind === 'CHOOSE_CARD_ACTION' && (
         <div class="dialog-content">
-          <h1 id="modal-title">{EN_MESSAGES.prompts.chooseAction}</h1>
+          <h1 id="modal-title">{t.prompts.chooseAction}</h1>
           {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
           <div class="dialog-options">
             {sel.actionKinds && sel.actionKinds.length > 0
@@ -111,7 +113,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               autofocus
               onClick={() => controller.cancelSelection()}
             >
-              {EN_MESSAGES.cancel}
+              {t.cancel}
             </button>
           </div>
         </div>
@@ -178,7 +180,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                       class="primary-btn pool-confirm-btn"
                       onClick={() => controller.confirmPoolCardPreview()}
                     >
-                      {previewOpts.length > 1 ? EN_MESSAGES.chooseOptions : EN_MESSAGES.confirmSelection}
+                      {previewOpts.length > 1 ? t.chooseOptions : t.confirmSelection}
                     </button>
                   </div>
                 ) : (
@@ -194,7 +196,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   class="ghost-btn"
                   onClick={() => controller.stepBackSelection()}
                 >
-                  {EN_MESSAGES.back}
+                  {t.back}
                 </button>
               )}
               {sel.promptDeclineAllowed && (
@@ -203,7 +205,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   class="ghost-btn"
                   onClick={() => controller.passPriority()}
                 >
-                  {EN_MESSAGES.declinePrompt}
+                  {t.declinePrompt}
                 </button>
               )}
               {!isBlocking && !sel.promptDeclineAllowed && (
@@ -213,7 +215,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   autofocus
                   onClick={() => controller.cancelSelection()}
                 >
-                  {EN_MESSAGES.cancel}
+                  {t.cancel}
                 </button>
               )}
             </div>
@@ -254,7 +256,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               class="ghost-btn"
               onClick={() => controller.cancelSelection()}
             >
-              {EN_MESSAGES.cancel}
+              {t.cancel}
             </button>
             <button
               type="button"
@@ -262,7 +264,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               disabled={sel.selectedIds.length < sel.minCount || sel.selectedIds.length > sel.maxCount}
               onClick={() => controller.confirmMultiCards()}
             >
-              {sel.confirmLabel ?? EN_MESSAGES.confirmMultiShuffle} ({sel.selectedIds.length})
+              {sel.confirmLabel ?? t.confirmMultiShuffle} ({sel.selectedIds.length})
             </button>
           </div>
         </div>
@@ -270,7 +272,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
 
       {sel.kind === 'SELECT_EFFECT_TARGET' && (
         <div class="dialog-content">
-          <h1 id="modal-title">{sel.title ?? EN_MESSAGES.prompts.selectEffectTarget}</h1>
+          <h1 id="modal-title">{sel.title ?? t.prompts.selectEffectTarget}</h1>
           {sel.subtitle && <p class="dialog-sub">{sel.subtitle}</p>}
           {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
           <div class="dialog-options">
@@ -292,7 +294,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                 class="ghost-btn"
                 onClick={() => controller.stepBackSelection()}
               >
-                {EN_MESSAGES.back}
+                {t.back}
               </button>
             )}
             <button
@@ -301,7 +303,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               autofocus
               onClick={() => controller.cancelSelection()}
             >
-              {EN_MESSAGES.cancel}
+              {t.cancel}
             </button>
           </div>
         </div>
@@ -309,7 +311,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
 
       {sel.kind === 'DISCARD_TO_LIMIT' && (
         <div class="dialog-content">
-          <h1 id="modal-title">{EN_MESSAGES.prompts.discardExcess(sel.requiredCount)}</h1>
+          <h1 id="modal-title">{t.prompts.discardExcess(sel.requiredCount)}</h1>
           <p class="dialog-sub">
             Selected {sel.selectedIds.length} / {sel.requiredCount}
           </p>
@@ -339,7 +341,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               disabled={sel.selectedIds.length !== sel.requiredCount}
               onClick={() => controller.confirmDiscard()}
             >
-              {EN_MESSAGES.confirmDiscard}
+              {t.confirmDiscard}
             </button>
           </div>
         </div>
@@ -386,7 +388,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               autofocus
               onClick={() => controller.cancelSelection()}
             >
-              {EN_MESSAGES.close}
+              {t.close}
             </button>
           </div>
         </div>
@@ -401,7 +403,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
           <div class="dialog-content">
             <div class="dialog-header-row">
               <div>
-                <h1 id="modal-title">{EN_MESSAGES.devAiHand} ({snapshot.devAiHandIds.length})</h1>
+                <h1 id="modal-title">{t.devAiHand} ({snapshot.devAiHandIds.length})</h1>
                 <p class="dialog-sub">Developer local debug view — hidden in normal PvP/play</p>
               </div>
               <span class="zone-badge">DEV</span>
@@ -443,7 +445,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                 autofocus
                 onClick={() => controller.cancelSelection()}
               >
-                {EN_MESSAGES.close}
+                {t.close}
               </button>
             </div>
           </div>

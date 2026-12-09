@@ -98,6 +98,29 @@ dialog.game-dialog {
   text-align: center;
 }
 
+.menu-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.menu-locale-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 0.18rem;
+  padding: 0.16rem;
+  border-radius: 9px;
+  background: rgba(10, 14, 24, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.menu-locale-switch .ai-pacing-btn {
+  padding: 0.2rem 0.48rem;
+  font-size: 0.68rem;
+}
+
 .menu-header .eyebrow {
   margin: 0;
   font-size: 0.72rem;

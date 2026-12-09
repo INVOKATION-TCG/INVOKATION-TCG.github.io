@@ -1,18 +1,23 @@
 import { getCardDefinition, type TurnPhase } from '@invokation/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { soundManager } from '../audio/sound-manager.js';
-import { EN_MESSAGES } from '../i18n/en.js';
+import {
+  LOCALE_LABELS,
+  SUPPORTED_LOCALES,
+  getMessages,
+  type LocaleMessages
+} from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import type { AiPacingSpeed } from '../state/user-preferences.js';
 import { HoldToConfirmButton } from './HoldToConfirmButton.js';
 import { SwipeUpHint } from './SwipeUpHint.js';
 
-const PHASE_RAIL_ORDER: Array<{ id: TurnPhase; shortLabel: string }> = [
-  { id: 'DICE', shortLabel: 'Dice' },
-  { id: 'INVOCATION', shortLabel: 'Invocation' },
-  { id: 'BATTLE', shortLabel: 'Battle' },
-  { id: 'RESPITE', shortLabel: 'Respite' },
-  { id: 'END_OF_TURN', shortLabel: 'End of Turn' }
+const PHASE_RAIL_ORDER: TurnPhase[] = [
+  'DICE',
+  'INVOCATION',
+  'BATTLE',
+  'RESPITE',
+  'END_OF_TURN'
 ];
 
 const NEXT_RAIL_PHASE: Record<TurnPhase, TurnPhase> = {
@@ -117,9 +122,10 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
     if (!turnChanged && !phaseChanged) return;
 
+    const t = getMessages(snapshot.locale);
     const tone = view.turnPlayer === 'p1' ? 'human' : 'ai';
-    const turnLabel = view.turnPlayer === 'p1' ? EN_MESSAGES.yourTurn : EN_MESSAGES.opponentTurn;
-    const phaseLabel = EN_MESSAGES.phases[view.phase];
+    const turnLabel = view.turnPlayer === 'p1' ? t.yourTurn : t.opponentTurn;
+    const phaseLabel = t.phases[view.phase];
 
     const nextStinger: StingerState = turnChanged
       ? {
@@ -149,6 +155,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
   if (!view) return null;
 
+  const t = getMessages(snapshot.locale);
   const hideSettingsPopover = () => {
     const el = settingsPopoverRef.current as (HTMLDivElement & { hidePopover?: () => void }) | null;
     el?.hidePopover?.();
@@ -159,7 +166,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const canPass = snapshot.humanLegalMoves.some((d) => d.move.type === 'PASS_PRIORITY');
 
   const priorityActive = view.priority.kind !== 'NONE';
-  const promptBanner = getSelectionBanner(snapshot);
+  const promptBanner = getSelectionBanner(snapshot, t);
   const nextPhase = NEXT_RAIL_PHASE[view.phase];
 
   const handSet = new Set(view.self.hand);
@@ -187,16 +194,16 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
         <div class="hud-left-cluster">
           <div class="hud-pill turn-pill">
             <strong>T{view.turnNumber}</strong>
-            <span>{view.turnPlayer === 'p1' ? EN_MESSAGES.yourTurn : EN_MESSAGES.opponentTurn}</span>
-            <span class="phase-tag">{EN_MESSAGES.phases[view.phase]}</span>
+            <span>{view.turnPlayer === 'p1' ? t.yourTurn : t.opponentTurn}</span>
+            <span class="phase-tag">{t.phases[view.phase]}</span>
           </div>
 
           <div class={`hud-pill priority-pill ${view.priority.holder === 'p1' ? 'is-human' : 'is-ai'}`}>
             {snapshot.aiThinking
-              ? EN_MESSAGES.aiThinking
+              ? t.aiThinking
               : priorityActive
-                ? `${view.priority.holder === 'p1' ? EN_MESSAGES.priorityYours : EN_MESSAGES.priorityOpponent}: ${EN_MESSAGES.priorityKinds[view.priority.kind]}`
-                : EN_MESSAGES.yourTurn}
+                ? `${view.priority.holder === 'p1' ? t.priorityYours : t.priorityOpponent}: ${t.priorityKinds[view.priority.kind]}`
+                : t.yourTurn}
           </div>
         </div>
 
@@ -209,8 +216,8 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
             type="button"
             class="icon-btn settings-gear-btn"
             {...({ popovertarget: 'hud-settings-panel' } as Record<string, unknown>)}
-            aria-label={EN_MESSAGES.optionsTitle}
-            title={EN_MESSAGES.optionsTitle}
+            aria-label={t.optionsTitle}
+            title={t.optionsTitle}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
@@ -223,16 +230,36 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
             id="hud-settings-panel"
             {...({ popover: 'auto' } as Record<string, unknown>)}
             class="settings-popover"
-            aria-label={EN_MESSAGES.optionsTitle}
+            aria-label={t.optionsTitle}
           >
             <div class="settings-popover-header">
-              <strong>{EN_MESSAGES.optionsTitle}</strong>
+              <strong>{t.optionsTitle}</strong>
+            </div>
+
+            <div class="settings-pacing-row">
+              <div class="settings-switch-copy">
+                <strong>{t.languageLabel}</strong>
+                <small>{t.languageHint}</small>
+              </div>
+              <div class="ai-pacing-group" role="group" aria-label={t.languageLabel}>
+                {SUPPORTED_LOCALES.map((loc) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    class={`ai-pacing-btn ${snapshot.locale === loc ? 'is-active' : ''}`}
+                    aria-pressed={snapshot.locale === loc}
+                    onClick={() => controller.setLocale(loc)}
+                  >
+                    {LOCALE_LABELS[loc]}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <label class="settings-switch-row">
               <span class="settings-switch-copy">
-                <strong>{EN_MESSAGES.accessibilityLabel}</strong>
-                <small>{EN_MESSAGES.accessibilityHint}</small>
+                <strong>{t.accessibilityLabel}</strong>
+                <small>{t.accessibilityHint}</small>
               </span>
               <input
                 type="checkbox"
@@ -245,8 +272,8 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
             <label class="settings-switch-row">
               <span class="settings-switch-copy">
-                <strong>{EN_MESSAGES.bluffLabel}</strong>
-                <small>{EN_MESSAGES.bluffHint}</small>
+                <strong>{t.bluffLabel}</strong>
+                <small>{t.bluffHint}</small>
               </span>
               <input
                 type="checkbox"
@@ -259,10 +286,10 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
             <div class="settings-pacing-row">
               <div class="settings-switch-copy">
-                <strong>{EN_MESSAGES.aiPacingLabel}</strong>
-                <small>{EN_MESSAGES.aiPacingHint}</small>
+                <strong>{t.aiPacingLabel}</strong>
+                <small>{t.aiPacingHint}</small>
               </div>
-              <div class="ai-pacing-group" role="group" aria-label={EN_MESSAGES.aiPacingLabel}>
+              <div class="ai-pacing-group" role="group" aria-label={t.aiPacingLabel}>
                 {(['FAST', 'NORMAL', 'SLOW'] as const).map((speed: AiPacingSpeed) => (
                   <button
                     key={speed}
@@ -271,7 +298,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                     aria-pressed={snapshot.aiPacing === speed}
                     onClick={() => controller.setAiPacing(speed)}
                   >
-                    {EN_MESSAGES.aiPacingOptions[speed]}
+                    {t.aiPacingOptions[speed]}
                   </button>
                 ))}
               </div>
@@ -280,7 +307,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
             <div class="settings-range-group">
               <div class="settings-range-row">
                 <div class="settings-range-head">
-                  <label for="hud-music-volume">{EN_MESSAGES.musicVolumeLabel}</label>
+                  <label for="hud-music-volume">{t.musicVolumeLabel}</label>
                   <output for="hud-music-volume" class="settings-range-value">{musicVolume}%</output>
                 </div>
                 <input
@@ -307,7 +334,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
               <div class="settings-range-row">
                 <div class="settings-range-head">
-                  <label for="hud-sfx-volume">{EN_MESSAGES.sfxVolumeLabel}</label>
+                  <label for="hud-sfx-volume">{t.sfxVolumeLabel}</label>
                   <output for="hud-sfx-volume" class="settings-range-value">{sfxVolume}%</output>
                 </div>
                 <input
@@ -340,8 +367,8 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
             <label class="settings-switch-row">
               <span class="settings-switch-copy">
-                <strong>{EN_MESSAGES.devAiHand}</strong>
-                <small>{EN_MESSAGES.devAiHandHint}</small>
+                <strong>{t.devAiHand}</strong>
+                <small>{t.devAiHandHint}</small>
               </span>
               <input
                 type="checkbox"
@@ -376,7 +403,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                 controller.surrender();
               }}
             >
-              <span>{EN_MESSAGES.surrenderBtn}</span>
+              <span>{t.surrenderBtn}</span>
             </HoldToConfirmButton>
 
             <button
@@ -387,7 +414,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                 controller.returnToMenu();
               }}
             >
-              {EN_MESSAGES.backToMenu}
+              {t.backToMenu}
             </button>
           </div>
         </div>
@@ -395,13 +422,14 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
       <nav class="phase-rail" aria-label="Turn Phases">
         <ol class="phase-rail-list">
-          {PHASE_RAIL_ORDER.map((step) => {
-            const isCurrent = view.phase === step.id;
+          {PHASE_RAIL_ORDER.map((phaseId) => {
+            const isCurrent = view.phase === phaseId;
             const isNextLegal =
-              canAdvance && !snapshot.aiThinking && NEXT_RAIL_PHASE[view.phase] === step.id;
+              canAdvance && !snapshot.aiThinking && NEXT_RAIL_PHASE[view.phase] === phaseId;
+            const shortLabel = t.phaseShortLabels[phaseId];
             return (
               <li
-                key={step.id}
+                key={phaseId}
                 class={`phase-rail-item ${isCurrent ? 'is-current' : ''} ${isNextLegal ? 'is-next' : ''}`}
                 aria-current={isCurrent ? 'step' : undefined}
               >
@@ -409,18 +437,18 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                   <HoldToConfirmButton
                     className="phase-rail-btn"
                     holdMs={550}
-                    title={`Hold to advance to ${EN_MESSAGES.phases[step.id]}`}
-                    ariaLabel={`Hold to advance to ${EN_MESSAGES.phases[step.id]}`}
+                    title={`Hold to advance to ${t.phases[phaseId]}`}
+                    ariaLabel={`Hold to advance to ${t.phases[phaseId]}`}
                     onConfirm={() => controller.advancePhase()}
                   >
                     <span class="phase-dot" aria-hidden="true" />
-                    <span>{step.shortLabel}</span>
+                    <span>{shortLabel}</span>
                     <small aria-hidden="true">›</small>
                   </HoldToConfirmButton>
                 ) : (
                   <span class="phase-rail-label">
                     <span class="phase-dot" aria-hidden="true" />
-                    <span>{step.shortLabel}</span>
+                    <span>{shortLabel}</span>
                   </span>
                 )}
               </li>
@@ -434,7 +462,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
           <span>{promptBanner}</span>
           {snapshot.selection.kind !== 'DISCARD_TO_LIMIT' && snapshot.selection.kind !== 'IDLE' && (
             <button type="button" class="ghost-btn" onClick={() => controller.cancelSelection()}>
-              {EN_MESSAGES.cancel}
+              {t.cancel}
             </button>
           )}
         </div>
@@ -450,8 +478,8 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
       )}
 
       {view.sequence.active && (
-        <aside class="sequence-panel" aria-label={EN_MESSAGES.sequenceTitle}>
-          <h4>{EN_MESSAGES.sequenceTitle}</h4>
+        <aside class="sequence-panel" aria-label={t.sequenceTitle}>
+          <h4>{t.sequenceTitle}</h4>
           <ol class="sequence-list">
             {[...view.sequence.entries].reverse().map((entry, idx) => {
               const inst = view.visibleCards[entry.sourceInstanceId];
@@ -469,9 +497,9 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
       )}
 
       {logOpen && (
-        <aside class="log-drawer" aria-label={EN_MESSAGES.matchLogTitle}>
+        <aside class="log-drawer" aria-label={t.matchLogTitle}>
           <div class="drawer-header">
-            <h4>{EN_MESSAGES.matchLogTitle}</h4>
+            <h4>{t.matchLogTitle}</h4>
             <button type="button" class="icon-btn" onClick={() => setLogOpen(false)}>
               ✕
             </button>
@@ -490,28 +518,28 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
       <div class="hud-action-dock">
         {canRoll && (
           <button type="button" class="primary-btn" onClick={() => controller.rollDice()}>
-            {EN_MESSAGES.rollDice}
+            {t.rollDice}
           </button>
         )}
         {canPass && (
           <button type="button" class="accent-btn" onClick={() => controller.passPriority()}>
-            {EN_MESSAGES.passPriority}
+            {t.passPriority}
           </button>
         )}
         {canAdvance && (
           <HoldToConfirmButton
             className="primary-btn dock-hold-btn"
             holdMs={550}
-            ariaLabel={`Hold to advance to ${EN_MESSAGES.phases[nextPhase]}`}
+            ariaLabel={`Hold to advance to ${t.phases[nextPhase]}`}
             onConfirm={() => controller.advancePhase()}
           >
-            <span>{EN_MESSAGES.advancePhase}</span>
+            <span>{t.advancePhase}</span>
           </HoldToConfirmButton>
         )}
       </div>
 
       {showHandDragHint && (
-        <SwipeUpHint variant="hand" label={EN_MESSAGES.dragCardUpHint} />
+        <SwipeUpHint variant="hand" label={t.dragCardUpHint} />
       )}
 
       {snapshot.openingIntroActive && view.openingRoll && (
@@ -530,7 +558,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
         >
           <div class="opening-roll-card">
             <span class="opening-roll-kicker">
-              {EN_MESSAGES.openingRollTitle} · {EN_MESSAGES.openingRollRule}
+              {t.openingRollTitle} · {t.openingRollRule}
             </span>
             <div class="opening-roll-duel">
               <div
@@ -588,9 +616,9 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
             >
               {openingRollSettled
                 ? view.openingRoll.winner === 'p1'
-                  ? EN_MESSAGES.openingRollYouWon
-                  : EN_MESSAGES.openingRollAiChoseFirst
-                : EN_MESSAGES.openingRollRolling}
+                  ? t.openingRollYouWon
+                  : t.openingRollAiChoseFirst
+                : t.openingRollRolling}
             </div>
             {openingRollSettled &&
               view.phase === 'TURN_0' &&
@@ -601,14 +629,14 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                     class="primary-btn"
                     onClick={() => controller.chooseFirstPlayer('p1')}
                   >
-                    {EN_MESSAGES.openingRollGoFirst}
+                    {t.openingRollGoFirst}
                   </button>
                   <button
                     type="button"
                     class="secondary-btn"
                     onClick={() => controller.chooseFirstPlayer('p2')}
                   >
-                    {EN_MESSAGES.openingRollGoSecond}
+                    {t.openingRollGoSecond}
                   </button>
                 </div>
               )}
@@ -646,18 +674,18 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   );
 }
 
-function getSelectionBanner(snapshot: ClientSnapshot): string | null {
+function getSelectionBanner(snapshot: ClientSnapshot, t: LocaleMessages): string | null {
   switch (snapshot.selection.kind) {
     case 'SELECT_COLUMN':
       return snapshot.selection.mode === 'INVOKE'
-        ? EN_MESSAGES.prompts.selectColumnInvoke
-        : EN_MESSAGES.prompts.selectColumnRepair;
+        ? t.prompts.selectColumnInvoke
+        : t.prompts.selectColumnRepair;
     case 'SELECT_POWER_SLOT':
-      return EN_MESSAGES.prompts.selectPowerSlot;
+      return t.prompts.selectPowerSlot;
     case 'SELECT_ATTACK_TARGET':
-      return EN_MESSAGES.prompts.selectAttackTarget;
+      return t.prompts.selectAttackTarget;
     case 'DISCARD_TO_LIMIT':
-      return EN_MESSAGES.prompts.discardExcess(snapshot.selection.requiredCount);
+      return t.prompts.discardExcess(snapshot.selection.requiredCount);
     default:
       return null;
   }

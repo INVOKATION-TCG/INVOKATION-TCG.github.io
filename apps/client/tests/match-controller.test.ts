@@ -919,4 +919,40 @@ describe('ClientMatchController', () => {
       vi.useRealTimers();
     }
   });
+
+  it('switches locale cleanly via setLocale and emits localized AI callouts', () => {
+    const ctrl = new ClientMatchController({ aiDelayMs: 0 });
+    ctrl.setLocale('it');
+    expect(ctrl.getSnapshot().locale).toBe('it');
+
+    ctrl.setLocale('es');
+    expect(ctrl.getSnapshot().locale).toBe('es');
+
+    let p1WinSeed = 1;
+    while (true) {
+      const probe = new ClientMatchController({ aiDelayMs: 200 });
+      probe.startMatch(p1WinSeed);
+      if (probe.getSnapshot().humanView!.openingRoll!.winner === 'p1') {
+        probe.dispose();
+        break;
+      }
+      probe.dispose();
+      p1WinSeed++;
+    }
+
+    vi.useFakeTimers();
+    try {
+      const timed = new ClientMatchController({ aiDelayMs: 100 });
+      timed.setLocale('es');
+      timed.toggleBluffMode();
+      timed.startMatch(p1WinSeed);
+      timed.chooseFirstPlayer('p2');
+      vi.advanceTimersByTime(120);
+      expect(timed.getSnapshot().aiCallout?.text).toContain('La IA tiró');
+      timed.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+    ctrl.dispose();
+  });
 });
