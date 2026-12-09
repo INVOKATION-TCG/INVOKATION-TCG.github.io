@@ -1,6 +1,7 @@
 import { getCardDefinition, type CardInstance } from '@invokation/engine';
 import { Container, Graphics, Rectangle, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import { CARD_REVERSE_FILENAME, requestCardTexture } from './assets.js';
+import { getLocalizedCard } from '../i18n/index.js';
 
 const CARD_ART_CROP_RATIO = 0.712;
 const CROPPED_CARD_TEXTURES = new WeakMap<Texture, Texture>();
@@ -69,6 +70,7 @@ export function createCardNode(opts: CardRenderOptions): Container {
   const { width: w, height: h, instance, faceDown, highlight = 'NONE', disabled = false, onTap, onPointerDown, onTextureLoaded } = opts;
 
   const def = instance ? getCardDefinition(instance.definitionCode) : null;
+  const localizedName = def ? getLocalizedCard(def.code).name : '';
   const accentColor = def ? (CATEGORY_COLORS[def.category] ?? 0x64748b) : 0x475569;
 
   // Drop shadow for 2.5D depth
@@ -118,7 +120,7 @@ export function createCardNode(opts: CardRenderOptions): Container {
   } else if (def && !faceDown) {
     // Clean vector fallback while PNG streams or if missing
     const title = new Text({
-      text: def.name,
+      text: localizedName,
       style: {
         fontFamily: 'system-ui, sans-serif',
         fontSize: Math.max(9, Math.round(w * 0.11)),
@@ -140,7 +142,7 @@ export function createCardNode(opts: CardRenderOptions): Container {
     const maxTitleH = Math.round(h * 0.185);
     let titleFontSize = Math.max(10, Math.round(w * 0.125));
     const nameTxt = new Text({
-      text: def.name,
+      text: localizedName,
       style: {
         fontFamily: '"Trade Gothic Condensed", "Trade Gothic LT Std", "Roboto Condensed", "Arial Narrow", sans-serif',
         fontSize: titleFontSize,
