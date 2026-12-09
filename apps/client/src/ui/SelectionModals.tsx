@@ -159,7 +159,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                       aria-label={`${localized.name}${def.level !== null ? `, Level ${def.level}` : ''}${def.force !== null ? `, Force ${def.force}` : ''}`}
                     >
                       <div class="card-pool-face">
-                        <CardFace instance={inst} view={view} compact />
+                        <CardFace instance={inst} view={view} compact locale={snapshot.locale} />
                       </div>
                       <span class="card-pool-caption">
                         {localized.name}
@@ -174,7 +174,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                 {previewInst && previewDef ? (
                   <div key={sel.previewCardId} class="pool-preview-active">
                     <div class="pool-preview-card-wrap">
-                      <CardFace instance={previewInst} view={view} />
+                      <CardFace instance={previewInst} view={view} locale={snapshot.locale} />
                     </div>
                     <button
                       type="button"
@@ -245,7 +245,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   onClick={() => controller.toggleMultiCard(id)}
                 >
                   <div class="card-pool-face">
-                    <CardFace instance={inst} view={view} compact />
+                    <CardFace instance={inst} view={view} compact locale={snapshot.locale} />
                   </div>
                   <span class="card-pool-caption">{localized.name}</span>
                 </button>
@@ -358,6 +358,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               const inst = view.visibleCards[id];
               if (!inst) return null;
               const def = getCardDefinition(inst.definitionCode);
+              const localized = getLocalizedCard(def.code, snapshot.locale);
               return (
                 <button
                   key={id}
@@ -375,9 +376,9 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                     controller.cancelSelection();
                   }}
                 >
-                  <img src={getCardArtworkUrl(def.artworkFile)} alt={def.name} />
+                  <img src={getCardArtworkUrl(def.artworkFile)} alt={localized.name} />
                   <span>
-                    {def.name}
+                    {localized.name}
                     {def.level !== null ? ` (Lv${def.level})` : ''}
                   </span>
                 </button>
@@ -416,6 +417,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                 const inst = snapshot.devAiCards[id];
                 if (!inst) return null;
                 const def = getCardDefinition(inst.definitionCode);
+                const localized = getLocalizedCard(def.code, snapshot.locale);
                 return (
                   <button
                     key={id}
@@ -434,9 +436,9 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                     }}
                   >
                     <div class="card-pool-face">
-                      <CardFace instance={inst} view={devView} compact />
+                      <CardFace instance={inst} view={devView} compact locale={snapshot.locale} />
                     </div>
-                    <span class="card-pool-caption">{def.name}</span>
+                    <span class="card-pool-caption">{localized.name}</span>
                   </button>
                 );
               })}

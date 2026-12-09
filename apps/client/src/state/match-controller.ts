@@ -653,7 +653,7 @@ export class ClientMatchController implements MatchController {
           selection: {
             kind: 'SELECT_MULTI_CARDS',
             cardInstanceId,
-            title: sourceDef.name,
+            title: getLocalizedCard(sourceDef.code, this.snapshot.locale).name,
             subtitle: getMessages(this.snapshot.locale).prompts.selectMultiShuffle,
             candidateIds: candidates,
             selectedIds: [],
@@ -681,7 +681,7 @@ export class ClientMatchController implements MatchController {
           selection: {
             kind: 'SELECT_MULTI_CARDS',
             cardInstanceId,
-            title: sourceDef.name,
+            title: getLocalizedCard(sourceDef.code, this.snapshot.locale).name,
             subtitle: getMessages(this.snapshot.locale).prompts.selectIppolitoShuffle,
             candidateIds: candidates,
             selectedIds: [],
@@ -711,7 +711,9 @@ export class ClientMatchController implements MatchController {
       selection: {
         kind: 'SELECT_EFFECT_TARGET',
         cardInstanceId,
-        title: sourceDef?.name ?? getMessages(this.snapshot.locale).prompts.selectEffectTarget,
+        title: sourceDef
+          ? getLocalizedCard(sourceDef.code, this.snapshot.locale).name
+          : getMessages(this.snapshot.locale).prompts.selectEffectTarget,
         options: otherMoves.map((opt) => ({
           move: opt.move,
           label: this.formatSecondaryOptionLabel(opt)
@@ -823,7 +825,7 @@ export class ClientMatchController implements MatchController {
 
     return {
       kind: 'SELECT_CARD_POOL',
-      title: sourceDef?.name ?? t.prompts.chooseAction,
+      title: sourceDef ? getLocalizedCard(sourceDef.code, this.snapshot.locale).name : t.prompts.chooseAction,
       subtitle,
       sourceZone,
       cardInstanceIds: sortedIds,
@@ -957,7 +959,9 @@ export class ClientMatchController implements MatchController {
     }
 
     const pickedInst = this.getCardFromView(view, cardInstanceId);
-    const pickedName = pickedInst ? getCardDefinition(pickedInst.definitionCode).name : 'Selected Card';
+    const pickedName = pickedInst
+      ? getLocalizedCard(pickedInst.definitionCode, this.snapshot.locale).name
+      : 'Selected Card';
     this.emit({
       selection: {
         kind: 'SELECT_EFFECT_TARGET',

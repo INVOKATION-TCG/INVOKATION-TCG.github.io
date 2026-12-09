@@ -275,7 +275,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
             }
           }}
         >
-          <CardFace instance={inst} view={view} />
+          <CardFace instance={inst} view={view} locale={snapshot.locale} />
         </div>
 
         {snapshot.selection.kind === 'IDLE' && cardId && (cardActions.length > 0 || columnStackInfo !== null) && (
