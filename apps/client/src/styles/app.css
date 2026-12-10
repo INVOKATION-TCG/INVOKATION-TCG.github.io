@@ -1190,16 +1190,21 @@ dialog.game-dialog::backdrop {
 
 .phase-rail-btn {
   width: 100%;
-  background: rgba(31, 122, 83, 0.22);
-  border: 1px solid rgba(74, 222, 128, 0.52);
-  color: #d1fae5;
-  font-weight: 700;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-weight: 600;
   cursor: pointer;
+}
+
+.phase-rail-btn:hover {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-main);
 }
 
 .phase-rail-btn small {
   margin-inline-start: auto;
-  color: var(--gold);
+  color: var(--text-muted);
   font-size: 0.66rem;
 }
 
@@ -1224,7 +1229,7 @@ dialog.game-dialog::backdrop {
 }
 
 .phase-rail-item.is-next .phase-dot {
-  background: var(--sky);
+  background: rgba(148, 163, 184, 0.55);
 }
 
 /* Split Side-by-Side Card Pool Selector & Instant Preview */
