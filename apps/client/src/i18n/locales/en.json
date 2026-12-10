@@ -173,6 +173,8 @@
     "aiHand": "AI HAND",
     "tapDiceToRoll": "TAP DICE TO ROLL",
     "invocationsLeft": "Invocations left: {count}",
-    "waitingForDiceRoll": "Waiting for Dice Roll"
+    "waitingForDiceRoll": "Waiting for Dice Roll",
+    "blueDieTooltip": "invokations available this turn",
+    "redDieTooltip": "minimum level of first invoked hero"
   }
 }

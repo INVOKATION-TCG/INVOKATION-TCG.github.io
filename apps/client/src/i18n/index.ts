@@ -142,6 +142,8 @@ export interface LocaleMessages {
     tapDiceToRoll: string;
     invocationsLeft: (count: number) => string;
     waitingForDiceRoll: string;
+    blueDieTooltip: string;
+    redDieTooltip: string;
   };
 }
 
@@ -219,7 +221,9 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
       tapDiceToRoll: arena.tapDiceToRoll ?? enJson.arena.tapDiceToRoll,
       invocationsLeft: (count: number) =>
         interpolate(arena.invocationsLeft ?? enJson.arena.invocationsLeft, { count }),
-      waitingForDiceRoll: arena.waitingForDiceRoll ?? enJson.arena.waitingForDiceRoll
+      waitingForDiceRoll: arena.waitingForDiceRoll ?? enJson.arena.waitingForDiceRoll,
+      blueDieTooltip: arena.blueDieTooltip ?? enJson.arena.blueDieTooltip,
+      redDieTooltip: arena.redDieTooltip ?? enJson.arena.redDieTooltip
     }
   };
 }

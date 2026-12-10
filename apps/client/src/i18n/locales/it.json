@@ -173,6 +173,8 @@
     "aiHand": "MANO IA",
     "tapDiceToRoll": "TOCCA I DADI PER TIRARE",
     "invocationsLeft": "Evocazioni rimaste: {count}",
-    "waitingForDiceRoll": "In attesa del tiro dei dadi"
+    "waitingForDiceRoll": "In attesa del tiro dei dadi",
+    "blueDieTooltip": "evocazioni disponibili questo turno",
+    "redDieTooltip": "livello minimo del primo eroe evocato"
   }
 }

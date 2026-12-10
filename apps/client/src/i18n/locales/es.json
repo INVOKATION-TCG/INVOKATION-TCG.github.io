@@ -173,6 +173,8 @@
     "aiHand": "MANO IA",
     "tapDiceToRoll": "TOCA LOS DADOS PARA TIRAR",
     "invocationsLeft": "Invocaciones restantes: {count}",
-    "waitingForDiceRoll": "Esperando tirada de dados"
+    "waitingForDiceRoll": "Esperando tirada de dados",
+    "blueDieTooltip": "invocaciones disponibles este turno",
+    "redDieTooltip": "nivel mínimo del primer héroe invocado"
   }
 }

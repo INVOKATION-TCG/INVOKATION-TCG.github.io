@@ -915,9 +915,60 @@ export class ArenaScene {
 
     this.diceLayer.addChild(blueDie, redDie);
 
+    const a = getMessages(this.lastSnapshot?.locale).arena;
+
+    const attachDieTooltip = (die: Container, label: string, borderColor: number) => {
+      const tip = new Container();
+      tip.visible = false;
+      const txt = new Text({
+        text: label,
+        style: {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: 10,
+          fontWeight: '700',
+          fill: 0xf8fafc,
+          align: 'center'
+        }
+      });
+      txt.anchor.set(0.5);
+      const padX = 8;
+      const padY = 4;
+      const bg = new Graphics();
+      bg.roundRect(
+        -(txt.width / 2 + padX),
+        -(txt.height / 2 + padY),
+        txt.width + padX * 2,
+        txt.height + padY * 2,
+        6
+      );
+      bg.fill({ color: 0x0f172a, alpha: 0.94 });
+      bg.stroke({ color: borderColor, width: 1.5, alpha: 0.9 });
+      tip.addChild(bg, txt);
+      tip.position.set(die.x, die.y - 34);
+      this.diceLayer.addChild(tip);
+
+      die.eventMode = 'static';
+      die.cursor = canRoll ? 'pointer' : 'help';
+      die.on('pointerover', () => {
+        tip.visible = true;
+      });
+      die.on('pointerout', () => {
+        tip.visible = false;
+      });
+      die.on('pointerdown', () => {
+        if (canRoll) {
+          this.controller.rollDice();
+          return;
+        }
+        tip.visible = !tip.visible;
+      });
+    };
+
+    attachDieTooltip(blueDie, a.blueDieTooltip, 0x38bdf8);
+    attachDieTooltip(redDie, a.redDieTooltip, 0xf87171);
+
     const invRem =
       view.dice.blueValue < 1 ? 0 : Math.max(0, view.dice.blueValue - view.dice.invocationsUsed);
-    const a = getMessages(this.lastSnapshot?.locale).arena;
     const infoText = canRoll
       ? a.tapDiceToRoll
       : view.dice.rolledThisTurn
