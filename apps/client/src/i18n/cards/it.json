@@ -29,7 +29,7 @@
   },
   "AMFOIT0008": {
     "name": "Ordine Amazonico",
-    "text": "Una volta per turno, puoi scartare un'Eroina \"Amazonica\" dalla tua mano per aggiungere un'altra Eroina \"Amazonica\" di Livello inferiore dal tuo mazzo alla tua mano."
+    "text": "Una volta per turno, puoi scartare un'Eroina \"Amazonica\" dalla tua mano all'Arca. Se lo fai, aggiungi un'altra Eroina \"Amazonica\" di Livello inferiore dal tuo mazzo alla tua mano."
   },
   "AMFOIT0009": {
     "name": "Grido di Guerra Amazonico",

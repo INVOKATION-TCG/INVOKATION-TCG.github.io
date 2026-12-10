@@ -286,7 +286,7 @@ describe('Deck 3: Amazonica Force', () => {
     );
     expect(s.powerArea[1].stack).toContain(order);
 
-    // Ignite Amazonica Order from Power Area: discard fireMaster (Lv7) -> add newborn (Lv1)
+    // Ignite Amazonica Order from Power Area: discard fireMaster (Lv7) -> prompts ADD_FROM_DECK for Lv < 7
     s = settle(
       applyMove(s, 'p1', {
         type: 'ACTIVATE_POWER_AREA_CARD',
@@ -294,12 +294,18 @@ describe('Deck 3: Amazonica Force', () => {
         slotIndex: 1,
         targets: {
           discardInstanceIds: [fireMaster],
-          targetCardInstanceId: newborn,
           powerSlotIndex: 1
         }
       })
     );
     expect(s.players.p1.ark).toContain(fireMaster);
+    expect(s.priority.kind).toBe('TRIGGER_WINDOW');
+    s = settle(
+      applyMove(s, 'p1', {
+        type: 'RESOLVE_PENDING_PROMPT',
+        cardInstanceId: newborn
+      })
+    );
     expect(s.players.p1.hand).toContain(newborn);
 
     // Cannot ignite Amazonica Order a second time this turn

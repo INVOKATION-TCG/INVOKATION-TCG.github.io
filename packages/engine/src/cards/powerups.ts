@@ -85,31 +85,16 @@ function getAfterlifeEligibleEntries(state: MatchState) {
   });
 }
 
-function getAmazonicaOrderPairs(
+function getAmazonicaOrderDiscards(
   state: MatchState,
   playerId: PlayerId,
   excludeCardId?: string
-): Array<{ discardId: string; targetId: string }> {
-  const p = state.players[playerId];
-  const pairs: Array<{ discardId: string; targetId: string }> = [];
-  for (const discardId of p.hand) {
-    if (discardId === excludeCardId) continue;
+): string[] {
+  return state.players[playerId].hand.filter((discardId) => {
+    if (discardId === excludeCardId) return false;
     const dDef = getCardDefinition(state.cards[discardId]!.definitionCode);
-    if (dDef.category !== 'HERO' || !dDef.name.includes('Amazonica') || dDef.level === null) continue;
-    for (const targetId of p.deck) {
-      const tDef = getCardDefinition(state.cards[targetId]!.definitionCode);
-      if (
-        tDef.category === 'HERO' &&
-        tDef.name.includes('Amazonica') &&
-        tDef.level !== null &&
-        tDef.level < dDef.level &&
-        tDef.code !== dDef.code
-      ) {
-        pairs.push({ discardId, targetId });
-      }
-    }
-  }
-  return pairs;
+    return dDef.category === 'HERO' && dDef.name.includes('Amazonica') && dDef.level !== null;
+  });
 }
 
 export const POWERUP_HANDLERS: CardEffectHandler[] = [
@@ -1121,28 +1106,26 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
     }
   },
   {
-    code: 'AMFOIT0008', // Amazonica Order (Permanent): 1/turn discard Amazonica Heroin -> add lower-Level Amazonica Heroin from deck
+    code: 'AMFOIT0008', // Amazonica Order (Permanent): 1/turn discard Amazonica Heroin to Ark -> add lower-Level Amazonica Heroin from deck
     canActivate(state, playerId, cardInstanceId, targets) {
       if (state.sequence.active) return false;
       const inHand = state.players[playerId].hand.includes(cardInstanceId);
-      const pairs = getAmazonicaOrderPairs(state, playerId, cardInstanceId);
+      const discards = getAmazonicaOrderDiscards(state, playerId, cardInstanceId);
       if (targets?.discardInstanceIds?.length) {
         if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
         const dId = targets.discardInstanceIds[0];
-        const tId = targets.targetCardInstanceId;
-        return pairs.some((p) => p.discardId === dId && (!tId || p.targetId === tId));
+        return Boolean(dId && discards.includes(dId));
       }
       if (inHand) return true;
-      return !state.cards[cardInstanceId]!.skillUsedThisTurn && pairs.length > 0;
+      return !state.cards[cardInstanceId]!.skillUsedThisTurn && discards.length > 0;
     },
     enumerateTargets(state, playerId, cardInstanceId) {
       const inHand = state.players[playerId].hand.includes(cardInstanceId);
-      const pairs = state.cards[cardInstanceId]!.skillUsedThisTurn
+      const discards = state.cards[cardInstanceId]!.skillUsedThisTurn
         ? []
-        : getAmazonicaOrderPairs(state, playerId, cardInstanceId);
-      const out: EffectTargets[] = pairs.map((p) => ({
-        discardInstanceIds: [p.discardId],
-        targetCardInstanceId: p.targetId
+        : getAmazonicaOrderDiscards(state, playerId, cardInstanceId);
+      const out: EffectTargets[] = discards.map((discardId) => ({
+        discardInstanceIds: [discardId]
       }));
       if (inHand) {
         out.push({});
@@ -1152,23 +1135,33 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;
       const discardId = entry.targets.discardInstanceIds?.[0];
-      const targetId = entry.targets.targetCardInstanceId;
-      if (!discardId || !targetId) return state;
-      if (!state.players[pid].hand.includes(discardId) || !state.players[pid].deck.includes(targetId)) {
-        return state;
-      }
-      let next = discardCardByEffect(state, discardId);
-      if (next.winner || !next.players[pid].deck.includes(targetId)) return next;
-      const p = next.players[pid];
-      const [shuffled, rngState] = shuffleSeeded(removeById(p.deck, targetId), next.rngState);
-      return {
-        ...next,
-        rngState,
-        players: {
-          ...next.players,
-          [pid]: { ...p, deck: shuffled, hand: pushTop(p.hand, targetId) }
-        }
-      };
+      if (!discardId || !state.players[pid].hand.includes(discardId)) return state;
+      const discardLevel = getCardDefinition(state.cards[discardId]!.definitionCode).level;
+      const next = discardCardByEffect(state, discardId);
+      if (next.winner || discardLevel === null) return next;
+      const hasLower = next.players[pid].deck.some((id) => {
+        const d = getCardDefinition(next.cards[id]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          d.name.includes('Amazonica') &&
+          d.level !== null &&
+          d.level < discardLevel
+        );
+      });
+      if (!hasLower) return next;
+      return enqueuePendingPrompt(next, {
+        playerId: pid,
+        kind: 'ADD_FROM_DECK',
+        sourceCode: 'AMFOIT0008',
+        sourceInstanceId: entry.sourceInstanceId,
+        optional: false,
+        remainingCount: 1,
+        filterHeroOnly: true,
+        filterAmazonicaHero: true,
+        maxLevelExclusive: discardLevel,
+        shuffleDeckOnFinish: true,
+        promptLabel: `Amazonica Order: Add an "Amazonica" Heroin (Lv < ${discardLevel}) from your deck`
+      });
     }
   },
   {

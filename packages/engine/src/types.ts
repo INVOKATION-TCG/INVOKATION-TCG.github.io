@@ -114,6 +114,7 @@ export interface PendingTriggerPrompt {
   remainingCount: number;
   filterHeroOnly?: boolean;
   filterGladiatorNonAdarma?: boolean;
+  filterAmazonicaHero?: boolean;
   filterHeroTypes?: HeroType[];
   maxLevelExclusive?: number;
   subjectToDice?: boolean;

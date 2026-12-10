@@ -29,7 +29,7 @@
   },
   "AMFOIT0008": {
     "name": "Amazonica Order",
-    "text": "Once per turn, you can discard an \"Amazonica\" Heroin from your hand to add another \"Amazonica\" Heroin of a lower Level from your deck to your hand."
+    "text": "Once per turn, you can discard an \"Amazonica\" Heroin from your hand to the Ark. If you do so, add another \"Amazonica\" Heroin of a lower Level from your deck to your hand."
   },
   "AMFOIT0009": {
     "name": "Amazonica War Cry",

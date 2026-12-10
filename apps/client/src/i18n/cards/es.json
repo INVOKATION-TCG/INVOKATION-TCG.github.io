@@ -29,7 +29,7 @@
   },
   "AMFOIT0008": {
     "name": "Orden Amazonica",
-    "text": "Una vez por turno, puedes descartar una Heroína \"Amazonica\" de tu mano para añadir otra Heroína \"Amazonica\" de un Nivel inferior de tu mazo a tu mano."
+    "text": "Una vez por turno, puedes descartar una Heroína \"Amazonica\" de tu mano al Arca. Si lo haces, añade otra Heroína \"Amazonica\" de un Nivel inferior de tu mazo a tu mano."
   },
   "AMFOIT0009": {
     "name": "Grito de Guerra Amazonico",

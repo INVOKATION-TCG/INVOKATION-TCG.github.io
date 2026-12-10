@@ -717,6 +717,8 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
           const def = getCardDefinition(inst.definitionCode);
           if (prompt.filterHeroOnly && def.category !== 'HERO') continue;
           if (prompt.filterGladiatorNonAdarma && (!def.name.includes('Gladiator') || def.code === 'GLHEIT0028')) continue;
+          if (prompt.filterAmazonicaHero && (def.category !== 'HERO' || !def.name.includes('Amazonica'))) continue;
+          if (prompt.maxLevelExclusive !== undefined && (def.level === null || def.level >= prompt.maxLevelExclusive)) continue;
           moves.push({
             move: { type: 'RESOLVE_PENDING_PROMPT', cardInstanceId: id },
             label: `${prompt.promptLabel} → ${def.name}`

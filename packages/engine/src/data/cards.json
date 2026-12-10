@@ -108,7 +108,7 @@
     "code": "AMFOIT0008",
     "name": "Amazonica Order",
     "category": "POWER_UP",
-    "text": "Once per turn, you can discard an \"Amazonica\" Heroin from your hand to add another \"Amazonica\" Heroin of a lower Level from your deck to your hand.",
+    "text": "Once per turn, you can discard an \"Amazonica\" Heroin from your hand to the Ark. If you do so, add another \"Amazonica\" Heroin of a lower Level from your deck to your hand.",
     "artworkFile": "AMFOIT0008.webp",
     "level": null,
     "force": null,

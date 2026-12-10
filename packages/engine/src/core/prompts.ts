@@ -173,6 +173,12 @@ export function getPromptCandidateCards(
       if (prompt.filterGladiatorNonAdarma) {
         if (!def.name.includes('Gladiator') || def.code === 'GLHEIT0028') return false;
       }
+      if (prompt.filterAmazonicaHero) {
+        if (def.category !== 'HERO' || !def.name.includes('Amazonica')) return false;
+      }
+      if (prompt.maxLevelExclusive !== undefined && (def.level === null || def.level >= prompt.maxLevelExclusive)) {
+        return false;
+      }
       return true;
     });
   }

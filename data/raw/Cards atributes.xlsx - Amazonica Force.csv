@@ -18,7 +18,7 @@ MAWIEN0026,Power-up,1,Merchant of Karkamis,,"Add a ""Merchant"" card from your d
 MAWIEN0027,Power-up,1,Merchant of the Rubicon,,If this card is discarded by another card's effect: draw 2 cards.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
 AMFOIT0018,Power-up,2,Merchant of Alexandria,,Discard 1 card from your hand and draw 3 cards from your deck.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
 AMFOIT0016,Power-up,1,Return from the Afterlife,,"Select a Hero that fell in battle this turn or during the previous turn: return it to the Arena, in the same Column and position it previously occupied, if that position is still unoccupied. This action is not considered an Invocation.",Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
-AMFOIT0008,Power-up,3,Amazonica Order,,"Once per turn, you can discard an ""Amazonica"" Heroin from your hand to add another ""Amazonica"" Heroin of a lower Level from your deck to your hand.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+AMFOIT0008,Power-up,3,Amazonica Order,,"Once per turn, you can discard an ""Amazonica"" Heroin from your hand to the Ark. If you do so, add another ""Amazonica"" Heroin of a lower Level from your deck to your hand.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
 AMFOIT0015,Power-up,1,Amazonica Spear,,"The targeted ""Amazonica"" Heroin gains +7F.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
 AMFOIT0014,Power-up,1,Amazonica Shield,,"The targeted ""Amazonica"" Heroin cannot fall in battle.",Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
 AMFOIT0009,Power-up,2,Amazonica War Cry,,Your Challenger cannot declare attacks this turn.,Non-Permanent,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
