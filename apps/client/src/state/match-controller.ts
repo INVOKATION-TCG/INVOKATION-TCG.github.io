@@ -531,6 +531,11 @@ export class ClientMatchController implements MatchController {
     });
   }
 
+  clearError(): void {
+    if (this.snapshot.errorMessage === null) return;
+    this.emit({ errorMessage: null });
+  }
+
   cancelSelection(): void {
     const sel = this.snapshot.selection;
     if (sel.kind === 'DISCARD_TO_LIMIT') return;
