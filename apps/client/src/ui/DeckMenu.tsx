@@ -238,14 +238,6 @@ function DeckCarouselPanel({
             );
           })}
         </div>
-
-        <button
-          type="button"
-          class="ghost-btn deck-view-btn"
-          onClick={() => onInspectDeck(deck.id)}
-        >
-          {viewCardsLabel}
-        </button>
       </div>
     </section>
   );
