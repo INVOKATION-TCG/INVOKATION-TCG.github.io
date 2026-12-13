@@ -1110,27 +1110,28 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
     canActivate(state, playerId, cardInstanceId, targets) {
       if (state.sequence.active) return false;
       const inHand = state.players[playerId].hand.includes(cardInstanceId);
+      if (inHand) {
+        return !targets?.discardInstanceIds?.length;
+      }
       const discards = getAmazonicaOrderDiscards(state, playerId, cardInstanceId);
       if (targets?.discardInstanceIds?.length) {
         if (state.cards[cardInstanceId]!.skillUsedThisTurn) return false;
         const dId = targets.discardInstanceIds[0];
         return Boolean(dId && discards.includes(dId));
       }
-      if (inHand) return true;
       return !state.cards[cardInstanceId]!.skillUsedThisTurn && discards.length > 0;
     },
     enumerateTargets(state, playerId, cardInstanceId) {
       const inHand = state.players[playerId].hand.includes(cardInstanceId);
+      if (inHand) {
+        return [{}];
+      }
       const discards = state.cards[cardInstanceId]!.skillUsedThisTurn
         ? []
         : getAmazonicaOrderDiscards(state, playerId, cardInstanceId);
-      const out: EffectTargets[] = discards.map((discardId) => ({
+      return discards.map((discardId) => ({
         discardInstanceIds: [discardId]
       }));
-      if (inHand) {
-        out.push({});
-      }
-      return out;
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;

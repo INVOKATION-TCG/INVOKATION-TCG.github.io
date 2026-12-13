@@ -1062,4 +1062,72 @@ describe('ClientMatchController', () => {
     expect(foundSeed).toBeGreaterThan(0);
     ctrl.dispose();
   });
+
+  it('opens SELECT_POWER_SLOT for Permanent Power-ups in hand like Amazonica Order so player chooses slot 1 or 2 (#44)', () => {
+    const ctrl = new ClientMatchController({ aiDelayMs: 0 });
+    ctrl.setDeckSelection('amazonica-force', 'mages-wisdom');
+
+    let foundSeed = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      ctrl.startMatch(seed);
+      const snap = ctrl.getSnapshot();
+      if (snap.humanView!.openingRoll!.winner !== 'p1') continue;
+      ctrl.chooseFirstPlayer('p1');
+      if (ctrl.getSnapshot().bluffEnabled) ctrl.toggleBluffMode();
+      ctrl.rollDice();
+      let s = ctrl.getSnapshot();
+      while (s.aiThinking) {
+        ctrl.stepAiOnce();
+        s = ctrl.getSnapshot();
+      }
+      if (s.humanView!.phase === 'DICE') {
+        ctrl.advancePhase();
+        s = ctrl.getSnapshot();
+        while (s.aiThinking) {
+          ctrl.stepAiOnce();
+          s = ctrl.getSnapshot();
+        }
+      }
+      const orderId = s.humanView!.self.hand.find(
+        (id) => s.humanView!.visibleCards[id]?.definitionCode === 'AMFOIT0008'
+      );
+      if (!orderId) continue;
+
+      foundSeed = seed;
+      const orderMoves = s.humanLegalMoves.filter(
+        (d) => d.move.type === 'ACTIVATE_POWER_AREA_CARD' && d.move.cardInstanceId === orderId
+      );
+      expect(orderMoves.length).toBeGreaterThan(0);
+      expect(
+        orderMoves.every(
+          (d) =>
+            d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+            !(d.move.targets?.discardInstanceIds?.length)
+        )
+      ).toBe(true);
+
+      ctrl.selectHandOrArenaCard(orderId);
+      const selSnap = ctrl.getSnapshot();
+      expect(selSnap.selection.kind).toBe('SELECT_POWER_SLOT');
+      if (selSnap.selection.kind === 'SELECT_POWER_SLOT') {
+        expect(selSnap.selection.validSlots).toEqual([0, 1]);
+      }
+
+      ctrl.selectPowerSlot(1);
+      let after = ctrl.getSnapshot();
+      let guard = 0;
+      while ((after.aiThinking || after.humanView!.sequence.active) && guard < 10) {
+        if (after.aiThinking) ctrl.stepAiOnce();
+        else ctrl.passPriority();
+        after = ctrl.getSnapshot();
+        guard++;
+      }
+      expect(after.humanView!.powerArea[1].stack).toContain(orderId);
+      expect(after.humanView!.powerArea[0].stack).not.toContain(orderId);
+      break;
+    }
+
+    expect(foundSeed).toBeGreaterThan(0);
+    ctrl.dispose();
+  });
 });

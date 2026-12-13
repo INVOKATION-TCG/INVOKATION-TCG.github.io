@@ -920,7 +920,8 @@ export class ClientMatchController implements MatchController {
         });
         return;
       }
-      if (def && !def.isPermanent) {
+      const inHand = view.self.hand.includes(move.cardInstanceId);
+      if (def && (!def.isPermanent || (inHand && validSlots.length > 1))) {
         this.emit({
           selection: {
             kind: 'SELECT_POWER_SLOT',

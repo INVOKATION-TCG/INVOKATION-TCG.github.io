@@ -276,6 +276,18 @@ describe('Deck 3: Amazonica Force', () => {
         }
       }
     };
+    const handOrderMoves = getLegalMoves(s, 'p1').filter(
+      (d) => d.move.type === 'ACTIVATE_POWER_AREA_CARD' && d.move.cardInstanceId === order
+    );
+    expect(handOrderMoves.length).toBeGreaterThan(0);
+    expect(
+      handOrderMoves.every(
+        (d) =>
+          d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+          !(d.move.targets?.discardInstanceIds?.length)
+      )
+    ).toBe(true);
+
     s = settle(
       applyMove(s, 'p1', {
         type: 'ACTIVATE_POWER_AREA_CARD',
