@@ -57,6 +57,7 @@ export class ClientMatchController implements MatchController {
   private pausedLog: UiLogEntry[] = [];
   private pendingDropPowerSlot: PowerSlotIndex | null = null;
   private matchSessionSeq = 0;
+  private lastRevealedLogSeq = 0;
 
   constructor(options?: { aiDelayMs?: number }) {
     this.explicitAiDelayMs = options?.aiDelayMs;
@@ -75,6 +76,7 @@ export class ClientMatchController implements MatchController {
       hasActiveMatch: false,
       humanLegalMoves: [],
       inspectedCardId: null,
+      revealedOpponentCard: null,
       inspectedMap: false,
       inspectedMapOwner: 'p1',
       inspectedAnchor: null,
@@ -130,6 +132,7 @@ export class ClientMatchController implements MatchController {
     this.clearAiCalloutTimer();
     this.pendingNextAiDelayMs = null;
     this.logSeqCounter = 0;
+    this.lastRevealedLogSeq = 0;
     this.pausedLog = [];
     this.pendingDropPowerSlot = null;
     const p1Deck = getDeckRecipe(this.snapshot.selectedPlayerDeckId);
@@ -278,6 +281,7 @@ export class ClientMatchController implements MatchController {
       humanView: null,
       humanLegalMoves: [],
       inspectedCardId: null,
+      revealedOpponentCard: null,
       inspectedMap: false,
       inspectedMapOwner: 'p1',
       inspectedAnchor: null,
@@ -311,6 +315,7 @@ export class ClientMatchController implements MatchController {
     if (!this.snapshot.devRevealAiHand || !this.snapshot.humanView) return;
     this.emit({
       inspectedCardId: null,
+      revealedOpponentCard: null,
       inspectedMap: false,
       inspectedMapOwner: 'p1',
       inspectedAnchor: null,
@@ -365,6 +370,7 @@ export class ClientMatchController implements MatchController {
   inspectCard(cardInstanceId: string | null, anchor: ScreenAnchor | null = null): void {
     this.emit({
       inspectedCardId: cardInstanceId,
+      revealedOpponentCard: cardInstanceId === null ? null : this.snapshot.revealedOpponentCard,
       inspectedMap: false,
       inspectedAnchor: cardInstanceId ? anchor : null
     });
@@ -544,6 +550,7 @@ export class ClientMatchController implements MatchController {
     this.emit({
       hasUsedDragPlay: true,
       inspectedCardId: null,
+      revealedOpponentCard: null,
       inspectedMap: false,
       inspectedMapOwner: 'p1',
       inspectedAnchor: null,
@@ -1279,13 +1286,27 @@ export class ClientMatchController implements MatchController {
     const actor = this.getActiveActor(this.matchState);
     const aiThinking = this.matchState.winner === null && actor === 'p2';
     const devMirror = this.computeDevAiMirror(this.matchState, this.snapshot.devRevealAiHand);
+    const newlyRevealed = this.matchState.log.filter(
+      (entry) =>
+        entry.seq > this.lastRevealedLogSeq &&
+        entry.type === 'REVEAL_OPPONENT_CARD' &&
+        entry.playerId === 'p1'
+    );
+    let revealedOpponentCard: CardInstance | null = null;
+    if (newlyRevealed.length > 0) {
+      const latest = newlyRevealed[newlyRevealed.length - 1]!;
+      this.lastRevealedLogSeq = latest.seq;
+      const targetId = String((latest.payload as { targetCardInstanceId?: unknown } | undefined)?.targetCardInstanceId ?? '');
+      revealedOpponentCard = this.matchState.cards[targetId] ?? null;
+    }
 
     this.emit({
       screen: 'MATCH',
       hasActiveMatch: this.matchState.winner === null,
       humanView,
       humanLegalMoves,
-      inspectedCardId: null,
+      inspectedCardId: revealedOpponentCard ? revealedOpponentCard.instanceId : null,
+      revealedOpponentCard,
       inspectedAnchor: null,
       selection,
       aiThinking,

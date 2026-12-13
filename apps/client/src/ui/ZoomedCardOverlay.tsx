@@ -99,7 +99,9 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   if (!cardId || !view) return null;
   const t = getMessages(snapshot.locale);
   const inst =
-    view.visibleCards[cardId] ?? (snapshot.devRevealAiHand ? snapshot.devAiCards[cardId] : undefined);
+    view.visibleCards[cardId] ??
+    (snapshot.revealedOpponentCard?.instanceId === cardId ? snapshot.revealedOpponentCard : undefined) ??
+    (snapshot.devRevealAiHand ? snapshot.devAiCards[cardId] : undefined);
   if (!inst) return null;
 
   // Find direct legal moves for this card so player can act right from the zoomed card

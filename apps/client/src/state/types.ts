@@ -111,6 +111,7 @@ export interface ClientSnapshot {
   hasActiveMatch: boolean;
   humanLegalMoves: LegalMoveDescriptor[];
   inspectedCardId: string | null;
+  revealedOpponentCard: CardInstance | null;
   inspectedMap: boolean;
   inspectedMapOwner: PlayerId;
   inspectedAnchor: ScreenAnchor | null;
