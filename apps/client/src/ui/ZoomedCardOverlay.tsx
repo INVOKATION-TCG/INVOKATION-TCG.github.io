@@ -10,7 +10,10 @@ interface ZoomedCardOverlayProps {
 }
 
 export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayProps) {
-  const cardId = snapshot.inspectedCardId;
+  const inspectedId = snapshot.inspectedCardId;
+  const hoveredId = !inspectedId ? snapshot.hoveredCardId : null;
+  const isHoverMode = Boolean(hoveredId);
+  const cardId = inspectedId ?? hoveredId;
   const activeKey = cardId;
   const view = snapshot.humanView;
 
@@ -85,7 +88,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   }, [cardId]);
 
   useEffect(() => {
-    if (!activeKey) return;
+    if (!inspectedId) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         requestAnimatedClose();
@@ -94,7 +97,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeKey, controller, isClosing]);
+  }, [inspectedId, controller, isClosing]);
 
   if (!cardId || !view) return null;
   const t = getMessages(snapshot.locale);
@@ -145,10 +148,55 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   // Position zoomed card near its screen anchor, clamped inside safe viewport margins
   const vw = typeof window !== 'undefined' ? window.innerWidth : 844;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 390;
-  const cardHeight = Math.min(vh * 0.86, 440);
+  const cardHeight = isHoverMode ? Math.min(vh * 0.72, 420) : Math.min(vh * 0.86, 440);
   const cardWidth = cardHeight * (1343 / 1875);
 
-  const anchor = snapshot.inspectedAnchor ?? { x: vw / 2, y: vh / 2 };
+  const anchor =
+    (isHoverMode ? snapshot.hoveredAnchor : snapshot.inspectedAnchor) ?? {
+      x: vw / 2,
+      y: vh / 2
+    };
+
+  if (isHoverMode) {
+    const hoverMargin = 12;
+    let targetX = anchor.x;
+    let targetY = anchor.y;
+    if (anchor.y > vh * 0.62) {
+      targetY = anchor.y - (anchor.height ?? 90) / 2 - cardHeight / 2 - 14;
+    } else if (anchor.x > vw * 0.55) {
+      targetX = anchor.x - (anchor.width ?? 80) / 2 - cardWidth / 2 - 16;
+    } else {
+      targetX = anchor.x + (anchor.width ?? 80) / 2 + cardWidth / 2 + 16;
+    }
+    const hoverX = Math.max(
+      cardWidth / 2 + hoverMargin,
+      Math.min(vw - cardWidth / 2 - hoverMargin, targetX)
+    );
+    const hoverY = Math.max(
+      cardHeight / 2 + hoverMargin,
+      Math.min(vh - cardHeight / 2 - hoverMargin, targetY)
+    );
+
+    return (
+      <div class="zoom-hover-layer" aria-hidden="true">
+        <div
+          key={`hover-${activeKey}`}
+          class="zoom-card-frame is-hover-preview"
+          style={{
+            position: 'fixed',
+            left: `${hoverX}px`,
+            top: `${hoverY}px`,
+            width: `${cardWidth}px`,
+            height: `${cardHeight}px`,
+            transform: 'translate(-50%, -50%)'
+          }}
+        >
+          <CardFace instance={inst} view={view} locale={snapshot.locale} />
+        </div>
+      </div>
+    );
+  }
+
   const margin = 16;
   const clampedX = Math.max(
     cardWidth / 2 + margin,
@@ -283,19 +331,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
         {snapshot.selection.kind === 'IDLE' && cardId && (cardActions.length > 0 || columnStackInfo !== null) && (
           <div class={`zoom-actions ${isClosing ? 'is-closing' : ''}`}>
             {cardActions.length > 0 && (
-              <>
-                <button
-                  type="button"
-                  class="primary-btn"
-                  onClick={() => {
-                    controller.inspectCard(null);
-                    controller.selectHandOrArenaCard(cardId);
-                  }}
-                >
-                  Use Card ({cardActions.length})
-                </button>
-                <SwipeUpHint variant="zoom" label={t.swipeUpToPlay} />
-              </>
+              <SwipeUpHint variant="zoom" label={t.swipeUpToPlay} />
             )}
             {columnStackInfo && (
               <button
@@ -309,13 +345,6 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
                 {t.viewColumnStack} ({columnStackInfo.cardIds.length})
               </button>
             )}
-            <button
-              type="button"
-              class="ghost-btn"
-              onClick={() => requestAnimatedClose()}
-            >
-              {t.close}
-            </button>
           </div>
         )}
       </div>

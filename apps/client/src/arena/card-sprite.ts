@@ -55,6 +55,8 @@ export interface CardRenderOptions {
     event: FederatedPointerEvent,
     anchor: { x: number; y: number; width: number; height: number }
   ) => void;
+  onHoverStart?: (anchor: { x: number; y: number; width: number; height: number }) => void;
+  onHoverEnd?: () => void;
   onTextureLoaded?: () => void;
 }
 
@@ -67,7 +69,19 @@ const CATEGORY_COLORS: Record<string, number> = {
 
 export function createCardNode(opts: CardRenderOptions): Container {
   const root = new Container();
-  const { width: w, height: h, instance, faceDown, highlight = 'NONE', disabled = false, onTap, onPointerDown, onTextureLoaded } = opts;
+  const {
+    width: w,
+    height: h,
+    instance,
+    faceDown,
+    highlight = 'NONE',
+    disabled = false,
+    onTap,
+    onPointerDown,
+    onHoverStart,
+    onHoverEnd,
+    onTextureLoaded
+  } = opts;
 
   const def = instance ? getCardDefinition(instance.definitionCode) : null;
   const localizedName = def ? getLocalizedCard(def.code).name : '';
@@ -229,7 +243,7 @@ export function createCardNode(opts: CardRenderOptions): Container {
     root.alpha = 0.9;
   }
 
-  if (onTap || onPointerDown) {
+  if (onTap || onPointerDown || onHoverStart || onHoverEnd) {
     const computeAnchor = () => {
       const globalPos = root.getGlobalPosition();
       const wt = root.worldTransform;
@@ -244,7 +258,9 @@ export function createCardNode(opts: CardRenderOptions): Container {
     };
 
     root.eventMode = 'static';
-    root.cursor = 'pointer';
+    if (onTap || onPointerDown) {
+      root.cursor = 'pointer';
+    }
     if (onPointerDown) {
       root.on('pointerdown', (e) => {
         e.stopPropagation();
@@ -255,6 +271,18 @@ export function createCardNode(opts: CardRenderOptions): Container {
       root.on('pointertap', (e) => {
         e.stopPropagation();
         onTap(computeAnchor());
+      });
+    }
+    if (onHoverStart) {
+      root.on('pointerover', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        onHoverStart(computeAnchor());
+      });
+    }
+    if (onHoverEnd) {
+      root.on('pointerout', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        onHoverEnd();
       });
     }
   }

@@ -274,6 +274,15 @@ export class ArenaScene {
                 this.controller.inspectCard(cardId, anchor);
               }
             },
+            onHoverStart: (anchor) => {
+              if (this.activeHandDrag?.isDragging) return;
+              this.controller.hoverCard(cardId, anchor);
+            },
+            onHoverEnd: () => {
+              if (this.lastSnapshot?.hoveredCardId === cardId) {
+                this.controller.hoverCard(null);
+              }
+            },
             onTextureLoaded: () => this.rerenderLast()
           });
           node.position.set(slot.x, slot.y - stackIdx * 10);
@@ -358,6 +367,15 @@ export class ArenaScene {
               this.controller.selectPowerSlot(slotIdx as PowerSlotIndex);
             } else {
               this.controller.inspectCard(cardId, anchor);
+            }
+          },
+          onHoverStart: (anchor) => {
+            if (this.activeHandDrag?.isDragging) return;
+            this.controller.hoverCard(cardId, anchor);
+          },
+          onHoverEnd: () => {
+            if (this.lastSnapshot?.hoveredCardId === cardId) {
+              this.controller.hoverCard(null);
             }
           },
           onTextureLoaded: () => this.rerenderLast()
@@ -1141,6 +1159,15 @@ export class ArenaScene {
         onPointerDown: canDrag
           ? (e, anchor) => this.startHandCardPointer(cardId, e, anchor, node, cardX, cardY, cardW, cardH)
           : undefined,
+        onHoverStart: (anchor) => {
+          if (this.activeHandDrag?.isDragging) return;
+          this.controller.hoverCard(cardId, anchor);
+        },
+        onHoverEnd: () => {
+          if (this.lastSnapshot?.hoveredCardId === cardId) {
+            this.controller.hoverCard(null);
+          }
+        },
         onTextureLoaded: () => this.rerenderLast()
       });
       node.position.set(cardX, cardY);
@@ -1325,6 +1352,7 @@ export class ArenaScene {
         return;
       }
       drag.isDragging = true;
+      this.controller.hoverCard(null);
       if (!drag.sourceNode.destroyed) {
         drag.sourceNode.alpha = 0.22;
       }

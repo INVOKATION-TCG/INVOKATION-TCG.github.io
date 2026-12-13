@@ -4,8 +4,15 @@ interface SwipeUpHintProps {
 }
 
 export function SwipeUpHint({ variant, label }: SwipeUpHintProps) {
+  const isIconTooltip = variant === 'hand';
   return (
-    <div class={`swipe-up-hint is-${variant}`} role="note" aria-label={label}>
+    <div
+      class={`swipe-up-hint is-${variant}`}
+      role="note"
+      aria-label={label}
+      title={isIconTooltip ? label : undefined}
+      tabIndex={isIconTooltip ? 0 : undefined}
+    >
       <span class="swipe-up-icon" aria-hidden="true">
         <svg
           width="26"
@@ -41,7 +48,13 @@ export function SwipeUpHint({ variant, label }: SwipeUpHintProps) {
           </g>
         </svg>
       </span>
-      <span class="swipe-up-label">{label}</span>
+      {isIconTooltip ? (
+        <span class="swipe-up-tooltip" role="tooltip">
+          {label}
+        </span>
+      ) : (
+        <span class="swipe-up-label">{label}</span>
+      )}
     </div>
   );
 }

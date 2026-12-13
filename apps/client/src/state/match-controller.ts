@@ -85,6 +85,8 @@ export class ClientMatchController implements MatchController {
       inspectedMap: false,
       inspectedMapOwner: 'p1',
       inspectedAnchor: null,
+      hoveredCardId: null,
+      hoveredAnchor: null,
       hasUsedDragPlay: false,
       selection: { kind: 'IDLE' },
       aiThinking: false,
@@ -174,6 +176,8 @@ export class ClientMatchController implements MatchController {
       revealedOpponentCard: null,
       matchSessionId: nextSessionId,
       openingIntroActive: shouldPlayIntro,
+      hoveredCardId: null,
+      hoveredAnchor: null,
       aiCallout: null
     });
     const initialLogText = isTurn0Choice
@@ -303,6 +307,8 @@ export class ClientMatchController implements MatchController {
       inspectedMap: false,
       inspectedMapOwner: 'p1',
       inspectedAnchor: null,
+      hoveredCardId: null,
+      hoveredAnchor: null,
       hasUsedDragPlay: false,
       selection: { kind: 'IDLE' },
       aiThinking: false,
@@ -483,7 +489,24 @@ export class ClientMatchController implements MatchController {
       inspectedCardId: cardInstanceId,
       revealedOpponentCard: cardInstanceId === null ? null : this.snapshot.revealedOpponentCard,
       inspectedMap: false,
-      inspectedAnchor: cardInstanceId ? anchor : null
+      inspectedAnchor: cardInstanceId ? anchor : null,
+      hoveredCardId: null,
+      hoveredAnchor: null
+    });
+  }
+
+  hoverCard(cardInstanceId: string | null, anchor: ScreenAnchor | null = null): void {
+    const nextAnchor = cardInstanceId ? anchor : null;
+    if (
+      this.snapshot.hoveredCardId === cardInstanceId &&
+      this.snapshot.hoveredAnchor?.x === nextAnchor?.x &&
+      this.snapshot.hoveredAnchor?.y === nextAnchor?.y
+    ) {
+      return;
+    }
+    this.emit({
+      hoveredCardId: cardInstanceId,
+      hoveredAnchor: nextAnchor
     });
   }
 
@@ -502,6 +525,8 @@ export class ClientMatchController implements MatchController {
   openZoneInspector(title: string, cardInstanceIds: string[]): void {
     if (cardInstanceIds.length === 0) return;
     this.emit({
+      hoveredCardId: null,
+      hoveredAnchor: null,
       selection: { kind: 'INSPECT_ZONE', title, cardInstanceIds }
     });
   }
@@ -666,6 +691,8 @@ export class ClientMatchController implements MatchController {
       inspectedMap: false,
       inspectedMapOwner: 'p1',
       inspectedAnchor: null,
+      hoveredCardId: null,
+      hoveredAnchor: null,
       errorMessage: null
     });
 

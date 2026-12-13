@@ -115,6 +115,8 @@ export interface ClientSnapshot {
   inspectedMap: boolean;
   inspectedMapOwner: PlayerId;
   inspectedAnchor: ScreenAnchor | null;
+  hoveredCardId: string | null;
+  hoveredAnchor: ScreenAnchor | null;
   hasUsedDragPlay: boolean;
   selection: InteractionSelectionState;
   aiThinking: boolean;
@@ -164,6 +166,7 @@ export interface MatchController {
   setAiPacing(pacing: AiPacingSpeed): void;
   setLocale(locale: LocaleCode): void;
   inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
+  hoverCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
   inspectMap(anchor?: ScreenAnchor | null, owner?: PlayerId): void;
   openZoneInspector(title: string, cardInstanceIds: string[]): void;
   previewPoolCard(cardInstanceId: string | null): void;

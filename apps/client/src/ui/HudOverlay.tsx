@@ -172,23 +172,36 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const nextPhase = NEXT_RAIL_PHASE[view.phase];
 
   const handSet = new Set(view.self.hand);
-  const hasPlayableHandCard = snapshot.humanLegalMoves.some((d) => {
+  const playableHandCardIds = new Set<string>();
+  for (const d of snapshot.humanLegalMoves) {
     const m = d.move;
-    return (
+    if (
       (m.type === 'INVOKE_HERO' ||
         m.type === 'REPAIR_COLUMN' ||
         m.type === 'ACTIVATE_HERO_SKILL' ||
         m.type === 'ACTIVATE_POWER_AREA_CARD') &&
       handSet.has(m.cardInstanceId)
-    );
-  });
+    ) {
+      playableHandCardIds.add(m.cardInstanceId);
+    }
+  }
+  const activeHandOrSelectedCardId =
+    snapshot.inspectedCardId ??
+    snapshot.hoveredCardId ??
+    (snapshot.selection.kind === 'CHOOSE_CARD_ACTION' ||
+    snapshot.selection.kind === 'SELECT_COLUMN' ||
+    snapshot.selection.kind === 'SELECT_POWER_SLOT' ||
+    snapshot.selection.kind === 'SELECT_MULTI_CARDS' ||
+    snapshot.selection.kind === 'SELECT_EFFECT_TARGET'
+      ? snapshot.selection.cardInstanceId
+      : snapshot.selection.kind === 'SELECT_ATTACK_TARGET'
+        ? snapshot.selection.attackerInstanceId
+        : null);
   const showHandDragHint =
     !snapshot.hasUsedDragPlay &&
-    snapshot.selection.kind === 'IDLE' &&
-    !snapshot.inspectedCardId &&
     !snapshot.inspectedMap &&
     !snapshot.aiThinking &&
-    hasPlayableHandCard;
+    Boolean(activeHandOrSelectedCardId && playableHandCardIds.has(activeHandOrSelectedCardId));
 
   return (
     <>
