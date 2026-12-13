@@ -19,7 +19,8 @@ const PLAYABLE_DECK_IDS = [
   'gladiators-heart',
   'mages-wisdom',
   'amazonica-force',
-  'demian-crimson-pact'
+  'demian-crimson-pact',
+  'kefla-atlantean-tide'
 ];
 
 export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
