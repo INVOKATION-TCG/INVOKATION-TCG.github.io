@@ -1,4 +1,4 @@
-import { alignDie, canFlipDie, flipDie, rollTurnDice, setDieValue } from '../core/dice.js';
+import { alignDie, canFlipDie, flipDie, setDieValue } from '../core/dice.js';
 import { getCardDefinition } from '../data/catalog.js';
 import { discardCardByEffect } from '../core/prompts.js';
 import type { EffectTargets, MatchState } from '../types.js';
@@ -151,13 +151,12 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
       return [{}];
     },
     resolve(state) {
-      const rerolled = rollTurnDice(state);
       return {
-        ...rerolled,
+        ...state,
         dice: {
-          ...rerolled.dice,
-          redLimitCleared: state.dice.redLimitCleared,
-          invocationsUsed: state.dice.invocationsUsed
+          ...state.dice,
+          rolledThisTurn: false,
+          rerollPending: true
         }
       };
     }

@@ -519,7 +519,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
       <div class="hud-action-dock">
         {canRoll && (
           <button type="button" class="primary-btn" onClick={() => controller.rollDice()}>
-            {t.rollDice}
+            {view.dice.rerollPending ? t.rerollDice : t.rollDice}
           </button>
         )}
         {canPass && (

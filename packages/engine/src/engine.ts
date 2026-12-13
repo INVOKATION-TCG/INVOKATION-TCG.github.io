@@ -719,7 +719,18 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
       throw new Error('Dice can only be rolled once during Dice Phase');
     }
     const hadPreRollRed = state.dice.preRollAlignerPending;
+    const isReroll = Boolean(state.dice.rerollPending);
     let next = rollTurnDice(state);
+    if (isReroll) {
+      next = {
+        ...next,
+        dice: {
+          ...next.dice,
+          redLimitCleared: state.dice.redLimitCleared,
+          invocationsUsed: state.dice.invocationsUsed
+        }
+      };
+    }
     if (hadPreRollRed) {
       next = {
         ...next,
@@ -730,8 +741,10 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
       red: next.dice.redValue,
       blue: next.dice.blueValue
     });
-    next = drawCardsWithDeckOutCheck(next, playerId, 1);
-    if (next.winner) return next;
+    if (!isReroll) {
+      next = drawCardsWithDeckOutCheck(next, playerId, 1);
+      if (next.winner) return next;
+    }
 
     // Rulebook 13.1 Table 2: Challenger gets priority after drawing in Dice Phase
     next = {

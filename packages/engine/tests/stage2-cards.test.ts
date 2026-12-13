@@ -81,10 +81,19 @@ describe('US7: Full Stage 2 Card Catalog (25 New Cards + Manica Ark Trigger)', (
     expect(s.dice.redValue).toBe(3);
     expect(s.dice.blueValue).toBe(2);
 
-    // Paths of Destiny rerolls both in DICE Phase
+    // Paths of Destiny sets rerollPending in DICE Phase so player explicitly clicks Reroll Dice
     s = applyMove(s, 'p1', { type: 'ACTIVATE_POWER_AREA_CARD', cardInstanceId: paths.instanceId, slotIndex: 0 });
     s = flushPasses(s);
     expect(s.players.p1.ark).toContain(paths.instanceId);
+    expect(s.dice.rolledThisTurn).toBe(false);
+    expect(s.dice.rerollPending).toBe(true);
+
+    const handLenBeforeReroll = s.players.p1.hand.length;
+    s = applyMove(s, 'p1', { type: 'ROLL_DICE' });
+    s = flushPasses(s);
+    expect(s.dice.rolledThisTurn).toBe(true);
+    expect(s.dice.rerollPending).toBe(false);
+    expect(s.players.p1.hand.length).toBe(handLenBeforeReroll);
 
     // Force sum > 7 (5 + 6 = 11) and activate Magic of the Result to set RED=1 (sum=7)
     s = { ...s, dice: { ...s.dice, redValue: 5, blueValue: 6 } };

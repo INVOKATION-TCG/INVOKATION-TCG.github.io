@@ -83,6 +83,7 @@ export interface DiceState {
   redLimitCleared: boolean;
   invocationsUsed: number;
   preRollAlignerPending: boolean;
+  rerollPending?: boolean;
 }
 
 export interface PowerAreaSlot {

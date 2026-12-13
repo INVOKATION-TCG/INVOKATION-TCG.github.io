@@ -42,6 +42,7 @@ export interface LocaleMessages {
   sfxVolumeLabel: string;
   holdToAdvanceHint: string;
   rollDice: string;
+  rerollDice: string;
   advancePhase: string;
   passPriority: string;
   cancel: string;

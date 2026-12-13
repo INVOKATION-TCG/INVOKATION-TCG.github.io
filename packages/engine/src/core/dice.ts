@@ -10,7 +10,8 @@ export function createInitialDiceState(): DiceState {
     blueRemovedFromArea: false,
     redLimitCleared: false,
     invocationsUsed: 0,
-    preRollAlignerPending: false
+    preRollAlignerPending: false,
+    rerollPending: false
   };
 }
 
@@ -28,7 +29,8 @@ export function rollTurnDice(state: MatchState): MatchState {
       redRemovedFromArea: false,
       blueRemovedFromArea: false,
       redLimitCleared: false,
-      invocationsUsed: 0
+      invocationsUsed: 0,
+      rerollPending: false
     }
   };
 }
