@@ -657,6 +657,20 @@ function appendAlignerMovesForView(view: PlayerView, moves: LegalMoveDescriptor[
   }
 }
 
+function isAttackBlockedByHarnessingChanceForView(
+  view: PlayerView,
+  oppAlphas: CardInstance[]
+): boolean {
+  const hasHarnessingChance = view.powerArea.some((slot) => {
+    const topId = slot.stack[slot.stack.length - 1];
+    if (!topId) return false;
+    const inst = view.visibleCards[topId];
+    return inst?.commanderId === view.opponent.id && inst.definitionCode === 'MAWIEN0020';
+  });
+  if (!hasHarnessingChance || oppAlphas.length === 0) return false;
+  return oppAlphas.every((inst) => !getCardDefinition(inst.definitionCode).hasSkill);
+}
+
 /**
  * Generates legal moves strictly from a sanitized PlayerView.
  */
@@ -908,7 +922,11 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
       }
     }
 
-    if (!view.self.cannotAttackRestOfTurn && oppAlphas.length > 0) {
+    if (
+      !view.self.cannotAttackRestOfTurn &&
+      !isAttackBlockedByHarnessingChanceForView(view, oppAlphas) &&
+      oppAlphas.length > 0
+    ) {
       const fiatMultiUsed = view.self.columns.some((col) => {
         if (col.cards.length === 0) return false;
         const top = view.visibleCards[col.cards[col.cards.length - 1]!];

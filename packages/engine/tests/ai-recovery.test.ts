@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyMove,
   chooseAIMove,
   createMatch,
   getCardDefinition,
   getDeckRecipe,
+  getLegalMovesForView,
   getPlayerView
 } from '../src/index.js';
 import type { MatchState } from '../src/types.js';
@@ -230,5 +232,73 @@ describe('US6: AI Post-Wipe Recovery, Red-Die Directionality & Smart Discard', (
       expect(moveBlue.targets?.dieTarget).toBe('BLUE');
       expect(moveBlue.targets?.dieDelta).toBe(1);
     }
+  });
+
+  it('does not stall in Battle Phase when opponent controls Harnessing Chance with skill-less Alpha Heroes (#42)', () => {
+    let s = createMatch({
+      seed: 314,
+      p1Deck: getDeckRecipe('mages-wisdom'),
+      p2Deck: getDeckRecipe('gladiators-heart'),
+      startingPlayer: 'p2',
+      bluffMode: { p1: false, p2: true }
+    });
+    const harnessing = Object.values(s.cards).find((c) => c.ownerId === 'p1' && c.definitionCode === 'MAWIEN0020')!;
+    const p1Skillless = Object.values(s.cards).find(
+      (c) => c.ownerId === 'p1' && getCardDefinition(c.definitionCode).category === 'HERO' && !getCardDefinition(c.definitionCode).hasSkill
+    )!;
+    const p2Attacker = Object.values(s.cards).find(
+      (c) => c.ownerId === 'p2' && getCardDefinition(c.definitionCode).category === 'HERO'
+    )!;
+
+    s = {
+      ...s,
+      turnNumber: 2,
+      phase: 'BATTLE',
+      priority: { kind: 'NONE', holder: 'p2', pendingAttack: null, pendingFallIds: [], pendingInvokedHeroId: null },
+      powerArea: [
+        { stack: [harnessing.instanceId] },
+        { stack: [] }
+      ],
+      cards: {
+        ...s.cards,
+        [harnessing.instanceId]: { ...harnessing, ownerId: 'p1', commanderId: 'p1' },
+        [p1Skillless.instanceId]: { ...p1Skillless, ownerId: 'p1', commanderId: 'p1' },
+        [p2Attacker.instanceId]: {
+          ...p2Attacker,
+          ownerId: 'p2',
+          commanderId: 'p2',
+          wasAlphaAtBattleStart: true,
+          attackedCountThisTurn: 0
+        }
+      },
+      players: {
+        ...s.players,
+        p1: {
+          ...s.players.p1,
+          columns: [
+            { cards: [p1Skillless.instanceId], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false }
+          ]
+        },
+        p2: {
+          ...s.players.p2,
+          columns: [
+            { cards: [p2Attacker.instanceId], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false }
+          ]
+        }
+      }
+    };
+
+    const view = getPlayerView(s, 'p2');
+    const legalMoves = getLegalMovesForView(view);
+    expect(legalMoves.some((m) => m.move.type === 'DECLARE_ATTACK')).toBe(false);
+
+    const chosen = chooseAIMove(view);
+    expect(chosen.type).not.toBe('DECLARE_ATTACK');
+    const nextState = applyMove(s, 'p2', chosen);
+    expect(nextState).toBeDefined();
   });
 });
