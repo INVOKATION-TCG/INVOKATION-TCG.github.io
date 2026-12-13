@@ -12,7 +12,8 @@ export const DECK_COVER_BY_ID: Record<string, string> = {
   'mages-wisdom': 'deck cover_MAWI text.webp',
   'amazonica-force': 'deck cover AMFO.webp',
   'demian-crimson-pact': 'Deck Cover GotD&H text.webp',
-  'kefla-atlantean-tide': 'Deck Cover TSCT text.webp'
+  'kefla-atlantean-tide': 'Deck Cover TSCT text.webp',
+  'takeshi-neo-blade': 'Deck Cover SotSM text.webp'
 };
 
 export function getCardArtworkUrl(filename: string): string {

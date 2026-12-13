@@ -29,7 +29,8 @@ const PLAYABLE_DECK_IDS = [
   'mages-wisdom',
   'amazonica-force',
   'demian-crimson-pact',
-  'kefla-atlantean-tide'
+  'kefla-atlantean-tide',
+  'takeshi-neo-blade'
 ];
 
 const SWIPE_THRESHOLD_PX = 36;
