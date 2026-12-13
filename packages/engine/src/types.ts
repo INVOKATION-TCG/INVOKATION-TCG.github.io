@@ -67,6 +67,8 @@ export interface CardInstance {
   forceModifiers: ForceModifier[];
   attachedPowerUpIds: string[];
   targetCardInstanceId?: string;
+  counters?: number;
+  returnToOwnerColumnAtEndOfTurn?: { ownerId: PlayerId; columnIndex: ColumnIndex };
 }
 
 export interface InvocationColumn {

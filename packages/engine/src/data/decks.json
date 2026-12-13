@@ -407,11 +407,11 @@
     "cards": [
       {
         "code": "TAKENE0001",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "TAKENE0002",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "TAKENE0003",
@@ -451,7 +451,7 @@
       },
       {
         "code": "TAKENE0012",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "TAKENE0013",
@@ -467,15 +467,15 @@
       },
       {
         "code": "TAKENE0016",
-        "quantity": 1
+        "quantity": 2
       },
       {
         "code": "TAKENE0017",
-        "quantity": 3
+        "quantity": 2
       },
       {
         "code": "TAKENE0018",
-        "quantity": 3
+        "quantity": 2
       },
       {
         "code": "TAKENE0019",
@@ -487,10 +487,22 @@
       },
       {
         "code": "TAKENE0021",
-        "quantity": 3
+        "quantity": 2
       },
       {
         "code": "TAKENE0022",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0026",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0027",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0028",
         "quantity": 1
       }
     ]
@@ -501,7 +513,7 @@
     "cards": [
       {
         "code": "KEFLAT0001",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "KEFLAT0002",
@@ -533,7 +545,7 @@
       },
       {
         "code": "KEFLAT0009",
-        "quantity": 1
+        "quantity": 2
       },
       {
         "code": "KEFLAT0010",
@@ -557,7 +569,7 @@
       },
       {
         "code": "KEFLAT0015",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "KEFLAT0016",
@@ -565,7 +577,7 @@
       },
       {
         "code": "KEFLAT0017",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "KEFLAT0018",
@@ -573,11 +585,11 @@
       },
       {
         "code": "KEFLAT0019",
-        "quantity": 3
+        "quantity": 2
       },
       {
         "code": "KEFLAT0020",
-        "quantity": 3
+        "quantity": 2
       },
       {
         "code": "KEFLAT0021",
@@ -585,7 +597,19 @@
       },
       {
         "code": "KEFLAT0022",
-        "quantity": 3
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0026",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0027",
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0028",
+        "quantity": 1
       }
     ]
   },
@@ -595,11 +619,11 @@
     "cards": [
       {
         "code": "DEMICR0001",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "DEMICR0002",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "DEMICR0003",
@@ -611,11 +635,11 @@
       },
       {
         "code": "DEMICR0005",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "DEMICR0006",
-        "quantity": 2
+        "quantity": 3
       },
       {
         "code": "DEMICR0007",
@@ -627,7 +651,7 @@
       },
       {
         "code": "DEMICR0009",
-        "quantity": 2
+        "quantity": 3
       },
       {
         "code": "DEMICR0010",
@@ -647,27 +671,27 @@
       },
       {
         "code": "DEMICR0014",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "DEMICR0015",
-        "quantity": 2
+        "quantity": 1
       },
       {
         "code": "DEMICR0016",
-        "quantity": 1
+        "quantity": 2
       },
       {
         "code": "DEMICR0017",
-        "quantity": 1
+        "quantity": 2
       },
       {
         "code": "DEMICR0018",
-        "quantity": 3
+        "quantity": 2
       },
       {
         "code": "DEMICR0019",
-        "quantity": 3
+        "quantity": 2
       },
       {
         "code": "DEMICR0020",
@@ -675,11 +699,23 @@
       },
       {
         "code": "DEMICR0021",
-        "quantity": 2
+        "quantity": 3
       },
       {
         "code": "DEMICR0022",
-        "quantity": 3
+        "quantity": 2
+      },
+      {
+        "code": "MAWIEN0026",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0027",
+        "quantity": 1
+      },
+      {
+        "code": "MAWIEN0028",
+        "quantity": 1
       }
     ]
   }

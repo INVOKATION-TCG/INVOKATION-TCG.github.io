@@ -9,7 +9,7 @@ import {
   placeHeroIntoColumn,
   recomputeAuras
 } from '../core/columns.js';
-import { sendToOwnerArk } from '../core/ownership.js';
+import { returnToOwnerHand, sendToOwnerArk } from '../core/ownership.js';
 import { drawCardsWithDeckOutCheck } from '../core/phases.js';
 import {
   discardCardByEffect,
@@ -1362,6 +1362,275 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
         next = sendToOwnerArk(next, targetId);
       }
       return next;
+    }
+  },
+  {
+    code: 'TAKENE0020', // Judgment of the Still Pond: During Battle Phase, Invoke 1 Hero from your hand without using your dice
+    canActivate(state, playerId, _id, targets) {
+      if (state.phase !== 'BATTLE') return false;
+      const validWindow =
+        (state.turnPlayer === playerId && state.priority.kind === 'NONE') ||
+        state.priority.kind === 'PRE_ATTACK' ||
+        state.priority.kind === 'POST_ACTION';
+      if (!validWindow) return false;
+
+      const heroCandidates = state.players[playerId].hand.filter((hid) => {
+        const d = getCardDefinition(state.cards[hid]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          ([0, 1, 2] as const).some((c) =>
+            canInvokeIntoColumn(state, playerId, hid, c, { subjectToDice: false, sourceZone: 'HAND' }).ok
+          )
+        );
+      });
+      if (heroCandidates.length === 0) return false;
+      if (targets?.targetCardInstanceId && targets.columnIndex !== undefined) {
+        return (
+          heroCandidates.includes(targets.targetCardInstanceId) &&
+          canInvokeIntoColumn(state, playerId, targets.targetCardInstanceId, targets.columnIndex, {
+            subjectToDice: false,
+            sourceZone: 'HAND'
+          }).ok
+        );
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const out: EffectTargets[] = [];
+      for (const hid of state.players[playerId].hand) {
+        const d = getCardDefinition(state.cards[hid]!.definitionCode);
+        if (d.category !== 'HERO') continue;
+        for (const colIdx of [0, 1, 2] as const) {
+          if (
+            canInvokeIntoColumn(state, playerId, hid, colIdx, {
+              subjectToDice: false,
+              sourceZone: 'HAND'
+            }).ok
+          ) {
+            out.push({ targetCardInstanceId: hid, columnIndex: colIdx });
+          }
+        }
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const heroId = entry.targets.targetCardInstanceId;
+      const colIdx = entry.targets.columnIndex;
+      if (!heroId || colIdx === undefined || !state.players[pid].hand.includes(heroId)) {
+        return state;
+      }
+      if (
+        !canInvokeIntoColumn(state, pid, heroId, colIdx, {
+          subjectToDice: false,
+          sourceZone: 'HAND'
+        }).ok
+      ) {
+        return state;
+      }
+
+      const prevPendingDef = state.priority.pendingAttack?.defenderId;
+      const prevDefLoc = prevPendingDef ? findHeroLocation(state, prevPendingDef) : null;
+
+      let next = placeHeroIntoColumn(
+        state,
+        pid,
+        heroId,
+        colIdx,
+        { subjectToDice: false, sourceZone: 'HAND' },
+        sendToOwnerArk
+      );
+      if (next.cards[heroId]) {
+        next = {
+          ...next,
+          cards: {
+            ...next.cards,
+            [heroId]: { ...next.cards[heroId]!, wasAlphaAtBattleStart: true }
+          }
+        };
+      }
+      if (
+        prevPendingDef &&
+        prevDefLoc &&
+        prevDefLoc.playerId === pid &&
+        prevDefLoc.columnIndex === colIdx &&
+        next.priority.pendingAttack
+      ) {
+        next = {
+          ...next,
+          priority: {
+            ...next.priority,
+            pendingAttack: {
+              ...next.priority.pendingAttack,
+              defenderId: heroId
+            }
+          }
+        };
+      }
+      next = recomputeAuras(next);
+      return checkWinConditions(next);
+    }
+  },
+  {
+    code: 'KEFLAT0014', // Compound Protocol: Permanent: At end of each of your turns, +1 Counter; at 3 Counters, send to Ark and draw 2 cards
+    canActivate(state, playerId) {
+      return state.turnPlayer === playerId && !state.sequence.active;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const inst = state.cards[entry.sourceInstanceId];
+      if (!inst) return state;
+      return {
+        ...state,
+        cards: {
+          ...state.cards,
+          [entry.sourceInstanceId]: {
+            ...inst,
+            counters: 0
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'KEFLAT0016', // Hostile Takeover: Take command of Challenger's Alpha Hero Lv<=4 in an empty Column until end of turn
+    canActivate(state, playerId, _id, targets) {
+      if (
+        state.turnPlayer !== playerId ||
+        (state.phase !== 'INVOCATION' && state.phase !== 'BATTLE' && state.phase !== 'RESPITE')
+      ) {
+        return false;
+      }
+      const emptyCols = ([0, 1, 2] as const).filter((c) => state.players[playerId].columns[c].cards.length === 0);
+      if (emptyCols.length === 0) return false;
+      const opp = opponentOf(playerId);
+      const validTargets = getAlphaHeroesOf(state, opp).filter((id) => {
+        const lv = getCardDefinition(state.cards[id]!.definitionCode).level;
+        return lv !== null && lv <= 4;
+      });
+      if (validTargets.length === 0) return false;
+      if (targets?.targetCardInstanceId && !validTargets.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      if (targets?.columnIndex !== undefined && !emptyCols.includes(targets.columnIndex)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const emptyCol = ([0, 1, 2] as const).find((c) => state.players[playerId].columns[c].cards.length === 0);
+      if (emptyCol === undefined) return [];
+      const opp = opponentOf(playerId);
+      return getAlphaHeroesOf(state, opp)
+        .filter((id) => {
+          const lv = getCardDefinition(state.cards[id]!.definitionCode).level;
+          return lv !== null && lv <= 4;
+        })
+        .map((id) => ({ targetCardInstanceId: id, columnIndex: emptyCol }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!targetId) return state;
+      const targetLoc = findHeroLocation(state, targetId);
+      if (!targetLoc || targetLoc.playerId !== opponentOf(pid) || !targetLoc.isAlpha) {
+        return state;
+      }
+      const def = getCardDefinition(state.cards[targetId]!.definitionCode);
+      if (def.level === null || def.level > 4) return state;
+      const destColIdx =
+        entry.targets.columnIndex !== undefined && state.players[pid].columns[entry.targets.columnIndex].cards.length === 0
+          ? entry.targets.columnIndex
+          : ([0, 1, 2] as const).find((c) => state.players[pid].columns[c].cards.length === 0);
+      if (destColIdx === undefined) return state;
+
+      const oppPlayer = state.players[targetLoc.playerId];
+      const nextOppCols: [typeof oppPlayer.columns[0], typeof oppPlayer.columns[1], typeof oppPlayer.columns[2]] = [
+        oppPlayer.columns[0],
+        oppPlayer.columns[1],
+        oppPlayer.columns[2]
+      ];
+      nextOppCols[targetLoc.columnIndex] = {
+        ...nextOppCols[targetLoc.columnIndex],
+        cards: removeById(nextOppCols[targetLoc.columnIndex].cards, targetId)
+      };
+
+      const selfPlayer = state.players[pid];
+      const nextSelfCols: [typeof selfPlayer.columns[0], typeof selfPlayer.columns[1], typeof selfPlayer.columns[2]] = [
+        selfPlayer.columns[0],
+        selfPlayer.columns[1],
+        selfPlayer.columns[2]
+      ];
+      nextSelfCols[destColIdx] = {
+        ...nextSelfCols[destColIdx],
+        cards: pushTop(nextSelfCols[destColIdx].cards, targetId)
+      };
+
+      const targetInst = state.cards[targetId]!;
+      return recomputeAuras({
+        ...state,
+        cards: {
+          ...state.cards,
+          [targetId]: {
+            ...targetInst,
+            commanderId: pid,
+            wasAlphaAtBattleStart: true,
+            returnToOwnerColumnAtEndOfTurn: {
+              ownerId: targetInst.ownerId,
+              columnIndex: targetLoc.columnIndex
+            }
+          }
+        },
+        players: {
+          ...state.players,
+          [targetLoc.playerId]: { ...oppPlayer, columns: nextOppCols },
+          [pid]: { ...selfPlayer, columns: nextSelfCols }
+        }
+      });
+    }
+  },
+  {
+    code: 'DEMICR0016', // Sandstorm Rift: Return a non-Alpha Hero from a Challenger's Column to its owner's hand, making that Column Discontinuous
+    canActivate(state, playerId, _id, targets) {
+      if (
+        state.turnPlayer !== playerId ||
+        (state.phase !== 'INVOCATION' && state.phase !== 'BATTLE' && state.phase !== 'RESPITE')
+      ) {
+        return false;
+      }
+      const opp = opponentOf(playerId);
+      const nonAlphas = state.players[opp].columns.flatMap((c) =>
+        c.cards.length >= 2 ? c.cards.slice(0, -1) : []
+      );
+      if (nonAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !nonAlphas.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const opp = opponentOf(playerId);
+      const out: EffectTargets[] = [];
+      for (const col of state.players[opp].columns) {
+        if (col.cards.length >= 2) {
+          // Return top-most non-Alpha Hero first (just below Alpha) as highest disruption value
+          for (let i = col.cards.length - 2; i >= 0; i--) {
+            out.push({ targetCardInstanceId: col.cards[i]! });
+          }
+        }
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!targetId) return state;
+      const loc = findHeroLocation(state, targetId);
+      if (!loc || loc.playerId !== opponentOf(entry.activatingPlayerId) || loc.isAlpha) {
+        return state;
+      }
+      return returnToOwnerHand(state, targetId);
     }
   }
 ];

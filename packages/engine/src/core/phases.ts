@@ -1,10 +1,10 @@
 import { getCardDefinition } from '../data/catalog.js';
 import type { MatchState, PlayerId, TurnPhase } from '../types.js';
 import { drawTop, pushTop, removeById } from './collections.js';
-import { opponentOf, recomputeAuras } from './columns.js';
+import { findHeroLocation, getColumnTopLevel, opponentOf, recomputeAuras } from './columns.js';
 import { snapshotBattleAlphas } from './combat.js';
 import { createInitialDiceState } from './dice.js';
-import { sendToOwnerArk } from './ownership.js';
+import { returnToOwnerHand, sendToOwnerArk } from './ownership.js';
 
 export function nextTurnPhase(phase: TurnPhase): TurnPhase {
   switch (phase) {
@@ -155,8 +155,122 @@ export function discardCardsForHandLimit(
 }
 
 export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
+  let working = state;
+
+  // Tick Compound Protocol (KEFLAT0014) counters for the turn player
+  for (const slot of working.powerArea) {
+    const topId = slot.stack[slot.stack.length - 1];
+    if (!topId) continue;
+    const topInst = working.cards[topId];
+    if (!topInst || topInst.definitionCode !== 'KEFLAT0014' || topInst.commanderId !== working.turnPlayer) {
+      continue;
+    }
+    const nextCounters = (topInst.counters ?? 0) + 1;
+    if (nextCounters >= 3) {
+      working = {
+        ...working,
+        cards: {
+          ...working.cards,
+          [topId]: { ...topInst, counters: 0 }
+        }
+      };
+      working = sendToOwnerArk(working, topId);
+      working = drawCardsWithDeckOutCheck(working, working.turnPlayer, 2);
+      if (working.winner) return working;
+    } else {
+      working = {
+        ...working,
+        cards: {
+          ...working.cards,
+          [topId]: { ...topInst, counters: nextCounters }
+        }
+      };
+    }
+  }
+
+  // Return temporarily commanded Heroes (e.g. Hostile Takeover KEFLAT0016) to their owner
+  for (const id of Object.keys(working.cards)) {
+    const inst = working.cards[id];
+    if (!inst?.returnToOwnerColumnAtEndOfTurn) continue;
+    const ret = inst.returnToOwnerColumnAtEndOfTurn;
+    const loc = findHeroLocation(working, id);
+    if (!loc) {
+      working = {
+        ...working,
+        cards: {
+          ...working.cards,
+          [id]: { ...inst, returnToOwnerColumnAtEndOfTurn: undefined }
+        }
+      };
+      continue;
+    }
+
+    const defLv = getCardDefinition(inst.definitionCode).level ?? 0;
+    const ownerPlayer = working.players[ret.ownerId];
+    const origCol = ownerPlayer.columns[ret.columnIndex];
+    const canFitCol = (col: typeof origCol) => col.cards.length === 0 || getColumnTopLevel(working, col) < defLv;
+    const destColIdx = canFitCol(origCol)
+      ? ret.columnIndex
+      : ([0, 1, 2] as const).find((idx) => ownerPlayer.columns[idx].cards.length === 0);
+
+    if (destColIdx !== undefined) {
+      const fromPlayer = working.players[loc.playerId];
+      const nextFromCols: [typeof fromPlayer.columns[0], typeof fromPlayer.columns[1], typeof fromPlayer.columns[2]] = [
+        fromPlayer.columns[0],
+        fromPlayer.columns[1],
+        fromPlayer.columns[2]
+      ];
+      nextFromCols[loc.columnIndex] = {
+        ...nextFromCols[loc.columnIndex],
+        cards: removeById(nextFromCols[loc.columnIndex].cards, id)
+      };
+      working = {
+        ...working,
+        players: {
+          ...working.players,
+          [loc.playerId]: { ...fromPlayer, columns: nextFromCols }
+        }
+      };
+
+      const targetOwner = working.players[ret.ownerId];
+      const nextToCols: [typeof targetOwner.columns[0], typeof targetOwner.columns[1], typeof targetOwner.columns[2]] = [
+        targetOwner.columns[0],
+        targetOwner.columns[1],
+        targetOwner.columns[2]
+      ];
+      nextToCols[destColIdx] = {
+        ...nextToCols[destColIdx],
+        cards: pushTop(nextToCols[destColIdx].cards, id)
+      };
+      working = {
+        ...working,
+        cards: {
+          ...working.cards,
+          [id]: {
+            ...working.cards[id]!,
+            commanderId: ret.ownerId,
+            returnToOwnerColumnAtEndOfTurn: undefined
+          }
+        },
+        players: {
+          ...working.players,
+          [ret.ownerId]: { ...targetOwner, columns: nextToCols }
+        }
+      };
+    } else {
+      working = {
+        ...working,
+        cards: {
+          ...working.cards,
+          [id]: { ...working.cards[id]!, returnToOwnerColumnAtEndOfTurn: undefined }
+        }
+      };
+      working = returnToOwnerHand(working, id, ret.ownerId);
+    }
+  }
+
   // Expire UNTIL_END_OF_TURN modifiers, turn locks, skillsNegatedUntilTurnEnd, cannotAttackThisTurn
-  const updatedCards = { ...state.cards };
+  const updatedCards = { ...working.cards };
   for (const [id, inst] of Object.entries(updatedCards)) {
     updatedCards[id] = {
       ...inst,
@@ -167,7 +281,7 @@ export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
       cannotBeAttackedThisTurn: false,
       cannotFallInBattleRemaining:
         getCardDefinition(inst.definitionCode).category === 'HERO' &&
-        inst.attachedPowerUpIds.some((pid) => state.cards[pid]?.definitionCode === 'GLHEIT0034')
+        inst.attachedPowerUpIds.some((pid) => working.cards[pid]?.definitionCode === 'GLHEIT0034')
           ? 1
           : 0,
       skillUsedThisTurn: false,
@@ -176,28 +290,28 @@ export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
     };
   }
 
-  const nextPlayer = opponentOf(state.turnPlayer);
+  const nextPlayer = opponentOf(working.turnPlayer);
   const resetPlayer = (pid: PlayerId) => ({
-    ...state.players[pid],
+    ...working.players[pid],
     mapPathsUsedThisTurn: 0,
     hasInvokedThisTurn: false,
     hasAttackedThisTurn: false,
     cannotInvokeRestOfTurn: false,
     cannotAttackRestOfTurn: false,
     columns: [
-      { ...state.players[pid].columns[0], lockedForInvocationsThisTurn: false },
-      { ...state.players[pid].columns[1], lockedForInvocationsThisTurn: false },
-      { ...state.players[pid].columns[2], lockedForInvocationsThisTurn: false }
-    ] as typeof state.players[PlayerId]['columns']
+      { ...working.players[pid].columns[0], lockedForInvocationsThisTurn: false },
+      { ...working.players[pid].columns[1], lockedForInvocationsThisTurn: false },
+      { ...working.players[pid].columns[2], lockedForInvocationsThisTurn: false }
+    ] as typeof working.players[PlayerId]['columns']
   });
 
   const cleaned: MatchState = {
-    ...state,
-    turnNumber: state.turnNumber + 1,
+    ...working,
+    turnNumber: working.turnNumber + 1,
     turnPlayer: nextPlayer,
     cards: updatedCards,
-    fallenInBattleHistory: state.fallenInBattleHistory.filter(
-      (entry) => state.turnNumber + 1 - entry.fallenTurn <= 1
+    fallenInBattleHistory: working.fallenInBattleHistory.filter(
+      (entry) => working.turnNumber + 1 - entry.fallenTurn <= 1
     ),
     players: {
       p1: resetPlayer('p1'),

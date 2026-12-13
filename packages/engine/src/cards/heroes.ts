@@ -1261,5 +1261,64 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
       }
       return next;
     }
+  },
+  {
+    code: 'DEMICR0003', // Obelisk Watcher (Ark skill): Shuffle from Ark into deck; targeted Archaic Alpha Hero gains +8F until end of turn
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn) return false;
+      if (!state.players[playerId].ark.includes(cardInstanceId)) return false;
+      if (
+        state.turnPlayer !== playerId ||
+        (state.phase !== 'INVOCATION' && state.phase !== 'BATTLE' && state.phase !== 'RESPITE')
+      ) {
+        return false;
+      }
+      const arcAlphas = getAlphaHeroesOf(state, playerId).filter(
+        (id) => getCardDefinition(state.cards[id]!.definitionCode).civilization === 'ARC'
+      );
+      if (arcAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !arcAlphas.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, playerId)
+        .filter((id) => getCardDefinition(state.cards[id]!.definitionCode).civilization === 'ARC')
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!state.players[pid].ark.includes(entry.sourceInstanceId)) return state;
+      if (!targetId) return state;
+      const targetLoc = findHeroLocation(state, targetId);
+      if (!targetLoc || targetLoc.playerId !== pid || !targetLoc.isAlpha) return state;
+      if (getCardDefinition(state.cards[targetId]!.definitionCode).civilization !== 'ARC') return state;
+
+      let next = shuffleIntoOwnerDeck(state, [entry.sourceInstanceId]);
+      const tInst = next.cards[targetId];
+      if (!tInst) return next;
+      return {
+        ...next,
+        cards: {
+          ...next.cards,
+          [targetId]: {
+            ...tInst,
+            forceModifiers: [
+              ...tInst.forceModifiers,
+              {
+                id: `mod:${entry.id}`,
+                sourceInstanceId: entry.sourceInstanceId,
+                kind: 'ADD',
+                value: 8,
+                duration: 'UNTIL_END_OF_TURN'
+              }
+            ]
+          }
+        }
+      };
+    }
   }
 ];

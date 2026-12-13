@@ -226,5 +226,35 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
     resolve(state, entry) {
       return alignDie(state, entry.targets.dieTarget ?? 'RED', entry.targets.dieDelta ?? -3);
     }
+  },
+  {
+    code: 'TAKENE0018', // Breath of Alignment: Align one of your dice or your Challenger's dice by ±2
+    canActivate(state, playerId, _id, targets) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active || !state.dice.rolledThisTurn) return false;
+      const isOwnTurn = state.turnPlayer === playerId;
+      const isOpponentDiceReaction =
+        state.turnPlayer !== playerId &&
+        state.phase === 'DICE' &&
+        (state.priority.kind === 'POST_ACTION' ||
+          (state.priority.kind === 'PHASE_TRANSITION' && state.priority.nextPhase === 'INVOCATION'));
+      if (!isOwnTurn && !isOpponentDiceReaction) return false;
+      if (targets?.dieDelta !== undefined && targets.dieDelta !== 2 && targets.dieDelta !== -2) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets() {
+      return [
+        { dieTarget: 'RED', dieDelta: -2 },
+        { dieTarget: 'RED', dieDelta: 2 },
+        { dieTarget: 'BLUE', dieDelta: 2 },
+        { dieTarget: 'BLUE', dieDelta: -2 }
+      ];
+    },
+    resolve(state, entry) {
+      const target = entry.targets.dieTarget ?? 'RED';
+      const delta = entry.targets.dieDelta ?? -2;
+      return alignDie(state, target, delta);
+    }
   }
 ];

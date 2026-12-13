@@ -131,41 +131,94 @@ export function getEffectiveForce(state: MatchState, cardInstanceId: string): nu
   return Math.max(0, force);
 }
 
+interface AuraRule {
+  code: string;
+  prefix: string;
+  value: number;
+  matchesTarget: (
+    targetDef: ReturnType<typeof getCardDefinition>,
+    targetInst: MatchState['cards'][string],
+    sourceInst: MatchState['cards'][string]
+  ) => boolean;
+}
+
+const AURA_RULES: readonly AuraRule[] = [
+  {
+    code: 'AMFOIT0004',
+    prefix: 'aura:AMFOIT0004:',
+    value: 5,
+    matchesTarget: (def) => def.name.includes('Amazonica')
+  },
+  {
+    code: 'TAKENE0008',
+    prefix: 'aura:TAKENE0008:',
+    value: 4,
+    matchesTarget: (def, targetInst, sourceInst) =>
+      targetInst.commanderId === sourceInst.commanderId && def.civilization === 'MOD'
+  },
+  {
+    code: 'KEFLAT0008',
+    prefix: 'aura:KEFLAT0008:',
+    value: 5,
+    matchesTarget: (def, targetInst, sourceInst) =>
+      targetInst.commanderId === sourceInst.commanderId && def.civilization === 'NEO'
+  },
+  {
+    code: 'DEMICR0008',
+    prefix: 'aura:DEMICR0008:',
+    value: 4,
+    matchesTarget: (def, targetInst, sourceInst) =>
+      targetInst.commanderId === sourceInst.commanderId && def.civilization === 'ARC'
+  }
+];
+
 /**
- * Synchronizes continuous Force auras (such as Amazonica Trainer AMFOIT0004)
- * across all current Alpha Heroes in the Arena.
+ * Synchronizes continuous Force auras across all current Alpha Heroes in the Arena.
  */
 export function recomputeAuras(state: MatchState): MatchState {
   const allAlphas = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
-  const activeTrainers = allAlphas.filter((id) => {
-    const inst = state.cards[id];
-    return inst && inst.definitionCode === 'AMFOIT0004' && !inst.skillsNegatedUntilTurnEnd;
-  });
-
   const alphaSet = new Set(allAlphas);
+  const sourcesByRule = AURA_RULES.map((rule) => ({
+    rule,
+    sources: allAlphas.filter((id) => {
+      const inst = state.cards[id];
+      return inst && inst.definitionCode === rule.code && !inst.skillsNegatedUntilTurnEnd;
+    })
+  }));
+
   const updatedCards = { ...state.cards };
   let changed = false;
 
   for (const [id, inst] of Object.entries(updatedCards)) {
-    const nonAuraMods = inst.forceModifiers.filter((m) => !m.id.startsWith('aura:AMFOIT0004:'));
+    const nonAuraMods = inst.forceModifiers.filter(
+      (m) => !AURA_RULES.some((rule) => m.id.startsWith(rule.prefix))
+    );
     const nextMods = [...nonAuraMods];
-    if (alphaSet.has(id) && getCardDefinition(inst.definitionCode).name.includes('Amazonica')) {
-      for (const trainerId of activeTrainers) {
-        nextMods.push({
-          id: `aura:AMFOIT0004:${trainerId}`,
-          sourceInstanceId: trainerId,
-          kind: 'ADD',
-          value: 5,
-          duration: 'WHILE_ALPHA'
-        });
+    if (alphaSet.has(id)) {
+      const def = getCardDefinition(inst.definitionCode);
+      for (const { rule, sources } of sourcesByRule) {
+        if (rule.matchesTarget(def, inst, inst)) {
+          for (const sourceId of sources) {
+            const sourceInst = state.cards[sourceId]!;
+            if (rule.matchesTarget(def, inst, sourceInst)) {
+              nextMods.push({
+                id: `${rule.prefix}${sourceId}`,
+                sourceInstanceId: sourceId,
+                kind: 'ADD',
+                value: rule.value,
+                duration: 'WHILE_ALPHA'
+              });
+            }
+          }
+        }
       }
     }
     const prevAuraIds = inst.forceModifiers
-      .filter((m) => m.id.startsWith('aura:AMFOIT0004:'))
+      .filter((m) => AURA_RULES.some((rule) => m.id.startsWith(rule.prefix)))
       .map((m) => m.id)
       .join(',');
     const nextAuraIds = nextMods
-      .filter((m) => m.id.startsWith('aura:AMFOIT0004:'))
+      .filter((m) => AURA_RULES.some((rule) => m.id.startsWith(rule.prefix)))
       .map((m) => m.id)
       .join(',');
     if (prevAuraIds !== nextAuraIds) {
