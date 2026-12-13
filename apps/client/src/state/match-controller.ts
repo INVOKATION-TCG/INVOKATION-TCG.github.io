@@ -154,6 +154,7 @@ export class ClientMatchController implements MatchController {
       isTurn0Choice || (this.aiDelayMs > 0 && state.openingRoll != null && !prefersReducedMotion);
     this.emit({
       hasUsedDragPlay: false,
+      revealedOpponentCard: null,
       matchSessionId: nextSessionId,
       openingIntroActive: shouldPlayIntro,
       aiCallout: null
@@ -380,6 +381,7 @@ export class ClientMatchController implements MatchController {
     soundManager.play('sfx-card-tap');
     this.emit({
       inspectedCardId: null,
+      revealedOpponentCard: null,
       inspectedMap: true,
       inspectedMapOwner: owner,
       inspectedAnchor: anchor,
@@ -1292,7 +1294,7 @@ export class ClientMatchController implements MatchController {
         entry.type === 'REVEAL_OPPONENT_CARD' &&
         entry.playerId === 'p1'
     );
-    let revealedOpponentCard: CardInstance | null = null;
+    let revealedOpponentCard: CardInstance | null = this.snapshot.revealedOpponentCard;
     if (newlyRevealed.length > 0) {
       const latest = newlyRevealed[newlyRevealed.length - 1]!;
       this.lastRevealedLogSeq = latest.seq;

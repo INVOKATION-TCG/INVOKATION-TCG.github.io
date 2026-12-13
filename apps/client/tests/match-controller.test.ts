@@ -1023,6 +1023,13 @@ describe('ClientMatchController', () => {
       }
 
       // Now activate Little Amazonica's Arena skill
+      snapAfter = ctrl.getSnapshot();
+      expect(snapAfter.humanView!.self.columns[0]!.cards).toContain(hasLittle);
+      expect(
+        snapAfter.humanLegalMoves.some(
+          (d) => d.move.type === 'ACTIVATE_HERO_SKILL' && d.move.cardInstanceId === hasLittle
+        )
+      ).toBe(true);
       ctrl.selectHandOrArenaCard(hasLittle);
       snapAfter = ctrl.getSnapshot();
       if (snapAfter.selection.kind === 'CHOOSE_CARD_ACTION') {
@@ -1031,10 +1038,17 @@ describe('ClientMatchController', () => {
         ctrl.chooseEffectOption(skillOpt!);
       }
       snapAfter = ctrl.getSnapshot();
-      while (snapAfter.aiThinking) {
-        ctrl.stepAiOnce();
+      let seqGuard = 0;
+      while ((snapAfter.aiThinking || snapAfter.humanView!.sequence.active) && seqGuard < 10) {
+        if (snapAfter.aiThinking) {
+          ctrl.stepAiOnce();
+        } else {
+          ctrl.passPriority();
+        }
         snapAfter = ctrl.getSnapshot();
+        seqGuard++;
       }
+      expect(snapAfter.errorMessage).toBeNull();
       expect(snapAfter.revealedOpponentCard).not.toBeNull();
       expect(snapAfter.inspectedCardId).toBe(snapAfter.revealedOpponentCard!.instanceId);
       expect(snapAfter.humanView!.visibleCards[snapAfter.inspectedCardId!]).toBeUndefined();
