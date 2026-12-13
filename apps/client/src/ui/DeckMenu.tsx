@@ -1,4 +1,12 @@
-import { getAllCardDefinitions, getAllDeckRecipes, getCardDefinition, getDeckRecipe } from '@invokation/engine';
+import {
+  getAllCardDefinitions,
+  getAllDeckRecipes,
+  getCardDefinition,
+  getDeckRecipe,
+  type CardInstance,
+  type DeckRecipe,
+  type PlayerView
+} from '@invokation/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DECK_COVER_BY_ID, getCardArtworkUrl } from '../arena/assets.js';
 import {
@@ -9,6 +17,7 @@ import {
 } from '../i18n/index.js';
 import { exitNativeApp, isNativeApp } from '../native/capacitor-bridge.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
+import { CardFace } from './CardFace.js';
 
 interface DeckMenuProps {
   snapshot: ClientSnapshot;
@@ -23,8 +32,228 @@ const PLAYABLE_DECK_IDS = [
   'kefla-atlantean-tide'
 ];
 
+const SWIPE_THRESHOLD_PX = 36;
+const TAP_SLOP_PX = 10;
+
+function createPreviewCardContext(code: string): { instance: CardInstance; view: PlayerView } {
+  const instance: CardInstance = {
+    instanceId: `preview-${code}`,
+    definitionCode: code,
+    ownerId: 'p1',
+    commanderId: 'p1',
+    attackedCountThisTurn: 0,
+    wasAlphaAtBattleStart: false,
+    cannotAttackThisTurn: false,
+    cannotFallInBattleRemaining: 0,
+    skillUsedThisTurn: false,
+    skillsNegatedUntilTurnEnd: false,
+    forceModifiers: [],
+    attachedPowerUpIds: []
+  };
+  const view = {
+    visibleCards: { [instance.instanceId]: instance },
+    searchableDeckCards: {}
+  } as unknown as PlayerView;
+  return { instance, view };
+}
+
+interface DeckCarouselPanelProps {
+  sideLabel: string;
+  sideRole: 'player' | 'ai';
+  recipes: DeckRecipe[];
+  selectedDeckId: string;
+  viewCardsLabel: string;
+  onSelectDeck: (deckId: string) => void;
+  onInspectDeck: (deckId: string) => void;
+}
+
+function DeckCarouselPanel({
+  sideLabel,
+  sideRole,
+  recipes,
+  selectedDeckId,
+  viewCardsLabel,
+  onSelectDeck,
+  onInspectDeck
+}: DeckCarouselPanelProps) {
+  const currentIdx = Math.max(
+    0,
+    recipes.findIndex((r) => r.id === selectedDeckId)
+  );
+  const deck = recipes[currentIdx] ?? recipes[0];
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const swipeRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  if (!deck) return null;
+
+  const cover = DECK_COVER_BY_ID[deck.id];
+  const totalCards = deck.cards.reduce((sum, entry) => sum + entry.quantity, 0);
+
+  const cycleDeck = (delta: number) => {
+    if (recipes.length <= 1) return;
+    const nextIdx = (currentIdx + delta + recipes.length) % recipes.length;
+    const target = recipes[nextIdx];
+    if (target) onSelectDeck(target.id);
+  };
+
+  const handlePointerDown = (e: PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    suppressClickRef.current = false;
+    swipeRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false
+    };
+  };
+
+  const handlePointerMove = (e: PointerEvent) => {
+    const state = swipeRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+    const dx = e.clientX - state.startX;
+    const dy = e.clientY - state.startY;
+    if (Math.abs(dx) > TAP_SLOP_PX && Math.abs(dx) > Math.abs(dy)) {
+      state.moved = true;
+      setDragOffsetX(Math.max(-44, Math.min(44, dx * 0.45)));
+    }
+  };
+
+  const finishSwipe = (e: PointerEvent) => {
+    const state = swipeRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+    const dx = e.clientX - state.startX;
+    const dy = e.clientY - state.startY;
+    swipeRef.current = null;
+    setDragOffsetX(0);
+
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
+      suppressClickRef.current = true;
+      cycleDeck(dx < 0 ? 1 : -1);
+    } else if (state.moved) {
+      suppressClickRef.current = true;
+    }
+  };
+
+  const handleCancelSwipe = () => {
+    swipeRef.current = null;
+    setDragOffsetX(0);
+  };
+
+  return (
+    <section
+      class={`deck-carousel-panel is-${sideRole}`}
+      aria-label={`${sideLabel}: ${deck.name}`}
+    >
+      <div class="deck-carousel-header">
+        <h2>{sideLabel}</h2>
+        <span class="deck-counter-pill">
+          {currentIdx + 1} / {recipes.length}
+        </span>
+      </div>
+
+      <div class="deck-carousel-stage">
+        <button
+          type="button"
+          class="deck-nav-btn"
+          aria-label={`${sideLabel} ←`}
+          onClick={() => cycleDeck(-1)}
+        >
+          ‹
+        </button>
+
+        <div
+          class="deck-swipe-viewport"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishSwipe}
+          onPointerCancel={handleCancelSwipe}
+          onPointerLeave={handleCancelSwipe}
+        >
+          <button
+            type="button"
+            class="deck-hero-cover-btn"
+            style={
+              dragOffsetX !== 0
+                ? { transform: `translateX(${dragOffsetX}px)` }
+                : undefined
+            }
+            onClick={() => {
+              if (suppressClickRef.current) {
+                suppressClickRef.current = false;
+                return;
+              }
+              onInspectDeck(deck.id);
+            }}
+          >
+            {cover && (
+              <img
+                src={getCardArtworkUrl(cover)}
+                alt={deck.name}
+                class="deck-hero-cover"
+                draggable={false}
+              />
+            )}
+            <span class="deck-hero-overlay">{viewCardsLabel}</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="deck-nav-btn"
+          aria-label={`${sideLabel} →`}
+          onClick={() => cycleDeck(1)}
+        >
+          ›
+        </button>
+      </div>
+
+      <div class="deck-carousel-meta">
+        <strong>{deck.name}</strong>
+        <span>
+          {totalCards} cards · {deck.cards.length} unique
+        </span>
+      </div>
+
+      <div class="deck-carousel-controls">
+        <div class="deck-dots" role="tablist" aria-label={sideLabel}>
+          {recipes.map((r) => {
+            const isActive = r.id === deck.id;
+            return (
+              <button
+                key={`${sideRole}-dot-${r.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={r.name}
+                title={r.name}
+                class={`deck-dot ${isActive ? 'is-active' : ''}`}
+                onClick={() => onSelectDeck(r.id)}
+              />
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          class="ghost-btn deck-view-btn"
+          onClick={() => onInspectDeck(deck.id)}
+        >
+          {viewCardsLabel}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
   const [inspectDeckId, setInspectDeckId] = useState<string | null>(null);
+  const [hoveredCardCode, setHoveredCardCode] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const byId = new Map(getAllDeckRecipes().map((d) => [d.id, d]));
   const t = getMessages(snapshot.locale);
@@ -32,6 +261,14 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
     (d): d is NonNullable<typeof d> => d !== undefined
   );
   const inspectedDeck = inspectDeckId ? getDeckRecipe(inspectDeckId) : null;
+
+  useEffect(() => {
+    if (inspectedDeck) {
+      setHoveredCardCode(inspectedDeck.cards[0]?.code ?? null);
+    } else {
+      setHoveredCardCode(null);
+    }
+  }, [inspectDeckId]);
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -42,6 +279,18 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
       el.close();
     }
   }, [inspectedDeck]);
+
+  const activePreviewCode =
+    hoveredCardCode ?? inspectedDeck?.cards[0]?.code ?? null;
+  const activePreviewDef = activePreviewCode
+    ? getCardDefinition(activePreviewCode)
+    : null;
+  const activePreviewLoc = activePreviewCode
+    ? getLocalizedCard(activePreviewCode, snapshot.locale)
+    : null;
+  const activePreviewCtx = activePreviewCode
+    ? createPreviewCardContext(activePreviewCode)
+    : null;
 
   return (
     <main class="menu-shell">
@@ -67,94 +316,34 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
           <p class="subtitle">{t.subtitle}</p>
         </header>
 
-        <div class="deck-columns">
-          <div class="deck-group">
-            <h2>{t.chooseDeck}</h2>
-            <div class="deck-grid">
-              {recipes.map((deck) => {
-                const selected = snapshot.selectedPlayerDeckId === deck.id;
-                const cover = DECK_COVER_BY_ID[deck.id];
-                const total = deck.cards.reduce((s, c) => s + c.quantity, 0);
-                return (
-                  <div
-                    key={deck.id}
-                    class={`deck-option ${selected ? 'is-selected' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      class="deck-option-main"
-                      onClick={() =>
-                        controller.setDeckSelection(deck.id, snapshot.selectedAiDeckId)
-                      }
-                    >
-                      {cover && (
-                        <img
-                          src={getCardArtworkUrl(cover)}
-                          alt={deck.name}
-                          class="deck-cover"
-                        />
-                      )}
-                      <div class="deck-meta">
-                        <strong>{deck.name}</strong>
-                        <span>{total} cards · {deck.cards.length} unique</span>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      class="ghost-btn deck-view-btn"
-                      onClick={() => setInspectDeckId(deck.id)}
-                    >
-                      {t.viewDeckCards}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+        <div class="deck-versus-stage">
+          <DeckCarouselPanel
+            sideLabel={t.chooseDeck}
+            sideRole="player"
+            recipes={recipes}
+            selectedDeckId={snapshot.selectedPlayerDeckId}
+            viewCardsLabel={t.viewDeckCards}
+            onSelectDeck={(deckId) =>
+              controller.setDeckSelection(deckId, snapshot.selectedAiDeckId)
+            }
+            onInspectDeck={(deckId) => setInspectDeckId(deckId)}
+          />
+
+          <div class="deck-vs-divider" aria-hidden="true">
+            <span class="deck-vs-badge">VS</span>
           </div>
 
-          <div class="deck-group">
-            <h2>{t.aiDeckLabel}</h2>
-            <div class="deck-grid">
-              {recipes.map((deck) => {
-                const selected = snapshot.selectedAiDeckId === deck.id;
-                const cover = DECK_COVER_BY_ID[deck.id];
-                const total = deck.cards.reduce((s, c) => s + c.quantity, 0);
-                return (
-                  <div
-                    key={`ai-${deck.id}`}
-                    class={`deck-option ${selected ? 'is-selected' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      class="deck-option-main"
-                      onClick={() =>
-                        controller.setDeckSelection(snapshot.selectedPlayerDeckId, deck.id)
-                      }
-                    >
-                      {cover && (
-                        <img
-                          src={getCardArtworkUrl(cover)}
-                          alt={deck.name}
-                          class="deck-cover"
-                        />
-                      )}
-                      <div class="deck-meta">
-                        <strong>{deck.name}</strong>
-                        <span>{total} cards · {deck.cards.length} unique</span>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      class="ghost-btn deck-view-btn"
-                      onClick={() => setInspectDeckId(deck.id)}
-                    >
-                      {t.viewDeckCards}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <DeckCarouselPanel
+            sideLabel={t.aiDeckLabel}
+            sideRole="ai"
+            recipes={recipes}
+            selectedDeckId={snapshot.selectedAiDeckId}
+            viewCardsLabel={t.viewDeckCards}
+            onSelectDeck={(deckId) =>
+              controller.setDeckSelection(snapshot.selectedPlayerDeckId, deckId)
+            }
+            onInspectDeck={(deckId) => setInspectDeckId(deckId)}
+          />
         </div>
 
         <footer class="menu-footer">
@@ -238,12 +427,15 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
 
       <dialog
         ref={dialogRef}
-        class="game-dialog is-card-picker"
+        class="game-dialog is-deck-gallery"
         aria-labelledby="deck-inspector-title"
         onCancel={() => setInspectDeckId(null)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setInspectDeckId(null);
+        }}
       >
         {inspectedDeck && (
-          <div class="dialog-content">
+          <div class="dialog-content deck-gallery-shell">
             <div class="dialog-header-row">
               <div>
                 <h1 id="deck-inspector-title">{inspectedDeck.name}</h1>
@@ -261,26 +453,62 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                 {t.close}
               </button>
             </div>
-            <ul class="deck-recipe-list">
-              {inspectedDeck.cards.map((entry) => {
-                const def = getCardDefinition(entry.code);
-                const localized = getLocalizedCard(entry.code, snapshot.locale);
-                return (
-                  <li key={entry.code} class="deck-recipe-row">
-                    <span class="deck-recipe-qty">×{entry.quantity}</span>
-                    <div class="deck-recipe-info">
-                      <strong>{localized.name}</strong>
-                      <small>
-                        {def.category}
-                        {def.level !== null ? ` · Lv${def.level}` : ''}
-                        {def.force !== null ? ` · ${def.force}F` : ''}
-                        {def.isPermanent ? ' · Permanent' : ''}
-                      </small>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+
+            <div class="deck-gallery-layout">
+              <div class="deck-thumb-grid" role="list">
+                {inspectedDeck.cards.map((entry) => {
+                  const localized = getLocalizedCard(entry.code, snapshot.locale);
+                  const previewCtx = createPreviewCardContext(entry.code);
+                  const isActive = activePreviewCode === entry.code;
+                  return (
+                    <button
+                      key={entry.code}
+                      type="button"
+                      class={`deck-thumb-btn ${isActive ? 'is-active' : ''}`}
+                      onMouseEnter={() => setHoveredCardCode(entry.code)}
+                      onFocus={() => setHoveredCardCode(entry.code)}
+                      onClick={() => setHoveredCardCode(entry.code)}
+                    >
+                      <span class="deck-thumb-qty">×{entry.quantity}</span>
+                      <div class="deck-thumb-face">
+                        <CardFace
+                          instance={previewCtx.instance}
+                          view={previewCtx.view}
+                          compact
+                          locale={snapshot.locale}
+                        />
+                      </div>
+                      <span class="deck-thumb-caption">{localized.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activePreviewDef && activePreviewLoc && activePreviewCtx && (
+                <aside class="deck-card-preview" aria-label={activePreviewLoc.name}>
+                  <div class="deck-preview-card-frame">
+                    <CardFace
+                      instance={activePreviewCtx.instance}
+                      view={activePreviewCtx.view}
+                      locale={snapshot.locale}
+                    />
+                  </div>
+                  <div class="deck-preview-details">
+                    <strong>{activePreviewLoc.name}</strong>
+                    <span class="deck-preview-stats">
+                      {activePreviewDef.category}
+                      {activePreviewDef.level !== null ? ` · Lv${activePreviewDef.level}` : ''}
+                      {activePreviewDef.force !== null ? ` · ${activePreviewDef.force}F` : ''}
+                      {activePreviewDef.heroType ? ` · ${activePreviewDef.heroType}` : ''}
+                      {activePreviewDef.civilization
+                        ? ` · ${activePreviewDef.civilization}`
+                        : ''}
+                      {activePreviewDef.isPermanent ? ' · Permanent' : ''}
+                    </span>
+                  </div>
+                </aside>
+              )}
+            </div>
           </div>
         )}
       </dialog>
