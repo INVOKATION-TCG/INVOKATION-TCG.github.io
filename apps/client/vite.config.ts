@@ -30,6 +30,7 @@ const CARD_AND_UI_DIRS = [
   'Gladiator_s Heart Deck',
   'Mage_s Wisdom Deck',
   'Amazonica Force Deck',
+  'Guardians of the Duat & Heka',
   'ui'
 ];
 

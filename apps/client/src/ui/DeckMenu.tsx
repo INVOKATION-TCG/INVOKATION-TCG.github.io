@@ -18,7 +18,8 @@ interface DeckMenuProps {
 const PLAYABLE_DECK_IDS = [
   'gladiators-heart',
   'mages-wisdom',
-  'amazonica-force'
+  'amazonica-force',
+  'demian-crimson-pact'
 ];
 
 export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
