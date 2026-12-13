@@ -183,5 +183,21 @@
     "waitingForDiceRoll": "Esperando tirada de dados",
     "blueDieTooltip": "invocaciones disponibles este turno",
     "redDieTooltip": "nivel mínimo del primer héroe invocado"
+  },
+  "unplayableReasons": {
+    "notYourPriority": "No se puede jugar ahora: espera tu turno o tu ventana de prioridad.",
+    "rollDiceFirst": "No se puede jugar ahora: primero debes tirar los dados en Fase de Dados.",
+    "heroWrongPhase": "No se puede invocar: los Héroes solo se invocan en Fase de Invocación o Tregua.",
+    "noInvocationsLeft": "No se puede invocar: no quedan Invocaciones disponibles este turno (Dado Azul agotado).",
+    "cannotInvokeThisTurn": "No se puede invocar: un efecto activo impide invocar Héroes este turno.",
+    "redDieLimit": "No se puede invocar: el primer Héroe debe cumplir el mínimo del Dado Rojo ({red}), y este Héroe es Lv{level}.",
+    "heroColumnRule": "No se puede invocar: necesitas un Héroe Alfa Lv{prev} en alguna de tus columnas.",
+    "heroLv1ColumnRule": "No se puede invocar: los Héroes Lv1 requieren al menos una columna vacía.",
+    "alignerWindow": "No se puede jugar Alineador: solo se activan en ventanas de la Fase de Dados.",
+    "powerUpCondition": "No se puede activar Potenciador: falta ranura libre, fase adecuada o condición de objetivo.",
+    "heroAlreadyAttacked": "No puede atacar: este Héroe ya atacó este turno.",
+    "heroCannotAttack": "No puede atacar: este Héroe tiene el ataque restringido este turno.",
+    "arenaCardCondition": "No se puede usar ahora: esta carta no puede atacar ni activar efecto en esta fase.",
+    "generic": "No se puede jugar esta carta en este momento: no cumple la condición de fase o efecto."
   }
 }

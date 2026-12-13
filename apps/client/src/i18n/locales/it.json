@@ -183,5 +183,21 @@
     "waitingForDiceRoll": "In attesa del tiro dei dadi",
     "blueDieTooltip": "evocazioni disponibili questo turno",
     "redDieTooltip": "livello minimo del primo eroe evocato"
+  },
+  "unplayableReasons": {
+    "notYourPriority": "Impossibile giocare ora: attendi il tuo turno o la finestra di priorità.",
+    "rollDiceFirst": "Impossibile giocare ora: tira prima i dadi nella Fase Dadi.",
+    "heroWrongPhase": "Impossibile evocare: gli Eroi si evocano solo in Fase Evocazione o Tregua.",
+    "noInvocationsLeft": "Impossibile evocare: nessuna Evocazione rimasta questo turno (Dado Blu esaurito).",
+    "cannotInvokeThisTurn": "Impossibile evocare: un effetto attivo impedisce le evocazioni questo turno.",
+    "redDieLimit": "Impossibile evocare: il primo Eroe deve rispettare il livello minimo del Dado Rosso ({red}), questo Eroe è Lv{level}.",
+    "heroColumnRule": "Impossibile evocare: serve un Eroe Alfa Lv{prev} in una delle tue colonne.",
+    "heroLv1ColumnRule": "Impossibile evocare: gli Eroi Lv1 richiedono almeno una colonna vuota.",
+    "alignerWindow": "Impossibile attivare Allineatore: utilizzabile solo nelle finestre della Fase Dadi.",
+    "powerUpCondition": "Impossibile attivare Potenziamento: slot libero, fase o condizione bersaglio non soddisfatti.",
+    "heroAlreadyAttacked": "Impossibile attaccare: questo Eroe ha già attaccato questo turno.",
+    "heroCannotAttack": "Impossibile attaccare: questo Eroe non può attaccare in questo momento.",
+    "arenaCardCondition": "Impossibile usare ora: questa carta non può attaccare o attivare effetti in questa fase.",
+    "generic": "Impossibile giocare questa carta ora: la fase o la condizione richiesta non è soddisfatta."
   }
 }

@@ -148,7 +148,7 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   // Position zoomed card near its screen anchor, clamped inside safe viewport margins
   const vw = typeof window !== 'undefined' ? window.innerWidth : 844;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 390;
-  const cardHeight = isHoverMode ? Math.min(vh * 0.72, 420) : Math.min(vh * 0.86, 440);
+  const cardHeight = Math.min(vh * 0.86, 440);
   const cardWidth = cardHeight * (1343 / 1875);
 
   const anchor =
@@ -156,47 +156,6 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
       x: vw / 2,
       y: vh / 2
     };
-
-  if (isHoverMode) {
-    const hoverMargin = 12;
-    let targetX = anchor.x;
-    let targetY = anchor.y;
-    if (anchor.y > vh * 0.62) {
-      targetY = anchor.y - (anchor.height ?? 90) / 2 - cardHeight / 2 - 14;
-    } else if (anchor.x > vw * 0.55) {
-      targetX = anchor.x - (anchor.width ?? 80) / 2 - cardWidth / 2 - 16;
-    } else {
-      targetX = anchor.x + (anchor.width ?? 80) / 2 + cardWidth / 2 + 16;
-    }
-    const hoverX = Math.max(
-      cardWidth / 2 + hoverMargin,
-      Math.min(vw - cardWidth / 2 - hoverMargin, targetX)
-    );
-    const hoverY = Math.max(
-      cardHeight / 2 + hoverMargin,
-      Math.min(vh - cardHeight / 2 - hoverMargin, targetY)
-    );
-
-    return (
-      <div class="zoom-hover-layer" aria-hidden="true">
-        <div
-          key={`hover-${activeKey}`}
-          class="zoom-card-frame is-hover-preview"
-          style={{
-            position: 'fixed',
-            left: `${hoverX}px`,
-            top: `${hoverY}px`,
-            width: `${cardWidth}px`,
-            height: `${cardHeight}px`,
-            transform: 'translate(-50%, -50%)'
-          }}
-        >
-          <CardFace instance={inst} view={view} locale={snapshot.locale} />
-        </div>
-      </div>
-    );
-  }
-
   const margin = 16;
   const clampedX = Math.max(
     cardWidth / 2 + margin,
@@ -214,6 +173,35 @@ export function ZoomedCardOverlay({ snapshot, controller }: ZoomedCardOverlayPro
   const heroDy = anchor.y - clampedY;
   const heroSx = Math.max(0.12, Math.min(1, srcWidth / cardWidth));
   const heroSy = Math.max(0.12, Math.min(1, srcHeight / cardHeight));
+
+  if (isHoverMode) {
+    return (
+      <div class="zoom-hover-layer" aria-hidden="true">
+        <div
+          class="zoom-stage is-hover-stage"
+          style={{
+            left: `${clampedX}px`,
+            top: `${clampedY}px`
+          }}
+        >
+          <div
+            key={`hover-${activeKey}`}
+            class="zoom-card-frame is-hover-preview"
+            style={{
+              width: `${cardWidth}px`,
+              height: `${cardHeight}px`,
+              '--hero-dx': `${heroDx}px`,
+              '--hero-dy': `${heroDy}px`,
+              '--hero-sx': String(heroSx),
+              '--hero-sy': String(heroSy)
+            } as Record<string, string>}
+          >
+            <CardFace instance={inst} view={view} locale={snapshot.locale} />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Place action buttons to the right (or left if near right edge)
   const actionsOnLeft = clampedX > vw * 0.62;

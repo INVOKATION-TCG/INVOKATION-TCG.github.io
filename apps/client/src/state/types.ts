@@ -176,7 +176,7 @@ export interface MatchController {
   selectCardActionKind(cardInstanceId: string, kind: 'INVOKE' | 'REPAIR' | 'ATTACK' | 'OTHER'): void;
   stepBackSelection(): void;
   cancelSelection(): void;
-  selectHandOrArenaCard(cardInstanceId: string, anchor?: ScreenAnchor | null): void;
+  selectHandOrArenaCard(cardInstanceId: string, anchor?: ScreenAnchor | null, isMouse?: boolean): void;
   playCardByDrag(
     cardInstanceId: string,
     dropColumnIndex?: ColumnIndex | null,

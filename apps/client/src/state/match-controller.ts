@@ -548,7 +548,100 @@ export class ClientMatchController implements MatchController {
     this.emit({ selection: { kind: 'IDLE' }, errorMessage: null });
   }
 
-  selectHandOrArenaCard(cardInstanceId: string, anchor?: ScreenAnchor | null): void {
+  private findLegalMovesForCard(cardInstanceId: string): LegalMoveDescriptor[] {
+    return this.snapshot.humanLegalMoves.filter((d) => {
+      const m = d.move;
+      if (m.type === 'INVOKE_HERO' || m.type === 'REPAIR_COLUMN') {
+        return m.cardInstanceId === cardInstanceId;
+      }
+      if (
+        m.type === 'ACTIVATE_HERO_SKILL' ||
+        m.type === 'ACTIVATE_POWER_AREA_CARD' ||
+        m.type === 'ACTIVATE_ARK_ALIGNER'
+      ) {
+        return m.cardInstanceId === cardInstanceId;
+      }
+      if (m.type === 'DECLARE_ATTACK') {
+        return m.attackerInstanceId === cardInstanceId;
+      }
+      return false;
+    });
+  }
+
+  private explainUnplayableCard(cardInstanceId: string): string {
+    const view = this.snapshot.humanView;
+    const r = getMessages(this.snapshot.locale).unplayableReasons;
+    if (!view) return r.generic;
+
+    const inst = view.visibleCards[cardInstanceId];
+    const def = inst ? getCardDefinition(inst.definitionCode) : null;
+    const isYourPriority =
+      view.priority.kind !== 'NONE' ? view.priority.holder === 'p1' : view.turnPlayer === 'p1';
+    if (!isYourPriority) {
+      return r.notYourPriority;
+    }
+
+    if (view.phase === 'DICE' && !view.dice.rolledThisTurn && def?.category !== 'ALIGNER') {
+      return r.rollDiceFirst;
+    }
+
+    if (def && view.self.hand.includes(cardInstanceId)) {
+      if (def.category === 'HERO') {
+        if (view.phase !== 'INVOCATION' && view.phase !== 'RESPITE') {
+          return r.heroWrongPhase;
+        }
+        if (view.self.cannotInvokeRestOfTurn) {
+          return r.cannotInvokeThisTurn;
+        }
+        if (view.dice.blueValue - view.dice.invocationsUsed <= 0) {
+          return r.noInvocationsLeft;
+        }
+        if (
+          !view.dice.redLimitCleared &&
+          !view.self.hasInvokedThisTurn &&
+          def.level !== null &&
+          def.level < view.dice.redValue
+        ) {
+          return r.redDieLimit(def.level, view.dice.redValue);
+        }
+        if (def.level === 1 && !view.self.columns.some((col) => col.cards.length === 0)) {
+          return r.heroLv1ColumnRule;
+        }
+        if (def.level !== null && def.level > 1) {
+          const prevLevel = def.level - 1;
+          const hasValidAlpha = view.self.columns.some((col) => {
+            const topId = col.cards[col.cards.length - 1];
+            const topInst = topId ? view.visibleCards[topId] : undefined;
+            const topDef = topInst ? getCardDefinition(topInst.definitionCode) : null;
+            return topDef?.level === prevLevel;
+          });
+          if (!hasValidAlpha) {
+            return r.heroColumnRule(prevLevel);
+          }
+        }
+      } else if (def.category === 'ALIGNER') {
+        return r.alignerWindow;
+      } else if (def.category === 'POWER_UP') {
+        return r.powerUpCondition;
+      }
+    } else if (inst && def?.category === 'HERO') {
+      if (inst.attackedCountThisTurn > 0) {
+        return r.heroAlreadyAttacked;
+      }
+      if (inst.cannotAttackThisTurn || view.self.cannotAttackRestOfTurn) {
+        return r.heroCannotAttack;
+      }
+      return r.arenaCardCondition;
+    }
+
+    return r.generic;
+  }
+
+  selectHandOrArenaCard(
+    cardInstanceId: string,
+    anchor?: ScreenAnchor | null,
+    isMouse = false
+  ): void {
     if (!this.matchState || !this.snapshot.humanView) return;
     const view = this.snapshot.humanView;
 
@@ -570,13 +663,43 @@ export class ClientMatchController implements MatchController {
       }
     }
 
-    // When tapped directly on the Arena/Hand (anchor provided), zoom card in-place
+    const matching = this.findLegalMovesForCard(cardInstanceId);
+
+    if (isMouse) {
+      if (matching.length === 0) {
+        this.emit({
+          inspectedCardId: null,
+          inspectedAnchor: null,
+          hoveredCardId: null,
+          hoveredAnchor: null,
+          errorMessage: this.explainUnplayableCard(cardInstanceId)
+        });
+        return;
+      }
+      this.emit({ hoveredCardId: null, hoveredAnchor: null });
+      this.pendingDropPowerSlot = null;
+      this.beginCardPlaySelection(cardInstanceId);
+      return;
+    }
+
+    // When tapped directly on touch/mobile (anchor provided), zoom card in-place
     if (anchor && view.visibleCards[cardInstanceId]) {
       soundManager.play('sfx-card-tap');
       this.emit({
         inspectedCardId: cardInstanceId,
         inspectedAnchor: anchor,
-        errorMessage: null
+        hoveredCardId: null,
+        hoveredAnchor: null,
+        errorMessage: matching.length === 0 ? this.explainUnplayableCard(cardInstanceId) : null
+      });
+      return;
+    }
+
+    if (matching.length === 0) {
+      this.emit({
+        hoveredCardId: null,
+        hoveredAnchor: null,
+        errorMessage: this.explainUnplayableCard(cardInstanceId)
       });
       return;
     }

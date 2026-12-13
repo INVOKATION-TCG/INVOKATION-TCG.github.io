@@ -152,6 +152,22 @@ export interface LocaleMessages {
     blueDieTooltip: string;
     redDieTooltip: string;
   };
+  unplayableReasons: {
+    notYourPriority: string;
+    rollDiceFirst: string;
+    heroWrongPhase: string;
+    noInvocationsLeft: string;
+    cannotInvokeThisTurn: string;
+    redDieLimit: (level: number, red: number) => string;
+    heroColumnRule: (prev: number) => string;
+    heroLv1ColumnRule: string;
+    alignerWindow: string;
+    powerUpCondition: string;
+    heroAlreadyAttacked: string;
+    heroCannotAttack: string;
+    arenaCardCondition: string;
+    generic: string;
+  };
 }
 
 export type RawLocaleJson = typeof enJson;
@@ -172,6 +188,7 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
   const callouts = raw.aiCallouts ?? enJson.aiCallouts;
   const prompts = raw.prompts ?? enJson.prompts;
   const arena = raw.arena ?? enJson.arena;
+  const unplayable = raw.unplayableReasons ?? enJson.unplayableReasons;
   return {
     ...enJson,
     ...raw,
@@ -231,6 +248,24 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
       waitingForDiceRoll: arena.waitingForDiceRoll ?? enJson.arena.waitingForDiceRoll,
       blueDieTooltip: arena.blueDieTooltip ?? enJson.arena.blueDieTooltip,
       redDieTooltip: arena.redDieTooltip ?? enJson.arena.redDieTooltip
+    },
+    unplayableReasons: {
+      notYourPriority: unplayable.notYourPriority ?? enJson.unplayableReasons.notYourPriority,
+      rollDiceFirst: unplayable.rollDiceFirst ?? enJson.unplayableReasons.rollDiceFirst,
+      heroWrongPhase: unplayable.heroWrongPhase ?? enJson.unplayableReasons.heroWrongPhase,
+      noInvocationsLeft: unplayable.noInvocationsLeft ?? enJson.unplayableReasons.noInvocationsLeft,
+      cannotInvokeThisTurn: unplayable.cannotInvokeThisTurn ?? enJson.unplayableReasons.cannotInvokeThisTurn,
+      redDieLimit: (level: number, red: number) =>
+        interpolate(unplayable.redDieLimit ?? enJson.unplayableReasons.redDieLimit, { level, red }),
+      heroColumnRule: (prev: number) =>
+        interpolate(unplayable.heroColumnRule ?? enJson.unplayableReasons.heroColumnRule, { prev }),
+      heroLv1ColumnRule: unplayable.heroLv1ColumnRule ?? enJson.unplayableReasons.heroLv1ColumnRule,
+      alignerWindow: unplayable.alignerWindow ?? enJson.unplayableReasons.alignerWindow,
+      powerUpCondition: unplayable.powerUpCondition ?? enJson.unplayableReasons.powerUpCondition,
+      heroAlreadyAttacked: unplayable.heroAlreadyAttacked ?? enJson.unplayableReasons.heroAlreadyAttacked,
+      heroCannotAttack: unplayable.heroCannotAttack ?? enJson.unplayableReasons.heroCannotAttack,
+      arenaCardCondition: unplayable.arenaCardCondition ?? enJson.unplayableReasons.arenaCardCondition,
+      generic: unplayable.generic ?? enJson.unplayableReasons.generic
     }
   };
 }

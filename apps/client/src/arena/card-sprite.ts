@@ -50,7 +50,10 @@ export interface CardRenderOptions {
   faceDown?: boolean;
   highlight?: 'NONE' | 'PLAYABLE' | 'TARGET' | 'SELECTED';
   disabled?: boolean;
-  onTap?: (anchor: { x: number; y: number; width: number; height: number }) => void;
+  onTap?: (
+    anchor: { x: number; y: number; width: number; height: number },
+    pointerType: string
+  ) => void;
   onPointerDown?: (
     event: FederatedPointerEvent,
     anchor: { x: number; y: number; width: number; height: number }
@@ -270,7 +273,7 @@ export function createCardNode(opts: CardRenderOptions): Container {
     if (onTap) {
       root.on('pointertap', (e) => {
         e.stopPropagation();
-        onTap(computeAnchor());
+        onTap(computeAnchor(), e.pointerType);
       });
     }
     if (onHoverStart) {

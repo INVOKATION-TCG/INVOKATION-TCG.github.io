@@ -183,5 +183,21 @@
     "waitingForDiceRoll": "Waiting for Dice Roll",
     "blueDieTooltip": "invokations available this turn",
     "redDieTooltip": "minimum level of first invoked hero"
+  },
+  "unplayableReasons": {
+    "notYourPriority": "Cannot play now: wait for your turn or priority window.",
+    "rollDiceFirst": "Cannot play now: roll the dice first in Dice Phase.",
+    "heroWrongPhase": "Cannot invoke: Heroes can only be invoked during Invocation or Respite Phase.",
+    "noInvocationsLeft": "Cannot invoke: no Invocations remaining this turn (Blue Die limit reached).",
+    "cannotInvokeThisTurn": "Cannot invoke: an active effect prevents invoking Heroes this turn.",
+    "redDieLimit": "Cannot invoke: first Hero must meet the Red Die minimum level ({red}), and this Hero is Lv{level}.",
+    "heroColumnRule": "Cannot invoke: requires an empty slot on top of a Lv{prev} Alpha Hero in one of your columns.",
+    "heroLv1ColumnRule": "Cannot invoke: Lv1 Heroes require at least one empty Invocation Column.",
+    "alignerWindow": "Cannot play Aligner: Aligners can only be activated during Dice Phase windows.",
+    "powerUpCondition": "Cannot activate Power-Up: phase, open Power Area slot, or target condition is not met.",
+    "heroAlreadyAttacked": "Cannot attack: this Hero already attacked this turn.",
+    "heroCannotAttack": "Cannot attack: this Hero cannot attack right now (phase or effect restriction).",
+    "arenaCardCondition": "Cannot use now: this card cannot attack or activate its effect in this phase.",
+    "generic": "Cannot play this card right now: current phase or card condition is not met."
   }
 }

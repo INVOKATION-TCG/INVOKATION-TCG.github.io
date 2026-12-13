@@ -263,13 +263,13 @@ export class ArenaScene {
             effectiveForce: isAlpha ? getCardEffectiveForceFromView(view, cardId) : undefined,
             highlight,
             disabled,
-            onTap: (anchor) => {
+            onTap: (anchor, pointerType) => {
               if (isSelectableCol) {
                 this.controller.selectColumn(colIdx);
                 return;
               }
-              if (isAlpha) {
-                this.controller.selectHandOrArenaCard(cardId, anchor);
+              if (isAlpha || pointerType === 'mouse') {
+                this.controller.selectHandOrArenaCard(cardId, anchor, pointerType === 'mouse');
               } else {
                 this.controller.inspectCard(cardId, anchor);
               }
@@ -362,9 +362,11 @@ export class ArenaScene {
           height: slot.height - 10,
           instance: inst,
           highlight: snapshot.inspectedCardId === cardId ? 'SELECTED' : 'NONE',
-          onTap: (anchor) => {
+          onTap: (anchor, pointerType) => {
             if (isSelectableSlot) {
               this.controller.selectPowerSlot(slotIdx as PowerSlotIndex);
+            } else if (pointerType === 'mouse') {
+              this.controller.selectHandOrArenaCard(cardId, anchor, true);
             } else {
               this.controller.inspectCard(cardId, anchor);
             }
@@ -1155,7 +1157,10 @@ export class ArenaScene {
         effectiveForce: getCardEffectiveForceFromView(view, cardId),
         highlight,
         disabled,
-        onTap: canDrag ? undefined : (anchor) => this.controller.selectHandOrArenaCard(cardId, anchor),
+        onTap: canDrag
+          ? undefined
+          : (anchor, pointerType) =>
+              this.controller.selectHandOrArenaCard(cardId, anchor, pointerType === 'mouse'),
         onPointerDown: canDrag
           ? (e, anchor) => this.startHandCardPointer(cardId, e, anchor, node, cardX, cardY, cardW, cardH)
           : undefined,
@@ -1307,6 +1312,9 @@ export class ArenaScene {
     cardH: number
   ): void {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType === 'mouse') {
+      this.controller.hoverCard(null);
+    }
     if (this.activeHandDrag) {
       this.cancelHandDrag(false);
     }
@@ -1459,7 +1467,7 @@ export class ArenaScene {
     this.activeHandDrag = null;
 
     if (!drag.isDragging) {
-      this.controller.selectHandOrArenaCard(drag.cardId, drag.anchor);
+      this.controller.selectHandOrArenaCard(drag.cardId, drag.anchor, ev.pointerType === 'mouse');
     } else if (drag.isArmed) {
       this.controller.playCardByDrag(
         drag.cardId,
