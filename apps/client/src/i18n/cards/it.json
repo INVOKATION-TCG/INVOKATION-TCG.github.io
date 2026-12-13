@@ -338,5 +338,269 @@
   "MAWIIT0036": {
     "name": "Tra Due Fiumi",
     "text": "Puoi Allineare un dado di ±2."
+  },
+  "TAKENE0001": {
+    "name": "Discepolo del Bambù",
+    "text": "Un apprendista silenzioso che medita nel cortile esterno."
+  },
+  "TAKENE0002": {
+    "name": "Volpe della Nebbia",
+    "text": "Si muove senza rumore tra il bambù."
+  },
+  "TAKENE0003": {
+    "name": "Shinobi dell'Ombra",
+    "text": "Arena: Quando questo Eroe cade in battaglia, distruggi l'Eroe attaccante."
+  },
+  "TAKENE0004": {
+    "name": "Samurai del Cortile",
+    "text": "Lama disciplinata della scuola silenziosa."
+  },
+  "TAKENE0005": {
+    "name": "Esploratore del Vento",
+    "text": "Arena: Quando questo Eroe cade in battaglia, pesca 1 carta."
+  },
+  "TAKENE0006": {
+    "name": "Duellante dell'Acqua Calma",
+    "text": "Colpisce solo nell'esatto istante dello squilibrio."
+  },
+  "TAKENE0007": {
+    "name": "Ronin Doppia Lama",
+    "text": "Arena: Una volta per turno, dimezza la Forza di un Eroe Alfa bersaglio."
+  },
+  "TAKENE0008": {
+    "name": "Maestro dello Specchio Silenzioso",
+    "text": "Arena: Ogni Eroe Alfa \"Modern\" che comandi guadagna +4F."
+  },
+  "TAKENE0009": {
+    "name": "Shogun dell'Alba",
+    "text": "Guardiano del santuario di bambù."
+  },
+  "TAKENE0010": {
+    "name": "Avanguardia di Takeshi",
+    "text": "Arena: Una volta per turno, puoi Allineare il tuo Dado Blu di ±3."
+  },
+  "TAKENE0011": {
+    "name": "Sensei della Tempesta",
+    "text": "Mano: Scarta questa carta per raddoppiare la Forza di un Eroe Alfa bersaglio fino alla fine del turno."
+  },
+  "TAKENE0012": {
+    "name": "Takeshi Gran Maestro dello Specchio",
+    "text": "Insegna che la vera forza non forza mai il fiume."
+  },
+  "TAKENE0013": {
+    "name": "Araldo della Quiete",
+    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: aggiungilo alla tua mano. Se lo fai, scarta 1 carta."
+  },
+  "TAKENE0014": {
+    "name": "Katana Specchio",
+    "text": "Permanente: L'Eroe bersaglio guadagna +6F e può attaccare due volte per turno."
+  },
+  "TAKENE0015": {
+    "name": "Posizione Fluida",
+    "text": "Permanente: Una volta per turno, l'Eroe bersaglio non può cadere in battaglia. Quando viene mandato all'Arca, pesca 1 carta e scarta 1 carta."
+  },
+  "TAKENE0016": {
+    "name": "Wakizashi della Concentrazione",
+    "text": "Permanente: L'Eroe bersaglio guadagna +10F durante la battaglia."
+  },
+  "TAKENE0017": {
+    "name": "Mercante della Casa da Tè",
+    "text": "Non permanente: Aggiungi 1 Eroe di Livello 1 dal tuo mazzo alla tua mano."
+  },
+  "TAKENE0018": {
+    "name": "Respiro dell'Allineamento",
+    "text": "Allinea uno dei tuoi dadi o dei dadi del tuo Sfidante di ±2."
+  },
+  "TAKENE0019": {
+    "name": "Marea Invertita",
+    "text": "Capovolgi il tuo Dado Rosso e il tuo Dado Blu."
+  },
+  "TAKENE0020": {
+    "name": "Giudizio dello Stagno Calmo",
+    "text": "Non permanente: Durante la Fase di Battaglia, Evoca 1 Eroe dalla tua mano senza usare i dadi."
+  },
+  "TAKENE0021": {
+    "name": "Monaco della Lanterna di Pietra",
+    "text": "Sorveglia il sentiero esterno del giardino silenzioso con respiro calmo."
+  },
+  "TAKENE0022": {
+    "name": "Mercante di Seta di Kyoto",
+    "text": "Non permanente: Scarta 1 carta e pesca 3 carte."
+  },
+  "KEFLAT0001": {
+    "name": "Folletto Olo-Drone",
+    "text": "Unità tattica compatta che pattuglia la torre di vetro."
+  },
+  "KEFLAT0002": {
+    "name": "Segugio dei Circuiti",
+    "text": "Veloce segugio biomeccanico della rete esterna."
+  },
+  "KEFLAT0003": {
+    "name": "Sentinella della Torre di Vetro",
+    "text": "Arena: Quando questo Eroe cade in battaglia, distruggi l'Eroe attaccante."
+  },
+  "KEFLAT0004": {
+    "name": "Analista di Dati",
+    "text": "Calcola ogni probabilità prima di fare una mossa."
+  },
+  "KEFLAT0005": {
+    "name": "Ricognizione di Rete",
+    "text": "Arena: Quando questo Eroe cade in battaglia, pesca 1 carta."
+  },
+  "KEFLAT0006": {
+    "name": "Tattico d'Impulso",
+    "text": "Dirige flussi di energia lungo il pavimento al neon."
+  },
+  "KEFLAT0007": {
+    "name": "Disturbatore di Segnale",
+    "text": "Mano: Una volta per turno, puoi Allineare uno dei tuoi dadi di ±1."
+  },
+  "KEFLAT0008": {
+    "name": "Esecutore Aegis",
+    "text": "Arena: Ogni Eroe Alfa \"Neo Humans\" che comandi guadagna +5F."
+  },
+  "KEFLAT0009": {
+    "name": "Eroe Tecnologico Fuoristrada",
+    "text": "Campione promozionale del circuito Now or Never!"
+  },
+  "KEFLAT0010": {
+    "name": "Stratega di Kefla",
+    "text": "Arena: Una volta per turno, puoi Allineare il tuo Dado Blu di ±3."
+  },
+  "KEFLAT0011": {
+    "name": "Guardiano Mecha Apex",
+    "text": "Pesante protettore autonomo del caveau principale."
+  },
+  "KEFLAT0012": {
+    "name": "Kefla Architetta del Circuito",
+    "text": "Crede che un calcolo impeccabile possa battere il destino stesso."
+  },
+  "KEFLAT0013": {
+    "name": "Araldo della Precisione",
+    "text": "Arena: Evoca un Eroe dall'Arca del tuo Sfidante."
+  },
+  "KEFLAT0014": {
+    "name": "Protocollo Composto",
+    "text": "Permanente: Alla fine di ciascuno dei tuoi turni, metti 1 Segnalino su questa carta. A 3 Segnalini, mandala all'Arca e pesca 2 carte."
+  },
+  "KEFLAT0015": {
+    "name": "Override di Sistema",
+    "text": "Non permanente: Annulla il Power-up o l'Allineatore attivato sotto questa carta."
+  },
+  "KEFLAT0016": {
+    "name": "Acquisizione Ostile",
+    "text": "Non permanente: Prendi il comando di un Eroe Alfa del tuo Sfidante di Livello 4 o inferiore in una Colonna vuota fino alla fine del turno."
+  },
+  "KEFLAT0017": {
+    "name": "Broker Aziendale",
+    "text": "Non permanente: Scarta 1 carta e pesca 3 carte."
+  },
+  "KEFLAT0018": {
+    "name": "Svolta Algoritmica",
+    "text": "Cambia uno dei tuoi Dadi Rossi a 1."
+  },
+  "KEFLAT0019": {
+    "name": "Nucleo di Calibrazione",
+    "text": "Scarta 1 carta, poi Allinea un dado di ±3."
+  },
+  "KEFLAT0020": {
+    "name": "Blackout Statico",
+    "text": "Non permanente: Se il tuo Eroe Alfa non ha Abilità, annulla le Abilità di tutti gli Eroi fino alla fine del turno."
+  },
+  "KEFLAT0021": {
+    "name": "Guardia Drone della Torre",
+    "text": "Mantiene la disciplina del perimetro nell'atrio di vetro."
+  },
+  "KEFLAT0022": {
+    "name": "Broker degli Approvvigionamenti",
+    "text": "Non permanente: Aggiungi 1 Eroe di Livello 1 dal tuo mazzo alla tua mano."
+  },
+  "DEMICR0001": {
+    "name": "Ushabti d'Avorio",
+    "text": "Si risveglia silenziosamente dalle sabbie soleggiate della Duat."
+  },
+  "DEMICR0002": {
+    "name": "Sciacallo del Deserto",
+    "text": "Osserva l'orizzonte del deserto sotto la luce delle stelle."
+  },
+  "DEMICR0003": {
+    "name": "Sentinella dell'Obelisco",
+    "text": "Arca: Una volta per turno, mescola questa carta dalla tua Arca nel tuo mazzo: un Eroe Alfa Archaic bersaglio che comandi guadagna +8F fino alla fine del turno."
+  },
+  "DEMICR0004": {
+    "name": "Guardia della Lancia Solare",
+    "text": "Difende la soglia dorata del tempio."
+  },
+  "DEMICR0005": {
+    "name": "Scriba del Ren Segreto",
+    "text": "Arena: Una volta per turno, guarda 1 carta casuale nella mano del tuo Sfidante."
+  },
+  "DEMICR0006": {
+    "name": "Sentinella Ushabti",
+    "text": "Scolpito in avorio bianco con intarsi di lapislazzuli."
+  },
+  "DEMICR0007": {
+    "name": "Cantore di Heka",
+    "text": "Arena: Una volta per turno, dichiara il nome di una carta; il tuo Sfidante scarta le copie corrispondenti o pesca 2 carte e il turno termina."
+  },
+  "DEMICR0008": {
+    "name": "Sacerdote del Tempio di Maat",
+    "text": "Arena: Ogni Eroe Alfa \"Archaic\" che comandi guadagna +4F."
+  },
+  "DEMICR0009": {
+    "name": "Astronomo di Dendera",
+    "text": "Legge le stelle eterne tracciate sul soffitto del tempio."
+  },
+  "DEMICR0010": {
+    "name": "Sheut l'Ombra Vivente",
+    "text": "Arena: Una volta per turno, puoi Allineare il tuo Dado Blu di ±3."
+  },
+  "DEMICR0011": {
+    "name": "Anubi Specchio della Bilancia",
+    "text": "Mano: Scarta questa carta per raddoppiare la Forza di un Eroe Alfa bersaglio fino alla fine del turno."
+  },
+  "DEMICR0012": {
+    "name": "Faraone del Giorno Venturo",
+    "text": "Integra luce e ombra in silenzioso equilibrio."
+  },
+  "DEMICR0013": {
+    "name": "Araldo della Duat",
+    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: aggiungilo alla tua mano. Se lo fai, scarta 1 carta."
+  },
+  "DEMICR0014": {
+    "name": "Voce del Silenzio",
+    "text": "Non permanente: Il tuo Sfidante non può dichiarare attacchi questo turno."
+  },
+  "DEMICR0015": {
+    "name": "Ritorno dalla Duat",
+    "text": "Non permanente: Riporta un Eroe caduto in questo turno o nel turno precedente nella stessa Colonna."
+  },
+  "DEMICR0016": {
+    "name": "Fenditura della Tempesta di Sabbia",
+    "text": "Non permanente: Rimanda un Eroe non-Alfa da una Colonna del tuo Sfidante nella mano del proprietario, rendendo quella Colonna Discontinua."
+  },
+  "DEMICR0017": {
+    "name": "Scriba dell'Oasi",
+    "text": "Non permanente: Scarta 1 carta e pesca 3 carte."
+  },
+  "DEMICR0018": {
+    "name": "Zodiaco di Dendera",
+    "text": "Allinea uno dei tuoi dadi di ±2."
+  },
+  "DEMICR0019": {
+    "name": "Clessidra dell'Eclissi",
+    "text": "Capovolgi il tuo Dado Rosso e il tuo Dado Blu."
+  },
+  "DEMICR0020": {
+    "name": "Giudizio della Piuma",
+    "text": "Permanente: Una volta per turno, l'Eroe bersaglio non può cadere in battaglia."
+  },
+  "DEMICR0021": {
+    "name": "Guardiano di Arenaria",
+    "text": "Sentinella incrollabile scolpita sotto il colonnato silenzioso del tempio."
+  },
+  "DEMICR0022": {
+    "name": "Carovana del Nilo",
+    "text": "Non permanente: Aggiungi 1 Eroe di Livello 1 dal tuo mazzo alla tua mano."
   }
 }

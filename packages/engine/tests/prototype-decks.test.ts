@@ -98,7 +98,7 @@ describe('Prototype Decks: Takeshi, Kefla, and Demian', () => {
       ...state,
       turnPlayer,
       phase,
-      sequence: { active: false, entries: [], passedBy: [] },
+      sequence: { active: false, entries: [], passedBy: [], unrespondable: false },
       priority: { kind: 'NONE', holder: turnPlayer, pendingAttack: null, pendingFallIds: [], pendingInvokedHeroId: null }
     };
   }

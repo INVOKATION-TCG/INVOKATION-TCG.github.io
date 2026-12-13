@@ -338,5 +338,269 @@
   "MAWIIT0036": {
     "name": "Entre Dos Ríos",
     "text": "Puedes Alinear un dado en ±2."
+  },
+  "TAKENE0001": {
+    "name": "Discípulo del Bambú",
+    "text": "Un aprendiz tranquilo meditando en el patio exterior."
+  },
+  "TAKENE0002": {
+    "name": "Zorro de la Niebla",
+    "text": "Se mueve sin hacer ruido entre el bambú."
+  },
+  "TAKENE0003": {
+    "name": "Shinobi de las Sombras",
+    "text": "Arena: Cuando este Héroe cae en batalla, destruye al Héroe atacante."
+  },
+  "TAKENE0004": {
+    "name": "Samurái del Patio",
+    "text": "Hoja disciplinada de la escuela silenciosa."
+  },
+  "TAKENE0005": {
+    "name": "Explorador del Viento",
+    "text": "Arena: Cuando este Héroe cae en batalla, roba 1 carta."
+  },
+  "TAKENE0006": {
+    "name": "Duelista del Agua Quieta",
+    "text": "Golpea solo en el instante exacto del desequilibrio."
+  },
+  "TAKENE0007": {
+    "name": "Ronin de Dos Hojas",
+    "text": "Arena: Una vez por turno, reduce a la mitad la Fuerza de un Héroe Alfa seleccionado."
+  },
+  "TAKENE0008": {
+    "name": "Maestro del Espejo Silencioso",
+    "text": "Arena: Cada Héroe Alfa \"Modern\" que comandas gana +4F."
+  },
+  "TAKENE0009": {
+    "name": "Shogun del Alba",
+    "text": "Guardián del santuario de bambú."
+  },
+  "TAKENE0010": {
+    "name": "Vanguardia de Takeshi",
+    "text": "Arena: Una vez por turno, puedes Alinear tu Dado Azul en ±3."
+  },
+  "TAKENE0011": {
+    "name": "Sensei de la Tempestad",
+    "text": "Mano: Descarta esta carta para duplicar la Fuerza de un Héroe Alfa seleccionado hasta el final del turno."
+  },
+  "TAKENE0012": {
+    "name": "Takeshi Gran Maestro del Espejo",
+    "text": "Enseña que la verdadera fuerza nunca fuerza el río."
+  },
+  "TAKENE0013": {
+    "name": "Heraldo de la Quietud",
+    "text": "Arena: Una vez por turno, puedes seleccionar un Héroe en tu Arca: añádelo a tu mano. Si lo haces, descarta 1 carta."
+  },
+  "TAKENE0014": {
+    "name": "Katana Espejo",
+    "text": "Permanente: El Héroe seleccionado gana +6F y puede atacar dos veces por turno."
+  },
+  "TAKENE0015": {
+    "name": "Postura Fluida",
+    "text": "Permanente: Una vez por turno, el Héroe seleccionado no puede caer en batalla. Cuando es enviado al Arca, roba 1 carta y descarta 1 carta."
+  },
+  "TAKENE0016": {
+    "name": "Wakizashi de Enfoque",
+    "text": "Permanente: El Héroe seleccionado gana +10F durante la batalla."
+  },
+  "TAKENE0017": {
+    "name": "Mercante de la Casa de Té",
+    "text": "No permanente: Añade 1 Héroe de Nivel 1 de tu mazo a tu mano."
+  },
+  "TAKENE0018": {
+    "name": "Aliento de Alineación",
+    "text": "Alinea uno de tus dados o los dados de tu Desafiante en ±2."
+  },
+  "TAKENE0019": {
+    "name": "Marea Invertida",
+    "text": "Voltea tu Dado Rojo y tu Dado Azul."
+  },
+  "TAKENE0020": {
+    "name": "Juicio del Estanque Quieto",
+    "text": "No permanente: Durante la Fase de Batalla, Invoca 1 Héroe de tu mano sin usar tus dados."
+  },
+  "TAKENE0021": {
+    "name": "Monje de la Linterna de Piedra",
+    "text": "Custodia el sendero exterior del jardín silencioso con respiración serena."
+  },
+  "TAKENE0022": {
+    "name": "Mercante de Seda de Kioto",
+    "text": "No permanente: Descarta 1 carta y roba 3 cartas."
+  },
+  "KEFLAT0001": {
+    "name": "Duende Holo-Dron",
+    "text": "Unidad táctica compacta que patrulla la torre de cristal."
+  },
+  "KEFLAT0002": {
+    "name": "Rastreador de Circuitos",
+    "text": "Sabueso biomecánico veloz de la red exterior."
+  },
+  "KEFLAT0003": {
+    "name": "Centinela de la Torre de Cristal",
+    "text": "Arena: Cuando este Héroe cae en batalla, destruye al Héroe atacante."
+  },
+  "KEFLAT0004": {
+    "name": "Analista de Datos",
+    "text": "Calcula cada probabilidad antes de hacer un movimiento."
+  },
+  "KEFLAT0005": {
+    "name": "Reconocimiento de Red",
+    "text": "Arena: Cuando este Héroe cae en batalla, roba 1 carta."
+  },
+  "KEFLAT0006": {
+    "name": "Táctico de Pulso",
+    "text": "Dirige corrientes de energía por el suelo de neón."
+  },
+  "KEFLAT0007": {
+    "name": "Inhibidor de Señal",
+    "text": "Mano: Una vez por turno, puedes Alinear uno de tus dados en ±1."
+  },
+  "KEFLAT0008": {
+    "name": "Ejecutor Aegis",
+    "text": "Arena: Cada Héroe Alfa \"Neo Humans\" que comandas gana +5F."
+  },
+  "KEFLAT0009": {
+    "name": "Héroe Tecnológico Todoterreno",
+    "text": "Campeón promocional del circuito Now or Never!"
+  },
+  "KEFLAT0010": {
+    "name": "Estratega de Kefla",
+    "text": "Arena: Una vez por turno, puedes Alinear tu Dado Azul en ±3."
+  },
+  "KEFLAT0011": {
+    "name": "Guardián Meca Apex",
+    "text": "Protector autónomo pesado de la bóveda principal."
+  },
+  "KEFLAT0012": {
+    "name": "Kefla Arquitecta del Circuito",
+    "text": "Cree que un cálculo impecable puede superar al destino mismo."
+  },
+  "KEFLAT0013": {
+    "name": "Heraldo de la Precisión",
+    "text": "Arena: Invoca un Héroe desde el Arca de tu Desafiante."
+  },
+  "KEFLAT0014": {
+    "name": "Protocolo Compuesto",
+    "text": "Permanente: Al final de cada uno de tus turnos, coloca 1 Contador sobre esta carta. Con 3 Contadores, envíala al Arca y roba 2 cartas."
+  },
+  "KEFLAT0015": {
+    "name": "Anulación del Sistema",
+    "text": "No permanente: Niega el Power-up o Alineador activado debajo de esta carta."
+  },
+  "KEFLAT0016": {
+    "name": "Adquisición Hostil",
+    "text": "No permanente: Toma el comando de un Héroe Alfa de tu Desafiante de Nivel 4 o menor en una Columna vacía hasta el final del turno."
+  },
+  "KEFLAT0017": {
+    "name": "Corredor Corporativo",
+    "text": "No permanente: Descarta 1 carta y roba 3 cartas."
+  },
+  "KEFLAT0018": {
+    "name": "Cambio Algorítmico",
+    "text": "Cambia uno de tus Dados Rojos a 1."
+  },
+  "KEFLAT0019": {
+    "name": "Núcleo de Calibración",
+    "text": "Descarta 1 carta, luego Alinea un dado en ±3."
+  },
+  "KEFLAT0020": {
+    "name": "Apagón Estático",
+    "text": "No permanente: Si tu Héroe Alfa no tiene Habilidad, niega las Habilidades de todos los Héroes hasta el final del turno."
+  },
+  "KEFLAT0021": {
+    "name": "Guardia Dron de la Torre",
+    "text": "Mantiene la disciplina del perímetro dentro del atrio de cristal."
+  },
+  "KEFLAT0022": {
+    "name": "Corredor de Adquisiciones",
+    "text": "No permanente: Añade 1 Héroe de Nivel 1 de tu mazo a tu mano."
+  },
+  "DEMICR0001": {
+    "name": "Ushabti de Marfil",
+    "text": "Despierta en silencio desde las arenas soleadas de la Duat."
+  },
+  "DEMICR0002": {
+    "name": "Chacal del Desierto",
+    "text": "Vigila el horizonte del desierto bajo la luz de las estrellas."
+  },
+  "DEMICR0003": {
+    "name": "Vigía del Obelisco",
+    "text": "Arca: Una vez por turno, baraja esta carta de tu Arca en tu mazo: un Héroe Alfa Archaic seleccionado que comandas gana +8F hasta el final del turno."
+  },
+  "DEMICR0004": {
+    "name": "Guardia de la Lanza Solar",
+    "text": "Defiende el umbral dorado del templo."
+  },
+  "DEMICR0005": {
+    "name": "Escriba del Ren Secreto",
+    "text": "Arena: Una vez por turno, mira 1 carta al azar de la mano de tu Desafiante."
+  },
+  "DEMICR0006": {
+    "name": "Centinela Ushabti",
+    "text": "Tallado en marfil blanco con incrustaciones de lapislázuli."
+  },
+  "DEMICR0007": {
+    "name": "Cantor de Heka",
+    "text": "Arena: Una vez por turno, declara el nombre de una carta; tu Desafiante descarta copias coincidentes o roba 2 cartas y tu turno termina."
+  },
+  "DEMICR0008": {
+    "name": "Sacerdote del Templo de Maat",
+    "text": "Arena: Cada Héroe Alfa \"Archaic\" que comandas gana +4F."
+  },
+  "DEMICR0009": {
+    "name": "Astrónomo de Dendera",
+    "text": "Lee las estrellas eternas trazadas en el techo del templo."
+  },
+  "DEMICR0010": {
+    "name": "Sheut la Sombra Viva",
+    "text": "Arena: Una vez por turno, puedes Alinear tu Dado Azul en ±3."
+  },
+  "DEMICR0011": {
+    "name": "Anubis Espejo de la Balanza",
+    "text": "Mano: Descarta esta carta para duplicar la Fuerza de un Héroe Alfa seleccionado hasta el final del turno."
+  },
+  "DEMICR0012": {
+    "name": "Faraón del Día Venidero",
+    "text": "Integra luz y sombra en silencioso equilibrio."
+  },
+  "DEMICR0013": {
+    "name": "Heraldo de la Duat",
+    "text": "Arena: Una vez por turno, puedes seleccionar un Héroe en tu Arca: añádelo a tu mano. Si lo haces, descarta 1 carta."
+  },
+  "DEMICR0014": {
+    "name": "Voz del Silencio",
+    "text": "No permanente: Tu Desafiante no puede declarar ataques este turno."
+  },
+  "DEMICR0015": {
+    "name": "Regreso desde la Duat",
+    "text": "No permanente: Devuelve un Héroe que cayó este turno o el turno anterior a la misma Columna."
+  },
+  "DEMICR0016": {
+    "name": "Grieta de la Tormenta de Arena",
+    "text": "No permanente: Devuelve a la mano de su dueño un Héroe no-Alfa de una Columna de tu Desafiante, volviendo esa Columna Discontinua."
+  },
+  "DEMICR0017": {
+    "name": "Escriba del Oasis",
+    "text": "No permanente: Descarta 1 carta y roba 3 cartas."
+  },
+  "DEMICR0018": {
+    "name": "Zodíaco de Dendera",
+    "text": "Alinea uno de tus dados en ±2."
+  },
+  "DEMICR0019": {
+    "name": "Reloj de Arena del Eclipse",
+    "text": "Voltea tu Dado Rojo y tu Dado Azul."
+  },
+  "DEMICR0020": {
+    "name": "Juicio de la Pluma",
+    "text": "Permanente: Una vez por turno, el Héroe seleccionado no puede caer en batalla."
+  },
+  "DEMICR0021": {
+    "name": "Guardián de Arenisca",
+    "text": "Centinela inquebrantable tallado bajo la columnata silenciosa del templo."
+  },
+  "DEMICR0022": {
+    "name": "Caravana del Nilo",
+    "text": "No permanente: Añade 1 Héroe de Nivel 1 de tu mazo a tu mano."
   }
 }

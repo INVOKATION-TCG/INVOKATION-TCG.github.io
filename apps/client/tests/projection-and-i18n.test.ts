@@ -80,9 +80,9 @@ describe('2.5D Projection & English i18n', () => {
     expect(getMessages('it').rollDice).not.toBe(getMessages('en').rollDice);
   });
 
-  it('covers all 85 cards in ES and IT card translation files', () => {
+  it('covers all 151 cards in ES and IT card translation files', () => {
     const allCards = getAllCardDefinitions();
-    expect(allCards).toHaveLength(85);
+    expect(allCards).toHaveLength(151);
     for (const def of allCards) {
       for (const loc of ['en', 'es', 'it'] as const) {
         const entry = RAW_CARD_LOCALES[loc][def.code];
