@@ -133,6 +133,23 @@ export interface ClientSnapshot {
   devAiCards: Record<string, CardInstance>;
 }
 
+export interface MatchReplayMove {
+  playerId: PlayerId;
+  move: Move;
+}
+
+export interface MatchReplayPayload {
+  format: 'invokation-replay-v1';
+  appVersion: string;
+  exportedAt: string;
+  seed: number;
+  p1DeckId: string;
+  p2DeckId: string;
+  deferOpeningChoice: boolean;
+  bluffMode: { p1: boolean; p2: boolean };
+  moves: MatchReplayMove[];
+}
+
 export interface MatchController {
   getSnapshot(): ClientSnapshot;
   subscribe(listener: (snapshot: ClientSnapshot) => void): () => void;
@@ -175,5 +192,7 @@ export interface MatchController {
   passPriority(): void;
   toggleDevRevealAiHand(): void;
   openDevAiHandModal(): void;
+  exportMatchReplay(): string | null;
+  importMatchReplay(rawJson: string): { ok: boolean; error?: string };
   dispose(): void;
 }

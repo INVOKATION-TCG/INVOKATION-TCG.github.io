@@ -1130,4 +1130,53 @@ describe('ClientMatchController', () => {
     expect(foundSeed).toBeGreaterThan(0);
     ctrl.dispose();
   });
+
+  it('exports and imports deterministic MatchReplayPayload JSON cleanly (#53)', () => {
+    const src = new ClientMatchController({ aiDelayMs: 0 });
+    src.setDeckSelection('amazonica-force', 'mages-wisdom');
+    src.startMatch(777);
+    let snap = src.getSnapshot();
+    if (snap.humanView!.phase === 'TURN_0') {
+      src.chooseFirstPlayer('p1');
+      snap = src.getSnapshot();
+    }
+    while (snap.aiThinking) {
+      src.stepAiOnce();
+      snap = src.getSnapshot();
+    }
+    if (snap.humanView!.phase === 'DICE' && !snap.humanView!.dice.rolledThisTurn) {
+      src.rollDice();
+      snap = src.getSnapshot();
+    }
+    while (snap.aiThinking) {
+      src.stepAiOnce();
+      snap = src.getSnapshot();
+    }
+    if (snap.humanView!.phase === 'DICE') {
+      src.advancePhase();
+      snap = src.getSnapshot();
+      while (snap.aiThinking) {
+        src.stepAiOnce();
+        snap = src.getSnapshot();
+      }
+    }
+
+    const replayJson = src.exportMatchReplay();
+    expect(replayJson).not.toBeNull();
+    const expectedView = src.getSnapshot().humanView!;
+
+    const dst = new ClientMatchController({ aiDelayMs: 0 });
+    const res = dst.importMatchReplay(replayJson!);
+    expect(res.ok).toBe(true);
+    const restoredView = dst.getSnapshot().humanView!;
+    expect(restoredView.turnNumber).toBe(expectedView.turnNumber);
+    expect(restoredView.phase).toBe(expectedView.phase);
+    expect(restoredView.dice.redValue).toBe(expectedView.dice.redValue);
+    expect(restoredView.dice.blueValue).toBe(expectedView.dice.blueValue);
+    expect(restoredView.self.hand).toEqual(expectedView.self.hand);
+
+    expect(dst.importMatchReplay('{bad json').ok).toBe(false);
+    src.dispose();
+    dst.dispose();
+  });
 });

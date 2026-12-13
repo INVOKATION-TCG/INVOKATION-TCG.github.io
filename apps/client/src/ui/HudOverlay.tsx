@@ -46,6 +46,7 @@ interface StingerState {
 
 export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const [logOpen, setLogOpen] = useState(false);
+  const [replayCopied, setReplayCopied] = useState(false);
   const [musicVolume, setMusicVolume] = useState(() => Math.round(soundManager.getMusicVolume() * 100));
   const [sfxVolume, setSfxVolume] = useState(() => Math.round(soundManager.getSfxVolume() * 100));
   const [stinger, setStinger] = useState<StingerState | null>(null);
@@ -392,6 +393,31 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                 Inspect AI Cards ({snapshot.devAiHandIds.length})
               </button>
             )}
+
+            <button
+              type="button"
+              class="ghost-btn settings-action-btn"
+              onClick={() => {
+                const json = controller.exportMatchReplay();
+                if (!json) return;
+                void navigator.clipboard?.writeText?.(json).catch(() => {});
+                try {
+                  const blob = new Blob([json], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `invokation-replay-t${view.turnNumber}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                } catch {
+                  // Native shell may not support blob anchor downloads; clipboard still works
+                }
+                setReplayCopied(true);
+                window.setTimeout(() => setReplayCopied(false), 2000);
+              }}
+            >
+              {replayCopied ? t.exportReplayCopied : t.exportReplay}
+            </button>
 
             <hr class="settings-divider" />
 

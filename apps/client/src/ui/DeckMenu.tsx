@@ -216,6 +216,20 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                 {t.exitApp}
               </button>
             )}
+            <button
+              type="button"
+              class="ghost-btn"
+              onClick={() => {
+                const raw = window.prompt(t.importReplayPrompt);
+                if (!raw || !raw.trim()) return;
+                const res = controller.importMatchReplay(raw);
+                if (!res.ok) {
+                  window.alert(`${t.importReplayError}${res.error ? `: ${res.error}` : ''}`);
+                }
+              }}
+            >
+              {t.importReplay}
+            </button>
           </div>
         </footer>
       </section>

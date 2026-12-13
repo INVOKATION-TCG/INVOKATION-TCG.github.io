@@ -18,6 +18,7 @@ import {
   type PowerSlotIndex
 } from '@invokation/engine';
 import { soundManager, getMusicStageForLevel } from '../audio/sound-manager.js';
+import { APP_VERSION } from '../config/version.js';
 import { getLocalizedCard, getMessages, setActiveLocale, type LocaleCode } from '../i18n/index.js';
 import { loadUserPreferences, saveUserPreferences, type AiPacingSpeed } from './user-preferences.js';
 import type {
@@ -25,6 +26,8 @@ import type {
   ClientSnapshot,
   InteractionSelectionState,
   MatchController,
+  MatchReplayMove,
+  MatchReplayPayload,
   PendingExplosionEvent,
   ScreenAnchor,
   UiLogEntry
@@ -58,6 +61,8 @@ export class ClientMatchController implements MatchController {
   private pendingDropPowerSlot: PowerSlotIndex | null = null;
   private matchSessionSeq = 0;
   private lastRevealedLogSeq = 0;
+  private replayMeta: Omit<MatchReplayPayload, 'exportedAt' | 'moves'> | null = null;
+  private replayMoves: MatchReplayMove[] = [];
 
   constructor(options?: { aiDelayMs?: number }) {
     this.explicitAiDelayMs = options?.aiDelayMs;
@@ -137,12 +142,24 @@ export class ClientMatchController implements MatchController {
     this.pendingDropPowerSlot = null;
     const p1Deck = getDeckRecipe(this.snapshot.selectedPlayerDeckId);
     const p2Deck = getDeckRecipe(this.snapshot.selectedAiDeckId);
+    const deferOpeningChoice = this.aiDelayMs > 0;
+    const bluffMode = { p1: this.snapshot.bluffEnabled, p2: false };
+    this.replayMeta = {
+      format: 'invokation-replay-v1',
+      appVersion: APP_VERSION,
+      seed,
+      p1DeckId: p1Deck.id,
+      p2DeckId: p2Deck.id,
+      deferOpeningChoice,
+      bluffMode
+    };
+    this.replayMoves = [];
     const state = createMatch({
       seed,
       p1Deck,
       p2Deck,
-      deferOpeningChoice: this.aiDelayMs > 0,
-      bluffMode: { p1: this.snapshot.bluffEnabled, p2: false }
+      deferOpeningChoice,
+      bluffMode
     });
     this.matchState = state;
     const nextSessionId = ++this.matchSessionSeq;
@@ -322,6 +339,99 @@ export class ClientMatchController implements MatchController {
       inspectedAnchor: null,
       selection: { kind: 'DEV_AI_HAND' }
     });
+  }
+
+  exportMatchReplay(): string | null {
+    if (!this.matchState || !this.replayMeta) return null;
+    const payload: MatchReplayPayload = {
+      ...this.replayMeta,
+      exportedAt: new Date().toISOString(),
+      moves: this.replayMoves.map((m) => ({ playerId: m.playerId, move: m.move }))
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  importMatchReplay(rawJson: string): { ok: boolean; error?: string } {
+    try {
+      const parsed = JSON.parse(rawJson) as Partial<MatchReplayPayload>;
+      if (
+        !parsed ||
+        parsed.format !== 'invokation-replay-v1' ||
+        typeof parsed.seed !== 'number' ||
+        typeof parsed.p1DeckId !== 'string' ||
+        typeof parsed.p2DeckId !== 'string' ||
+        !Array.isArray(parsed.moves)
+      ) {
+        return { ok: false, error: 'Unsupported or malformed replay payload' };
+      }
+
+      this.clearAiTimer();
+      this.clearIntroTimer();
+      this.clearAiCalloutTimer();
+      this.pendingNextAiDelayMs = null;
+      this.logSeqCounter = 0;
+      this.pausedLog = [];
+      this.pendingDropPowerSlot = null;
+
+      const p1Deck = getDeckRecipe(parsed.p1DeckId);
+      const p2Deck = getDeckRecipe(parsed.p2DeckId);
+      const deferOpeningChoice = Boolean(parsed.deferOpeningChoice);
+      const bluffMode = {
+        p1: Boolean(parsed.bluffMode?.p1),
+        p2: Boolean(parsed.bluffMode?.p2)
+      };
+
+      let state = createMatch({
+        seed: parsed.seed,
+        p1Deck,
+        p2Deck,
+        deferOpeningChoice,
+        bluffMode
+      });
+      const recorded: MatchReplayMove[] = [];
+      for (const step of parsed.moves) {
+        if (!step || (step.playerId !== 'p1' && step.playerId !== 'p2') || !step.move) {
+          return { ok: false, error: 'Invalid move entry in replay' };
+        }
+        state = applyMove(state, step.playerId, step.move);
+        recorded.push({ playerId: step.playerId, move: step.move });
+      }
+
+      this.matchState = state;
+      this.lastRevealedLogSeq = state.log.length;
+      this.replayMeta = {
+        format: 'invokation-replay-v1',
+        appVersion: parsed.appVersion ?? APP_VERSION,
+        seed: parsed.seed,
+        p1DeckId: p1Deck.id,
+        p2DeckId: p2Deck.id,
+        deferOpeningChoice,
+        bluffMode
+      };
+      this.replayMoves = recorded;
+      const nextSessionId = ++this.matchSessionSeq;
+      this.emit({
+        hasUsedDragPlay: false,
+        revealedOpponentCard: null,
+        matchSessionId: nextSessionId,
+        openingIntroActive: false,
+        aiCallout: null,
+        selectedPlayerDeckId: p1Deck.id,
+        selectedAiDeckId: p2Deck.id
+      });
+      this.syncFromMatchState(null, this.computeDefaultSelection(state), [
+        {
+          seq: ++this.logSeqCounter,
+          turn: state.turnNumber,
+          text: `Loaded replay (${recorded.length} moves · Turn ${state.turnNumber} · ${state.phase}).`,
+          actor: 'SYSTEM'
+        }
+      ]);
+      this.scheduleAiIfNeeded();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Failed to load replay JSON' };
+    }
   }
 
   private computeDevAiMirror(
@@ -1171,6 +1281,7 @@ export class ClientMatchController implements MatchController {
 
       const nextState = applyMove(prevState, playerId, move);
       this.matchState = nextState;
+      this.replayMoves.push({ playerId, move });
 
       let explosion: PendingExplosionEvent | null = null;
       if (prevState.priority.kind === 'PRE_ATTACK') {

@@ -29,6 +29,11 @@ export interface LocaleMessages {
   rematch: string;
   backToMenu: string;
   exitApp: string;
+  exportReplay: string;
+  exportReplayCopied: string;
+  importReplay: string;
+  importReplayPrompt: string;
+  importReplayError: string;
   optionsTitle: string;
   languageLabel: string;
   languageHint: string;
