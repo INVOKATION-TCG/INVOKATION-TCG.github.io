@@ -961,14 +961,13 @@ describe('ClientMatchController', () => {
     ctrl.setDeckSelection('amazonica-force', 'mages-wisdom');
     expect(ctrl.getSnapshot().devRevealAiHand).toBe(false);
 
-    // Find a seed where p1 wins opening roll, starts with Little Amazonica (AMFOIT0002) and Red <= 2
     let foundSeed = 0;
-    for (let seed = 1; seed <= 200; seed++) {
+    for (let seed = 1; seed <= 300; seed++) {
       ctrl.startMatch(seed);
       const snap = ctrl.getSnapshot();
       if (snap.humanView!.openingRoll!.winner !== 'p1') continue;
       ctrl.chooseFirstPlayer('p1');
-      ctrl.toggleBluffMode();
+      if (ctrl.getSnapshot().bluffEnabled) ctrl.toggleBluffMode();
       ctrl.rollDice();
       let s = ctrl.getSnapshot();
       while (s.aiThinking) {
@@ -983,46 +982,67 @@ describe('ClientMatchController', () => {
           s = ctrl.getSnapshot();
         }
       }
+      if (s.humanView!.dice.redValue > 1 || s.humanView!.dice.blueValue < 2) continue;
+
       const hasLittle = s.humanView!.self.hand.find(
         (id) => s.humanView!.visibleCards[id]?.definitionCode === 'AMFOIT0002'
       );
-      if (hasLittle && s.humanLegalMoves.some((d) => d.move.type === 'INVOKE_HERO' && d.move.cardInstanceId === hasLittle)) {
-        foundSeed = seed;
-        ctrl.selectHandOrArenaCard(hasLittle);
-        let snapAfter = ctrl.getSnapshot();
-        if (snapAfter.selection.kind === 'CHOOSE_CARD_ACTION') {
-          ctrl.selectCardActionKind(hasLittle, 'INVOKE');
-          snapAfter = ctrl.getSnapshot();
-        }
-        if (snapAfter.selection.kind === 'SELECT_COLUMN') {
-          ctrl.selectColumn(snapAfter.selection.validColumns[0]!);
-          snapAfter = ctrl.getSnapshot();
-        }
-        while (snapAfter.aiThinking) {
-          ctrl.stepAiOnce();
-          snapAfter = ctrl.getSnapshot();
-        }
-        // Now activate Little Amazonica's Arena skill
-        ctrl.selectHandOrArenaCard(hasLittle);
-        snapAfter = ctrl.getSnapshot();
-        if (snapAfter.selection.kind === 'CHOOSE_CARD_ACTION') {
-          const skillOpt = snapAfter.selection.options.find((o) => o.move.type === 'ACTIVATE_HERO_SKILL');
-          if (skillOpt) ctrl.chooseEffectOption(skillOpt);
-        }
-        snapAfter = ctrl.getSnapshot();
-        while (snapAfter.aiThinking) {
-          ctrl.stepAiOnce();
-          snapAfter = ctrl.getSnapshot();
-        }
-        expect(snapAfter.revealedOpponentCard).not.toBeNull();
-        expect(snapAfter.inspectedCardId).toBe(snapAfter.revealedOpponentCard!.instanceId);
-        expect(snapAfter.humanView!.visibleCards[snapAfter.inspectedCardId!]).toBeUndefined();
+      const lv1Move = s.humanLegalMoves.find((d) => d.move.type === 'INVOKE_HERO');
+      if (!hasLittle || !lv1Move || lv1Move.move.type !== 'INVOKE_HERO') continue;
 
-        ctrl.inspectCard(null);
-        expect(ctrl.getSnapshot().inspectedCardId).toBeNull();
-        expect(ctrl.getSnapshot().revealedOpponentCard).toBeNull();
-        break;
+      foundSeed = seed;
+      // Invoke Lv1 first, then Lv2 Little Amazonica
+      ctrl.selectHandOrArenaCard(lv1Move.move.cardInstanceId);
+      let snapAfter = ctrl.getSnapshot();
+      if (snapAfter.selection.kind === 'CHOOSE_CARD_ACTION') {
+        ctrl.selectCardActionKind(lv1Move.move.cardInstanceId, 'INVOKE');
+        snapAfter = ctrl.getSnapshot();
       }
+      if (snapAfter.selection.kind === 'SELECT_COLUMN') {
+        ctrl.selectColumn(snapAfter.selection.validColumns[0]!);
+        snapAfter = ctrl.getSnapshot();
+      }
+      while (snapAfter.aiThinking) {
+        ctrl.stepAiOnce();
+        snapAfter = ctrl.getSnapshot();
+      }
+
+      ctrl.selectHandOrArenaCard(hasLittle);
+      snapAfter = ctrl.getSnapshot();
+      if (snapAfter.selection.kind === 'CHOOSE_CARD_ACTION') {
+        ctrl.selectCardActionKind(hasLittle, 'INVOKE');
+        snapAfter = ctrl.getSnapshot();
+      }
+      if (snapAfter.selection.kind === 'SELECT_COLUMN') {
+        ctrl.selectColumn(snapAfter.selection.validColumns[0]!);
+        snapAfter = ctrl.getSnapshot();
+      }
+      while (snapAfter.aiThinking) {
+        ctrl.stepAiOnce();
+        snapAfter = ctrl.getSnapshot();
+      }
+
+      // Now activate Little Amazonica's Arena skill
+      ctrl.selectHandOrArenaCard(hasLittle);
+      snapAfter = ctrl.getSnapshot();
+      if (snapAfter.selection.kind === 'CHOOSE_CARD_ACTION') {
+        const skillOpt = snapAfter.selection.options.find((o) => o.move.type === 'ACTIVATE_HERO_SKILL');
+        expect(skillOpt).toBeDefined();
+        ctrl.chooseEffectOption(skillOpt!);
+      }
+      snapAfter = ctrl.getSnapshot();
+      while (snapAfter.aiThinking) {
+        ctrl.stepAiOnce();
+        snapAfter = ctrl.getSnapshot();
+      }
+      expect(snapAfter.revealedOpponentCard).not.toBeNull();
+      expect(snapAfter.inspectedCardId).toBe(snapAfter.revealedOpponentCard!.instanceId);
+      expect(snapAfter.humanView!.visibleCards[snapAfter.inspectedCardId!]).toBeUndefined();
+
+      ctrl.inspectCard(null);
+      expect(ctrl.getSnapshot().inspectedCardId).toBeNull();
+      expect(ctrl.getSnapshot().revealedOpponentCard).toBeNull();
+      break;
     }
 
     expect(foundSeed).toBeGreaterThan(0);
