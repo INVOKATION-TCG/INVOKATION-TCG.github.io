@@ -286,6 +286,9 @@ export class ArenaScene {
             onTextureLoaded: () => this.rerenderLast()
           });
           node.position.set(slot.x, slot.y - stackIdx * 10);
+          if (snapshot.hoveredCardId === cardId || snapshot.inspectedCardId === cardId) {
+            node.alpha = 0;
+          }
           this.cardsLayer.addChild(node);
         });
 
@@ -383,6 +386,9 @@ export class ArenaScene {
           onTextureLoaded: () => this.rerenderLast()
         });
         node.position.set(slot.x + idx * 4, slot.y - idx * 6);
+        if (snapshot.hoveredCardId === cardId || snapshot.inspectedCardId === cardId) {
+          node.alpha = 0;
+        }
         this.cardsLayer.addChild(node);
       });
     }
@@ -1179,6 +1185,8 @@ export class ArenaScene {
       if (this.activeHandDrag?.isDragging && this.activeHandDrag.cardId === cardId) {
         node.alpha = 0.22;
         this.activeHandDrag.sourceNode = node;
+      } else if (snapshot.hoveredCardId === cardId || snapshot.inspectedCardId === cardId) {
+        node.alpha = 0;
       }
       this.cardsLayer.addChild(node);
     }
