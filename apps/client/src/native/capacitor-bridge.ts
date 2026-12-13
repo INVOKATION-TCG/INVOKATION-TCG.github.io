@@ -29,6 +29,32 @@ export function handleBackAction(controller: MatchController): 'HANDLED' | 'EXIT
 }
 
 /**
+ * Returns true when running inside a Capacitor native shell (e.g. Android APK).
+ */
+export function isNativeApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
+/**
+ * Exits the Capacitor native application when running on Android/iOS.
+ * Safely resolves to false in standard browsers and Node tests.
+ */
+export async function exitNativeApp(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  try {
+    const { Capacitor } = await import('@capacitor/core');
+    if (!Capacitor.isNativePlatform()) return false;
+    const { App: CapApp } = await import('@capacitor/app');
+    await CapApp.exitApp();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Attaches Capacitor's native Android hardware Back listener when running inside
  * the Capacitor native shell. Safely no-ops on standard browsers and Node tests.
  */

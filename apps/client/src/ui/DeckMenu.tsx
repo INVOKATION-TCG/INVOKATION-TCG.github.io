@@ -7,6 +7,7 @@ import {
   getLocalizedCard,
   getMessages
 } from '../i18n/index.js';
+import { exitNativeApp, isNativeApp } from '../native/capacitor-bridge.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 
 interface DeckMenuProps {
@@ -204,6 +205,15 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                 onClick={() => controller.startMatch()}
               >
                 {t.startMatch}
+              </button>
+            )}
+            {isNativeApp() && (
+              <button
+                type="button"
+                class="ghost-btn"
+                onClick={() => void exitNativeApp()}
+              >
+                {t.exitApp}
               </button>
             )}
           </div>

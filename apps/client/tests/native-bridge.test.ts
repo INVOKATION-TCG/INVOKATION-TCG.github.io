@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handleBackAction, registerNativeListeners } from '../src/native/capacitor-bridge.js';
+import { exitNativeApp, handleBackAction, isNativeApp, registerNativeListeners } from '../src/native/capacitor-bridge.js';
 import { ClientMatchController } from '../src/state/match-controller.js';
 
 describe('Capacitor Native Back Navigation Bridge', () => {
@@ -61,5 +61,10 @@ describe('Capacitor Native Back Navigation Bridge', () => {
     expect(typeof cleanup).toBe('function');
     cleanup();
     controller.dispose();
+  });
+
+  it('reports non-native and safely no-ops exitNativeApp on Web/Node (#45)', async () => {
+    expect(isNativeApp()).toBe(false);
+    await expect(exitNativeApp()).resolves.toBe(false);
   });
 });

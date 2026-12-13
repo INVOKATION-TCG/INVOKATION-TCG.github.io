@@ -28,6 +28,7 @@ export interface LocaleMessages {
   surrenderBtn: string;
   rematch: string;
   backToMenu: string;
+  exitApp: string;
   optionsTitle: string;
   languageLabel: string;
   languageHint: string;
