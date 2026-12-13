@@ -1,0 +1,23 @@
+Code,Category,Quantity,Name,Original Text,ENG text,Type,Level,Civilization,Force,Hero Skill?,Copyright
+DEMICR0001,Hero,2,Ivory Ushabti,,"Awakens quietly from the sunlit sands of the Duat.",Guardian (GRD),1,Archaic (ARC),4,no,© 2026 JUAN MANUEL RIOS
+DEMICR0002,Hero,2,Desert Jackal,,"Watches the desert horizon under starlight.",Beast (BST),1,Archaic (ARC),5,no,© 2026 JUAN MANUEL RIOS
+DEMICR0003,Hero,1,Obelisk Watcher,,"Arena: When this Hero falls in battle, destroy the attacking Hero.",Guardian (GRD),1,Archaic (ARC),3,YES,© 2026 JUAN MANUEL RIOS
+DEMICR0004,Hero,3,Solar Spear Guard,,"Defends the golden threshold of the temple.",Warrior (WAR),2,Archaic (ARC),12,no,© 2026 JUAN MANUEL RIOS
+DEMICR0005,Hero,2,Scribe of the Secret Ren,,"Arena: Once per turn, look at 1 random card in your Challenger's hand.",Mage (MAG),2,Archaic (ARC),9,YES,© 2026 JUAN MANUEL RIOS
+DEMICR0006,Hero,2,Ushabti Sentinel,,"Carved in white ivory and inlaid with lapis lazuli.",Guardian (GRD),3,Archaic (ARC),16,no,© 2026 JUAN MANUEL RIOS
+DEMICR0007,Hero,1,Chanter of Heka,,"Arena: Once per turn, declare a card name; your Challenger discards matches or draws 2 and ends turn.",Mage (MAG),3,Archaic (ARC),14,YES,© 2026 JUAN MANUEL RIOS
+DEMICR0008,Hero,1,Temple Priest of Maat,,"Arena: Each ""Archaic"" Alpha Hero you command gains +4F.",Guardian (GRD),4,Archaic (ARC),25,YES,© 2026 JUAN MANUEL RIOS
+DEMICR0009,Hero,2,Astronomer of Dendera,,"Reads the eternal stars mapped on the temple ceiling.",Mage (MAG),5,Archaic (ARC),34,no,© 2026 JUAN MANUEL RIOS
+DEMICR0010,Hero,1,Sheut the Living Shadow,,"Arena: Once per turn, you can Align your Blue Die by ±3.",Mage (MAG),6,Archaic (ARC),44,YES,© 2026 JUAN MANUEL RIOS
+DEMICR0011,Hero,1,Anubis Mirror of the Scales,,"Hand: Discard this card to double a targeted Alpha Hero's Force until end of turn.",Guardian (GRD),7,Archaic (ARC),53,YES,© 2026 JUAN MANUEL RIOS
+DEMICR0012,Hero,1,Pharaoh of Day-Forthcoming,,"Integrates light and shadow in silent balance.",Herald (HRA),8,Archaic (ARC),66,no,© 2026 JUAN MANUEL RIOS
+DEMICR0013,Hero,1,Herald of the Duat,,"Arena: Once per turn, you can target a Hero in your Ark: add it to your hand. If you do, discard 1 card.",Herald (HRA),1,Archaic (ARC),0,YES,© 2026 JUAN MANUEL RIOS
+DEMICR0014,Power-up,2,Voice of Silence,,"Non-permanent: Your Challenger cannot declare attacks this turn.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+DEMICR0015,Power-up,2,Return from the Duat,,"Non-permanent: Return a Hero that fell this or previous turn to the same Column.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+DEMICR0016,Power-up,1,Mirror Veto,,"Non-permanent: Negate and destroy a targeted card in the Arena.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+DEMICR0017,Power-up,1,Scribe of the Oasis,,"Non-permanent: Discard 1 card and draw 3 cards.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+DEMICR0018,Aligner,3,Zodiac of Dendera,,"Align one of your dice by ±2.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+DEMICR0019,Aligner,3,Eclipse Hourglass,,"Flip your Red Die and Blue Die.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+DEMICR0020,Power-up,1,Judgment of the Feather,,"Permanent: Once per turn, the targeted Hero cannot fall in battle.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS
+DEMICR0021,Hero,2,Sandstone Guardian,,"Unwavering sentinel carved beneath the silent temple colonnade.",Guardian (GRD),4,Archaic (ARC),25,no,© 2026 JUAN MANUEL RIOS
+DEMICR0022,Power-up,3,Caravan of the Nile,,"Non-permanent: Add 1 Level 1 Hero from your deck to your hand.",N/A,N/A,N/A,N/A,N/A,© 2026 JUAN MANUEL RIOS

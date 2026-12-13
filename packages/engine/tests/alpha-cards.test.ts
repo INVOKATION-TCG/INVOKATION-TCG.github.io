@@ -42,7 +42,7 @@ describe('US4: Card Catalog Integrity & Representative Alpha Subset Effects', ()
     const cards = getAllCardDefinitions();
     const decks = getAllDeckRecipes();
     expect(cards.length).toBeGreaterThanOrEqual(85);
-    expect(decks).toHaveLength(3);
+    expect(decks).toHaveLength(6);
     for (const deck of decks) {
       const res = validateDeckRecipe(deck);
       expect(res.valid, `${deck.id}: ${res.errors.join(', ')}`).toBe(true);

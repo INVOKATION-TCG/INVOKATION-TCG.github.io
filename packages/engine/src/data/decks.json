@@ -400,5 +400,287 @@
         "quantity": 2
       }
     ]
+  },
+  {
+    "id": "takeshi-neo-blade",
+    "name": "Silent Mirror",
+    "cards": [
+      {
+        "code": "TAKENE0001",
+        "quantity": 2
+      },
+      {
+        "code": "TAKENE0002",
+        "quantity": 2
+      },
+      {
+        "code": "TAKENE0003",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0004",
+        "quantity": 3
+      },
+      {
+        "code": "TAKENE0005",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0006",
+        "quantity": 3
+      },
+      {
+        "code": "TAKENE0007",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0008",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0009",
+        "quantity": 3
+      },
+      {
+        "code": "TAKENE0010",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0011",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0012",
+        "quantity": 2
+      },
+      {
+        "code": "TAKENE0013",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0014",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0015",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0016",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0017",
+        "quantity": 3
+      },
+      {
+        "code": "TAKENE0018",
+        "quantity": 3
+      },
+      {
+        "code": "TAKENE0019",
+        "quantity": 2
+      },
+      {
+        "code": "TAKENE0020",
+        "quantity": 1
+      },
+      {
+        "code": "TAKENE0021",
+        "quantity": 3
+      },
+      {
+        "code": "TAKENE0022",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "kefla-atlantean-tide",
+    "name": "Corporate Strategy",
+    "cards": [
+      {
+        "code": "KEFLAT0001",
+        "quantity": 2
+      },
+      {
+        "code": "KEFLAT0002",
+        "quantity": 2
+      },
+      {
+        "code": "KEFLAT0003",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0004",
+        "quantity": 3
+      },
+      {
+        "code": "KEFLAT0005",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0006",
+        "quantity": 3
+      },
+      {
+        "code": "KEFLAT0007",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0008",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0009",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0010",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0011",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0012",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0013",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0014",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0015",
+        "quantity": 2
+      },
+      {
+        "code": "KEFLAT0016",
+        "quantity": 1
+      },
+      {
+        "code": "KEFLAT0017",
+        "quantity": 2
+      },
+      {
+        "code": "KEFLAT0018",
+        "quantity": 2
+      },
+      {
+        "code": "KEFLAT0019",
+        "quantity": 3
+      },
+      {
+        "code": "KEFLAT0020",
+        "quantity": 3
+      },
+      {
+        "code": "KEFLAT0021",
+        "quantity": 2
+      },
+      {
+        "code": "KEFLAT0022",
+        "quantity": 3
+      }
+    ]
+  },
+  {
+    "id": "demian-crimson-pact",
+    "name": "Guardians of the Duat",
+    "cards": [
+      {
+        "code": "DEMICR0001",
+        "quantity": 2
+      },
+      {
+        "code": "DEMICR0002",
+        "quantity": 2
+      },
+      {
+        "code": "DEMICR0003",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0004",
+        "quantity": 3
+      },
+      {
+        "code": "DEMICR0005",
+        "quantity": 2
+      },
+      {
+        "code": "DEMICR0006",
+        "quantity": 2
+      },
+      {
+        "code": "DEMICR0007",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0008",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0009",
+        "quantity": 2
+      },
+      {
+        "code": "DEMICR0010",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0011",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0012",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0013",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0014",
+        "quantity": 2
+      },
+      {
+        "code": "DEMICR0015",
+        "quantity": 2
+      },
+      {
+        "code": "DEMICR0016",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0017",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0018",
+        "quantity": 3
+      },
+      {
+        "code": "DEMICR0019",
+        "quantity": 3
+      },
+      {
+        "code": "DEMICR0020",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0021",
+        "quantity": 2
+      },
+      {
+        "code": "DEMICR0022",
+        "quantity": 3
+      }
+    ]
   }
 ]

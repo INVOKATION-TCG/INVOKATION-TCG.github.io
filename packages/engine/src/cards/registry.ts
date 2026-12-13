@@ -27,3 +27,15 @@ export function registerCardEffects(handlers: readonly CardEffectHandler[]): voi
 export function getCardEffectHandler(code: string): CardEffectHandler | undefined {
   return REGISTRY.get(code);
 }
+
+/**
+ * Registers prototype card codes by aliasing existing implemented handlers.
+ */
+export function registerPrototypeAliases(aliases: ReadonlyArray<readonly [string, string]>): void {
+  for (const [newCode, templateCode] of aliases) {
+    const template = REGISTRY.get(templateCode);
+    if (template) {
+      REGISTRY.set(newCode, { ...template, code: newCode });
+    }
+  }
+}

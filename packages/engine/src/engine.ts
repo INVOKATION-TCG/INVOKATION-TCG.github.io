@@ -1,7 +1,7 @@
 import { ALIGNER_HANDLERS } from './cards/aligners.js';
 import { HERO_HANDLERS } from './cards/heroes.js';
 import { POWERUP_HANDLERS } from './cards/powerups.js';
-import { getCardEffectHandler, registerCardEffects } from './cards/registry.js';
+import { getCardEffectHandler, registerCardEffects, registerPrototypeAliases } from './cards/registry.js';
 import { pushTop, removeById, shuffleSeeded } from './core/collections.js';
 import {
   canInvokeIntoColumn,
@@ -63,6 +63,52 @@ import type {
 } from './types.js';
 
 registerCardEffects([...HERO_HANDLERS, ...POWERUP_HANDLERS, ...ALIGNER_HANDLERS]);
+registerPrototypeAliases([
+  // Takeshi - Neo-Tokyo Blade (Aggro / Tempo)
+  ['TAKENE0003', 'GLHEIT0010'],
+  ['TAKENE0005', 'GLHEIT0007'],
+  ['TAKENE0007', 'GLHEIT0029'],
+  ['TAKENE0010', 'GLHEIT0001'],
+  ['TAKENE0011', 'GLHEIT0026'],
+  ['TAKENE0013', 'AMFOIT0021'],
+  ['TAKENE0014', 'GLHEIT0002'],
+  ['TAKENE0015', 'GLHEIT0034'],
+  ['TAKENE0016', 'GLHEIT0035'],
+  ['TAKENE0017', 'MAWIEN0025'],
+  ['TAKENE0018', 'MAWIIT0036'],
+  ['TAKENE0019', 'GLHEIT0018'],
+  ['TAKENE0020', 'GLHEIT0032'],
+  ['TAKENE0022', 'MAWIEN0029'],
+  // Kefla - Atlantean Tide (Control / Ark / Dice)
+  ['KEFLAT0003', 'GLHEIT0010'],
+  ['KEFLAT0005', 'GLHEIT0007'],
+  ['KEFLAT0007', 'MAWIEN0001'],
+  ['KEFLAT0010', 'GLHEIT0001'],
+  ['KEFLAT0013', 'MAWIEN0022'],
+  ['KEFLAT0014', 'MAWIEN0020'],
+  ['KEFLAT0015', 'MAWIEN0030'],
+  ['KEFLAT0016', 'GLHEIT0020'],
+  ['KEFLAT0017', 'MAWIEN0029'],
+  ['KEFLAT0018', 'MAWIEN0031'],
+  ['KEFLAT0019', 'MAWIEN0032'],
+  ['KEFLAT0020', 'MAWIEN0016'],
+  ['KEFLAT0022', 'MAWIEN0025'],
+  // Demian - Crimson Pact (Hand Disruption / Negation)
+  ['DEMICR0003', 'GLHEIT0010'],
+  ['DEMICR0005', 'AMFOIT0002'],
+  ['DEMICR0007', 'AMFOIT0003'],
+  ['DEMICR0010', 'GLHEIT0001'],
+  ['DEMICR0011', 'GLHEIT0026'],
+  ['DEMICR0013', 'AMFOIT0021'],
+  ['DEMICR0014', 'AMFOIT0009'],
+  ['DEMICR0015', 'AMFOIT0016'],
+  ['DEMICR0016', 'GLHEIT0020'],
+  ['DEMICR0017', 'AMFOIT0018'],
+  ['DEMICR0018', 'MAWIIT0036'],
+  ['DEMICR0019', 'GLHEIT0018'],
+  ['DEMICR0020', 'AMFOIT0014'],
+  ['DEMICR0022', 'MAWIEN0025']
+]);
 
 function appendLog(
   state: MatchState,

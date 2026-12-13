@@ -116,7 +116,22 @@ export const ALPHA_IMPLEMENTED_CODES = new Set<string>([
   'AMFOIT0025', // Matriarchal Call
   'AMFOIT0026', // Amazonica Instinct
   // Deck 3: Amazonica Force (Aligners)
-  'AMFOIT0031' // Amazonica Will
+  'AMFOIT0031', // Amazonica Will
+  // Deck 4: Takeshi - Neo-Tokyo Blade
+  'TAKENE0001', 'TAKENE0002', 'TAKENE0003', 'TAKENE0004', 'TAKENE0005',
+  'TAKENE0006', 'TAKENE0007', 'TAKENE0008', 'TAKENE0009', 'TAKENE0010',
+  'TAKENE0011', 'TAKENE0012', 'TAKENE0013', 'TAKENE0014', 'TAKENE0015',
+  'TAKENE0016', 'TAKENE0017', 'TAKENE0018', 'TAKENE0019', 'TAKENE0020', 'TAKENE0021', 'TAKENE0022',
+  // Deck 5: Kefla - Atlantean Tide
+  'KEFLAT0001', 'KEFLAT0002', 'KEFLAT0003', 'KEFLAT0004', 'KEFLAT0005',
+  'KEFLAT0006', 'KEFLAT0007', 'KEFLAT0008', 'KEFLAT0009', 'KEFLAT0010',
+  'KEFLAT0011', 'KEFLAT0012', 'KEFLAT0013', 'KEFLAT0014', 'KEFLAT0015',
+  'KEFLAT0016', 'KEFLAT0017', 'KEFLAT0018', 'KEFLAT0019', 'KEFLAT0020', 'KEFLAT0021', 'KEFLAT0022',
+  // Deck 6: Demian - Crimson Pact
+  'DEMICR0001', 'DEMICR0002', 'DEMICR0003', 'DEMICR0004', 'DEMICR0005',
+  'DEMICR0006', 'DEMICR0007', 'DEMICR0008', 'DEMICR0009', 'DEMICR0010',
+  'DEMICR0011', 'DEMICR0012', 'DEMICR0013', 'DEMICR0014', 'DEMICR0015',
+  'DEMICR0016', 'DEMICR0017', 'DEMICR0018', 'DEMICR0019', 'DEMICR0020', 'DEMICR0021', 'DEMICR0022'
 ]);
 
 function parseCsvRows(content: string): Array<Record<string, string>> {
@@ -237,7 +252,10 @@ function main() {
   const csvFiles = [
     { id: 'gladiators-heart', name: "Gladiator's Heart", file: 'Cards atributes.xlsx - Gladiators Heart.csv' },
     { id: 'mages-wisdom', name: "Mage's Wisdom", file: 'Cards atributes.xlsx - Mages Wisdom.csv' },
-    { id: 'amazonica-force', name: 'Amazonica Force', file: 'Cards atributes.xlsx - Amazonica Force.csv' }
+    { id: 'amazonica-force', name: 'Amazonica Force', file: 'Cards atributes.xlsx - Amazonica Force.csv' },
+    { id: 'takeshi-neo-blade', name: 'Silent Mirror', file: 'Cards atributes.xlsx - Takeshi Neo Blade.csv' },
+    { id: 'kefla-atlantean-tide', name: 'Corporate Strategy', file: 'Cards atributes.xlsx - Kefla Atlantean Tide.csv' },
+    { id: 'demian-crimson-pact', name: 'Guardians of the Duat', file: 'Cards atributes.xlsx - Demian Crimson Pact.csv' }
   ];
 
   const cardMap = new Map<string, CardDefinition>();

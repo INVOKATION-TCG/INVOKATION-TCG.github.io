@@ -1128,7 +1128,24 @@ export function chooseAIMove(view: PlayerView): Move {
 
   // Recovery plays when no direct Invocation exists
   if (view.phase === 'INVOCATION' || view.phase === 'RESPITE') {
-    const recoveryOrder = ['GLHEIT0035', 'MAWIEN0025', 'MAWIEN0001', 'MAWIEN0026', 'MAWIEN0028', 'GLHEIT0038'];
+    const recoveryOrder = [
+      'GLHEIT0035',
+      'MAWIEN0025',
+      'MAWIEN0001',
+      'MAWIEN0021',
+      'MAWIEN0022',
+      'MAWIEN0023',
+      'MAWIEN0024',
+      'MAWIEN0026',
+      'MAWIEN0027',
+      'MAWIEN0028',
+      'MAWIEN0029',
+      'GLHEIT0038',
+      'AMFOIT0018',
+      'KEFLAT0013',
+      'KEFLAT0017',
+      'DEMICR0017'
+    ];
     for (const code of recoveryOrder) {
       const found = legal.find(
         (d) =>
