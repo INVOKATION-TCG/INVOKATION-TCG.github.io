@@ -55,26 +55,17 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
     p1: [2, 5],
     p2: [4, 1]
   });
-  const [toastFading, setToastFading] = useState(false);
   const settingsPopoverRef = useRef<HTMLDivElement>(null);
   const prevTurnPhaseRef = useRef<{ turn: number; player: string; phase: TurnPhase } | null>(null);
   const stingerSeqRef = useRef(0);
   const view = snapshot.humanView;
 
   useEffect(() => {
-    if (!snapshot.errorMessage) {
-      setToastFading(false);
-      return;
-    }
-    setToastFading(false);
-    const fadeTimer = window.setTimeout(() => {
-      setToastFading(true);
-    }, 3000);
+    if (!snapshot.errorMessage) return;
     const clearTimer = window.setTimeout(() => {
       controller.clearError();
-    }, 3380);
+    }, 2000);
     return () => {
-      window.clearTimeout(fadeTimer);
       window.clearTimeout(clearTimer);
     };
   }, [snapshot.errorMessage, controller]);
@@ -528,16 +519,8 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
       )}
 
       {snapshot.errorMessage && (
-        <div class={`error-toast ${toastFading ? 'is-fading' : ''}`} role="status">
+        <div key={snapshot.errorMessage} class="error-toast" role="status">
           <span>{snapshot.errorMessage}</span>
-          <button
-            type="button"
-            class="icon-btn"
-            aria-label={t.close}
-            onClick={() => controller.clearError()}
-          >
-            ✕
-          </button>
         </div>
       )}
 
