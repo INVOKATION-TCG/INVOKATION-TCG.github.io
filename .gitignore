@@ -28,4 +28,8 @@ apps/client/android/app/build/
 apps/client/android/capacitor-cordova-android-plugins/
 apps/client/android/app/src/main/assets/public/
 apps/client/android/local.properties
+.capacitor/
 .specify/feature.json
+
+# Raw audio bank (uncompressed source tracks, not bundled)
+data/raw-audio/
