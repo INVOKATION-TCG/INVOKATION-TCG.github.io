@@ -253,9 +253,9 @@ function main() {
     { id: 'gladiators-heart', name: "Gladiator's Heart", file: 'Cards atributes.xlsx - Gladiators Heart.csv' },
     { id: 'mages-wisdom', name: "Mage's Wisdom", file: 'Cards atributes.xlsx - Mages Wisdom.csv' },
     { id: 'amazonica-force', name: 'Amazonica Force', file: 'Cards atributes.xlsx - Amazonica Force.csv' },
-    { id: 'takeshi-neo-blade', name: 'Silent Mirror', file: 'Cards atributes.xlsx - Takeshi Neo Blade.csv' },
-    { id: 'kefla-atlantean-tide', name: 'Corporate Strategy', file: 'Cards atributes.xlsx - Kefla Atlantean Tide.csv' },
-    { id: 'demian-crimson-pact', name: 'Guardians of the Duat', file: 'Cards atributes.xlsx - Demian Crimson Pact.csv' }
+    { id: 'takeshi-neo-blade', name: 'Silent Mirror', file: 'Cards atributes.xlsx - School of the Silent Mirror.csv' },
+    { id: 'kefla-atlantean-tide', name: 'Corporate Strategy', file: 'Cards atributes.xlsx - The Strategy - Corporate Tech.csv' },
+    { id: 'demian-crimson-pact', name: 'Guardians of the Duat', file: 'Cards atributes.xlsx - Guardians of the Duat & Heka.csv' }
   ];
 
   const cardMap = new Map<string, CardDefinition>();

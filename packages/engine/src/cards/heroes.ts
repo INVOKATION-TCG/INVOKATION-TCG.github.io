@@ -5,11 +5,14 @@ import {
   canInvokeIntoColumn,
   findHeroLocation,
   getAlphaHeroesOf,
+  getEffectiveForce,
   opponentOf,
-  placeHeroIntoColumn
+  placeHeroIntoColumn,
+  recomputeAuras
 } from '../core/columns.js';
 import { alignDie } from '../core/dice.js';
 import {
+  returnToOwnerHand,
   sendToOwnerArk,
   shuffleIntoOwnerDeck
 } from '../core/ownership.js';
@@ -31,7 +34,7 @@ function getLegalColumnsForHero(
   playerId: PlayerId,
   heroId: string,
   subjectToDice: boolean,
-  sourceZone: 'ARK' | 'DECK' = 'ARK'
+  sourceZone: 'HAND' | 'ARK' | 'DECK' = 'ARK'
 ): ColumnIndex[] {
   const cols: ColumnIndex[] = [];
   for (const colIdx of [0, 1, 2] as const) {
@@ -52,9 +55,56 @@ function getLegalColumnForHero(
   playerId: PlayerId,
   heroId: string,
   subjectToDice: boolean,
-  sourceZone: 'ARK' | 'DECK' = 'ARK'
+  sourceZone: 'HAND' | 'ARK' | 'DECK' = 'ARK'
 ): ColumnIndex | null {
   return getLegalColumnsForHero(state, playerId, heroId, subjectToDice, sourceZone)[0] ?? null;
+}
+
+function addTemporaryForceModifier(
+  state: MatchState,
+  targetId: string,
+  entryId: string,
+  sourceInstanceId: string,
+  kind: 'ADD' | 'SET',
+  value: number
+): MatchState {
+  const tInst = state.cards[targetId];
+  if (!tInst) return state;
+  return {
+    ...state,
+    cards: {
+      ...state.cards,
+      [targetId]: {
+        ...tInst,
+        forceModifiers: [
+          ...tInst.forceModifiers,
+          {
+            id: `mod:${entryId}`,
+            sourceInstanceId,
+            kind,
+            value,
+            duration: 'UNTIL_END_OF_TURN'
+          }
+        ]
+      }
+    }
+  };
+}
+
+function millDeckTopToArk(state: MatchState, playerId: PlayerId, count: number): MatchState {
+  let next = state;
+  for (let i = 0; i < count; i++) {
+    const topId = next.players[playerId].deck[0];
+    if (!topId) break;
+    next = sendToOwnerArk(next, topId);
+  }
+  return next;
+}
+
+function countHeroesInArk(state: MatchState, playerId: PlayerId): number {
+  return state.players[playerId].ark.filter(
+    (id) => getCardDefinition(state.cards[id]!.definitionCode).category === 'HERO'
+  ).length;
 }
 
 export const HERO_HANDLERS: CardEffectHandler[] = [
@@ -1300,25 +1350,480 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
       let next = shuffleIntoOwnerDeck(state, [entry.sourceInstanceId]);
       const tInst = next.cards[targetId];
       if (!tInst) return next;
-      return {
-        ...next,
+      return addTemporaryForceModifier(next, targetId, entry.id, entry.sourceInstanceId, 'ADD', 8);
+    }
+  },
+  // --- Guardians of the Duat & Heka (DEMICR) ---
+  {
+    code: 'DEMICR0005', // Scribe of the Secret Ren: Send top card of deck to Ark; if Hero, draw 1
+    canActivate(state, playerId, cardInstanceId) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      return state.players[playerId].deck.length >= 1;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const topId = state.players[pid].deck[0];
+      if (!topId) return state;
+      const isHero = getCardDefinition(state.cards[topId]!.definitionCode).category === 'HERO';
+      let next = sendToOwnerArk(state, topId);
+      if (isHero && next.players[pid].deck.length >= 1) {
+        next = drawCardsWithDeckOutCheck(next, pid, 1);
+      }
+      return next;
+    }
+  },
+  {
+    code: 'DEMICR0007', // Chanter of Heka: Target own Alpha Hero gains +2F per Hero in your Ark
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      if (countHeroesInArk(state, playerId) === 0) return false;
+      const alphas = getAlphaHeroesOf(state, playerId);
+      if (alphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !alphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, playerId).map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId ?? getAlphaHeroesOf(state, pid)[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const bonus = countHeroesInArk(state, pid) * 2;
+      if (bonus <= 0) return state;
+      return addTemporaryForceModifier(state, targetId, entry.id, entry.sourceInstanceId, 'ADD', bonus);
+    }
+  },
+  {
+    code: 'DEMICR0010', // Sheut the Living Shadow: Send top 2 of deck to Ark: Challenger's Alpha Hero loses -10F
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      if (state.players[playerId].deck.length < 2) return false;
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      if (oppAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !oppAlphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, opponentOf(playerId)).map((id) => ({
+        targetCardInstanceId: id
+      }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(pid));
+      const targetId = entry.targets.targetCardInstanceId ?? oppAlphas[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const next = millDeckTopToArk(state, pid, 2);
+      return addTemporaryForceModifier(next, targetId, entry.id, entry.sourceInstanceId, 'ADD', -10);
+    }
+  },
+  {
+    code: 'DEMICR0011', // Anubis Mirror of the Scales (Hand): Discard to grant own Alpha +3F per card in Ark (max +24F)
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn) return false;
+      if (!state.players[playerId].hand.includes(cardInstanceId)) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      if (state.players[playerId].ark.length === 0) return false;
+      const ownAlphas = getAlphaHeroesOf(state, playerId);
+      if (ownAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !ownAlphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, playerId).map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      if (!state.players[pid].hand.includes(entry.sourceInstanceId)) return state;
+      const targetId = entry.targets.targetCardInstanceId ?? getAlphaHeroesOf(state, pid)[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      let next = discardCardByEffect(state, entry.sourceInstanceId);
+      const bonus = Math.min(24, next.players[pid].ark.length * 3);
+      return addTemporaryForceModifier(next, targetId, entry.id, entry.sourceInstanceId, 'ADD', bonus);
+    }
+  },
+  {
+    code: 'DEMICR0013', // Herald of the Duat (Ark): Shuffle 2 other cards from Ark -> return self to hand + draw 1
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn) return false;
+      if (!state.players[playerId].ark.includes(cardInstanceId)) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      const others = state.players[playerId].ark.filter((id) => id !== cardInstanceId);
+      if (others.length < 2) return false;
+      if (targets?.selectedInstanceIds) {
+        if (targets.selectedInstanceIds.length !== 2) return false;
+        if (new Set(targets.selectedInstanceIds).size !== 2) return false;
+        if (!targets.selectedInstanceIds.every((id) => others.includes(id))) return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      const others = state.players[playerId].ark.filter((id) => id !== cardInstanceId);
+      if (others.length < 2) return [];
+      return [{ selectedInstanceIds: [others[0]!, others[1]!] }];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      if (!state.players[pid].ark.includes(entry.sourceInstanceId)) return state;
+      const others = state.players[pid].ark.filter((id) => id !== entry.sourceInstanceId);
+      const picks =
+        entry.targets.selectedInstanceIds?.length === 2 &&
+        entry.targets.selectedInstanceIds.every((id) => others.includes(id))
+          ? entry.targets.selectedInstanceIds
+          : others.slice(0, 2);
+      if (picks.length < 2) return state;
+      let next = shuffleIntoOwnerDeck(state, picks);
+      next = returnToOwnerHand(next, entry.sourceInstanceId, pid);
+      if (next.players[pid].deck.length >= 1) {
+        next = drawCardsWithDeckOutCheck(next, pid, 1);
+      }
+      return next;
+    }
+  },
+  // --- School of the Silent Mirror (TAKENE) ---
+  {
+    code: 'TAKENE0003', // Shadow Shinobi: Battle Phase, copy target Challenger Alpha's base Force until end of turn
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.phase !== 'BATTLE' || state.sequence.active) return false;
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      if (oppAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !oppAlphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, opponentOf(playerId)).map((id) => ({
+        targetCardInstanceId: id
+      }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId ?? getAlphaHeroesOf(state, opponentOf(pid))[0];
+      if (!targetId || !state.cards[targetId]) return state;
+      const baseForce = getCardDefinition(state.cards[targetId]!.definitionCode).force ?? 0;
+      return addTemporaryForceModifier(
+        state,
+        entry.sourceInstanceId,
+        entry.id,
+        entry.sourceInstanceId,
+        'SET',
+        baseForce
+      );
+    }
+  },
+  {
+    code: 'TAKENE0005', // Wind Scout: Return self to hand to draw 2 cards
+    canActivate(state, playerId, cardInstanceId) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      return state.players[playerId].deck.length >= 2;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      let next = returnToOwnerHand(state, entry.sourceInstanceId, pid);
+      return drawCardsWithDeckOutCheck(next, pid, 2);
+    }
+  },
+  {
+    code: 'TAKENE0007', // Twin-Blade Ronin: Reduce target Challenger Alpha Force by this Hero's Force
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      if (oppAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !oppAlphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, opponentOf(playerId)).map((id) => ({
+        targetCardInstanceId: id
+      }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId ?? getAlphaHeroesOf(state, opponentOf(pid))[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const penalty = getEffectiveForce(state, entry.sourceInstanceId);
+      return addTemporaryForceModifier(
+        state,
+        targetId,
+        entry.id,
+        entry.sourceInstanceId,
+        'ADD',
+        -penalty
+      );
+    }
+  },
+  {
+    code: 'TAKENE0010', // Takeshi's Vanguard: Battle Phase, another own Alpha gains +12F until end of turn
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.phase !== 'BATTLE' || state.sequence.active) return false;
+      const others = getAlphaHeroesOf(state, playerId).filter((id) => id !== cardInstanceId);
+      if (others.length === 0) return false;
+      if (targets?.targetCardInstanceId && !others.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      return getAlphaHeroesOf(state, playerId)
+        .filter((id) => id !== cardInstanceId)
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const others = getAlphaHeroesOf(state, pid).filter((id) => id !== entry.sourceInstanceId);
+      const targetId = entry.targets.targetCardInstanceId ?? others[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      return addTemporaryForceModifier(state, targetId, entry.id, entry.sourceInstanceId, 'ADD', 12);
+    }
+  },
+  {
+    code: 'TAKENE0011', // Tempest Sensei (Hand): Battle Phase, discard to set target Alpha Force to max in Arena + 6F
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn) return false;
+      if (!state.players[playerId].hand.includes(cardInstanceId)) return false;
+      if (state.turnPlayer !== playerId || state.phase !== 'BATTLE' || state.sequence.active) return false;
+      const allAlphas = [...getAlphaHeroesOf(state, playerId), ...getAlphaHeroesOf(state, opponentOf(playerId))];
+      if (allAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !allAlphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const own = getAlphaHeroesOf(state, playerId);
+      const list = own.length > 0 ? own : getAlphaHeroesOf(state, opponentOf(playerId));
+      return list.map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      if (!state.players[pid].hand.includes(entry.sourceInstanceId)) return state;
+      const own = getAlphaHeroesOf(state, pid);
+      const allAlphas = [...own, ...getAlphaHeroesOf(state, opponentOf(pid))];
+      const targetId = entry.targets.targetCardInstanceId ?? own[0] ?? allAlphas[0];
+      if (!targetId || allAlphas.length === 0) return state;
+      const maxForce = Math.max(...allAlphas.map((id) => getEffectiveForce(state, id)));
+      const next = discardCardByEffect(state, entry.sourceInstanceId);
+      return addTemporaryForceModifier(
+        next,
+        targetId,
+        entry.id,
+        entry.sourceInstanceId,
+        'SET',
+        maxForce + 6
+      );
+    }
+  },
+  {
+    code: 'TAKENE0013', // Herald of Stillness: Return self to hand to Invoke Lv<=3 Hero from hand without dice
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      const afterBounce = returnToOwnerHand(state, cardInstanceId, playerId);
+      const eligible = afterBounce.players[playerId].hand.filter((id) => {
+        if (id === cardInstanceId) return false;
+        const d = getCardDefinition(afterBounce.cards[id]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          d.level !== null &&
+          d.level <= 3 &&
+          getLegalColumnsForHero(afterBounce, playerId, id, false, 'HAND').length > 0
+        );
+      });
+      if (eligible.length === 0) return false;
+      if (targets?.targetCardInstanceId) {
+        if (!eligible.includes(targets.targetCardInstanceId)) return false;
+        if (targets.columnIndex !== undefined) {
+          return canInvokeIntoColumn(afterBounce, playerId, targets.targetCardInstanceId, targets.columnIndex, {
+            subjectToDice: false,
+            sourceZone: 'HAND'
+          }).ok;
+        }
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      const afterBounce = returnToOwnerHand(state, cardInstanceId, playerId);
+      const out: EffectTargets[] = [];
+      for (const id of afterBounce.players[playerId].hand) {
+        if (id === cardInstanceId) continue;
+        const d = getCardDefinition(afterBounce.cards[id]!.definitionCode);
+        if (d.category !== 'HERO' || d.level === null || d.level > 3) continue;
+        for (const colIdx of getLegalColumnsForHero(afterBounce, playerId, id, false, 'HAND')) {
+          out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+        }
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      let next = returnToOwnerHand(state, entry.sourceInstanceId, pid);
+      const targetId = entry.targets.targetCardInstanceId;
+      if (!targetId || !next.players[pid].hand.includes(targetId)) return next;
+      const colIdx =
+        entry.targets.columnIndex ?? getLegalColumnForHero(next, pid, targetId, false, 'HAND');
+      if (colIdx === null) return next;
+      return placeHeroIntoColumn(
+        next,
+        pid,
+        targetId,
+        colIdx,
+        {
+          subjectToDice: false,
+          sourceZone: 'HAND'
+        },
+        sendToOwnerArk
+      );
+    }
+  },
+  // --- The Strategy - Corporate Tech (KEFLAT) ---
+  {
+    code: 'KEFLAT0003', // Glass-Tower Sentinel: Place 1 Counter on self (+4F per Counter, max 3)
+    canActivate(state, playerId, cardInstanceId) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      return (inst.counters ?? 0) < 3;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const inst = state.cards[entry.sourceInstanceId];
+      if (!inst) return state;
+      const nextCount = Math.min(3, (inst.counters ?? 0) + 1);
+      return recomputeAuras({
+        ...state,
         cards: {
-          ...next.cards,
-          [targetId]: {
-            ...tInst,
-            forceModifiers: [
-              ...tInst.forceModifiers,
-              {
-                id: `mod:${entry.id}`,
-                sourceInstanceId: entry.sourceInstanceId,
-                kind: 'ADD',
-                value: 8,
-                duration: 'UNTIL_END_OF_TURN'
-              }
-            ]
-          }
+          ...state.cards,
+          [entry.sourceInstanceId]: { ...inst, counters: nextCount }
+        }
+      });
+    }
+  },
+  {
+    code: 'KEFLAT0005', // Grid Recon: If fewer cards in hand than Challenger, draw 1 card
+    canActivate(state, playerId, cardInstanceId) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      const p = state.players[playerId];
+      const opp = state.players[opponentOf(playerId)];
+      return p.hand.length < opp.hand.length && p.deck.length >= 1;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      return drawCardsWithDeckOutCheck(state, entry.activatingPlayerId, 1);
+    }
+  },
+  {
+    code: 'KEFLAT0007', // Signal Jammer: Target Challenger Alpha cannot attack during Challenger's next turn
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      if (oppAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !oppAlphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, opponentOf(playerId)).map((id) => ({
+        targetCardInstanceId: id
+      }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId ?? getAlphaHeroesOf(state, opponentOf(pid))[0];
+      if (!targetId || !state.cards[targetId]) return state;
+      return {
+        ...state,
+        cards: {
+          ...state.cards,
+          [targetId]: { ...state.cards[targetId]!, cannotAttackNextTurn: true }
         }
       };
+    }
+  },
+  {
+    code: 'KEFLAT0010', // Kefla's Strategist: Target own Alpha gains +2F per card in hand until end of turn
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      if (state.players[playerId].hand.length === 0) return false;
+      const ownAlphas = getAlphaHeroesOf(state, playerId);
+      if (ownAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !ownAlphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, playerId).map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId = entry.targets.targetCardInstanceId ?? getAlphaHeroesOf(state, pid)[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const bonus = state.players[pid].hand.length * 2;
+      if (bonus <= 0) return state;
+      return addTemporaryForceModifier(state, targetId, entry.id, entry.sourceInstanceId, 'ADD', bonus);
+    }
+  },
+  {
+    code: 'KEFLAT0013', // Herald of Precision: Send 1 Permanent Power-up in Power Area to owner's Ark; draw 1
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      const permTops = state.powerArea
+        .map((s) => s.stack[s.stack.length - 1])
+        .filter((id): id is string => {
+          if (!id || !state.cards[id]) return false;
+          return getCardDefinition(state.cards[id]!.definitionCode).isPermanent;
+        });
+      if (permTops.length === 0) return false;
+      if (targets?.targetCardInstanceId && !permTops.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state) {
+      return state.powerArea
+        .map((s) => s.stack[s.stack.length - 1])
+        .filter((id): id is string => Boolean(id && getCardDefinition(state.cards[id]!.definitionCode).isPermanent))
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const permTops = state.powerArea
+        .map((s) => s.stack[s.stack.length - 1])
+        .filter((id): id is string => Boolean(id && getCardDefinition(state.cards[id]!.definitionCode).isPermanent));
+      const targetId = entry.targets.targetCardInstanceId ?? permTops[0];
+      if (!targetId || !permTops.includes(targetId)) return state;
+      let next = applyManicaArkTriggers(state.powerArea, sendToOwnerArk(state, targetId));
+      if (next.players[pid].deck.length >= 1) {
+        next = drawCardsWithDeckOutCheck(next, pid, 1);
+      }
+      return next;
     }
   }
 ];

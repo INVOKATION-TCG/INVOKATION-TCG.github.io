@@ -357,7 +357,7 @@
   },
   "DEMICR0005": {
     "name": "Scribe of the Secret Ren",
-    "text": "Arena: Once per turn, look at 1 random card in your Challenger's hand."
+    "text": "Arena: Once per turn, send the top card of your deck to your Ark; if it is a Hero, draw 1 card."
   },
   "DEMICR0006": {
     "name": "Ushabti Sentinel",
@@ -365,7 +365,7 @@
   },
   "DEMICR0007": {
     "name": "Chanter of Heka",
-    "text": "Arena: Once per turn, declare a card name; your Challenger discards matches or draws 2 and ends turn."
+    "text": "Arena: Once per turn, target an Alpha Hero you command: it gains +2F for each Hero in your Ark until end of turn."
   },
   "DEMICR0008": {
     "name": "Temple Priest of Maat",
@@ -377,11 +377,11 @@
   },
   "DEMICR0010": {
     "name": "Sheut the Living Shadow",
-    "text": "Arena: Once per turn, you can Align your Blue Die by ±3."
+    "text": "Arena: Once per turn, send the top 2 cards of your deck to your Ark: weaken a targeted Challenger's Alpha Hero by -10F until end of turn."
   },
   "DEMICR0011": {
     "name": "Anubis Mirror of the Scales",
-    "text": "Hand: Discard this card to double a targeted Alpha Hero's Force until end of turn."
+    "text": "Hand: Discard this card to target an Alpha Hero you command: it gains +3F for each card in your Ark (max +24F) until end of turn."
   },
   "DEMICR0012": {
     "name": "Pharaoh of Day-Forthcoming",
@@ -389,15 +389,15 @@
   },
   "DEMICR0013": {
     "name": "Herald of the Duat",
-    "text": "Arena: Once per turn, you can target a Hero in your Ark: add it to your hand. If you do, discard 1 card."
+    "text": "Ark: Once per turn, if you have at least 3 cards in your Ark, shuffle 2 other cards from your Ark into your deck: add this Hero from your Ark to your hand and draw 1 card."
   },
   "DEMICR0014": {
     "name": "Voice of Silence",
-    "text": "Non-permanent: Your Challenger cannot declare attacks this turn."
+    "text": "Non-permanent: Send the top 2 cards of your deck to your Ark; negate the Skills of all Challenger's Alpha Heroes until end of turn."
   },
   "DEMICR0015": {
     "name": "Return from the Duat",
-    "text": "Non-permanent: Return a Hero that fell this or previous turn to the same Column."
+    "text": "Non-permanent: Target 1 Hero in your Ark of Level 4 or lower: Invoke it to a valid Column without using your dice."
   },
   "DEMICR0016": {
     "name": "Sandstorm Rift",
@@ -405,19 +405,19 @@
   },
   "DEMICR0017": {
     "name": "Scribe of the Oasis",
-    "text": "Non-permanent: Discard 1 card and draw 3 cards."
+    "text": "Non-permanent: Send the top 3 cards of your deck to your Ark, then add 1 Hero from your Ark to your hand."
   },
   "DEMICR0018": {
     "name": "Zodiac of Dendera",
-    "text": "Align one of your dice by ±2."
+    "text": "Align your Blue Die by +1 for every 4 cards in your Ark (min +1, max +3)."
   },
   "DEMICR0019": {
     "name": "Eclipse Hourglass",
-    "text": "Flip your Red Die and Blue Die."
+    "text": "Send the top 2 cards of your deck to your Ark: set your Red Die to 1 this turn."
   },
   "DEMICR0020": {
     "name": "Judgment of the Feather",
-    "text": "Permanent: Once per turn, the targeted Hero cannot fall in battle."
+    "text": "Permanent: Targeted Hero gains +2F for each Hero in your Ark (max +14F)."
   },
   "DEMICR0021": {
     "name": "Sandstone Guardian",
@@ -425,7 +425,7 @@
   },
   "DEMICR0022": {
     "name": "Caravan of the Nile",
-    "text": "Non-permanent: Add 1 Level 1 Hero from your deck to your hand."
+    "text": "Non-permanent: Shuffle up to 3 cards from your Ark into your deck, then draw 2 cards."
   },
   "KEFLAT0001": {
     "name": "Holo-Drone Sprite",
@@ -437,7 +437,7 @@
   },
   "KEFLAT0003": {
     "name": "Glass-Tower Sentinel",
-    "text": "Arena: When this Hero falls in battle, destroy the attacking Hero."
+    "text": "Arena: Once per turn, place 1 Counter on this Hero (+4F per Counter, max 3 Counters)."
   },
   "KEFLAT0004": {
     "name": "Data Analyst",
@@ -445,7 +445,7 @@
   },
   "KEFLAT0005": {
     "name": "Grid Recon",
-    "text": "Arena: When this Hero falls in battle, draw 1 card."
+    "text": "Arena: Once per turn, if you have fewer cards in hand than your Challenger, draw 1 card."
   },
   "KEFLAT0006": {
     "name": "Pulse Tactician",
@@ -453,7 +453,7 @@
   },
   "KEFLAT0007": {
     "name": "Signal Jammer",
-    "text": "Hand: Once per turn, you can Align one of your dice by ±1."
+    "text": "Arena: Once per turn, target a Challenger's Alpha Hero: it cannot attack during your Challenger's next turn."
   },
   "KEFLAT0008": {
     "name": "Aegis Enforcer",
@@ -465,7 +465,7 @@
   },
   "KEFLAT0010": {
     "name": "Kefla's Strategist",
-    "text": "Arena: Once per turn, you can Align your Blue Die by ±3."
+    "text": "Arena: Once per turn, target an Alpha Hero you command: it gains +2F for each card in your hand until end of turn."
   },
   "KEFLAT0011": {
     "name": "Apex Mecha Warden",
@@ -477,7 +477,7 @@
   },
   "KEFLAT0013": {
     "name": "Herald of Precision",
-    "text": "Arena: Invoke a Hero from your Challenger's Ark."
+    "text": "Arena: Once per turn, send 1 Permanent Power-up in the Power Area to its owner's Ark; if you do, draw 1 card."
   },
   "KEFLAT0014": {
     "name": "Compound Protocol",
@@ -485,7 +485,7 @@
   },
   "KEFLAT0015": {
     "name": "System Override",
-    "text": "Non-permanent: Negate the Power-up or Aligner activated underneath this card."
+    "text": "Non-permanent: Target a Challenger's Alpha Hero: negate its Skills and reduce its Force by -8F until end of turn."
   },
   "KEFLAT0016": {
     "name": "Hostile Takeover",
@@ -493,19 +493,19 @@
   },
   "KEFLAT0017": {
     "name": "Corporate Broker",
-    "text": "Non-permanent: Discard 1 card and draw 3 cards."
+    "text": "Non-permanent: Both Challengers draw 2 cards, then your Challenger discards 1 random card."
   },
   "KEFLAT0018": {
     "name": "Algorithmic Shift",
-    "text": "Change one of your Red Dice to 1."
+    "text": "Set your Blue Die to 4 (or increase it by +2 if already 4 or higher)."
   },
   "KEFLAT0019": {
     "name": "Calibration Core",
-    "text": "Discard 1 card, then Align a die by ±3."
+    "text": "Reduce your Red Die by -2 (minimum 1) and draw 1 card."
   },
   "KEFLAT0020": {
     "name": "Static Blackout",
-    "text": "Non-permanent: If your Alpha Hero has no Skill, negate all Heroes' Skills until end of turn."
+    "text": "Non-permanent: Your Challenger's Alpha Hero with the highest Force loses -12F until end of turn and cannot attack this turn."
   },
   "KEFLAT0021": {
     "name": "Tower Drone Guard",
@@ -513,7 +513,7 @@
   },
   "KEFLAT0022": {
     "name": "Procurement Broker",
-    "text": "Non-permanent: Add 1 Level 1 Hero from your deck to your hand."
+    "text": "Non-permanent: Add 1 Power-up or Aligner from your deck to your hand, then shuffle 1 card from your hand into your deck."
   },
   "TAKENE0001": {
     "name": "Bamboo Disciple",
@@ -525,7 +525,7 @@
   },
   "TAKENE0003": {
     "name": "Shadow Shinobi",
-    "text": "Arena: When this Hero falls in battle, destroy the attacking Hero."
+    "text": "Arena: Once per turn during Battle Phase, copy a targeted Challenger's Alpha Hero's base Force onto this Hero until end of turn."
   },
   "TAKENE0004": {
     "name": "Courtyard Samurai",
@@ -533,7 +533,7 @@
   },
   "TAKENE0005": {
     "name": "Wind Scout",
-    "text": "Arena: When this Hero falls in battle, draw 1 card."
+    "text": "Arena: Once per turn, return this Hero to your hand to draw 2 cards."
   },
   "TAKENE0006": {
     "name": "Still-Water Duelist",
@@ -541,7 +541,7 @@
   },
   "TAKENE0007": {
     "name": "Twin-Blade Ronin",
-    "text": "Arena: Once per turn, halve a targeted Alpha Hero's Force."
+    "text": "Arena: Once per turn, target a Challenger's Alpha Hero: reduce its Force by this Hero's Force until end of turn."
   },
   "TAKENE0008": {
     "name": "Silent Mirror Master",
@@ -553,11 +553,11 @@
   },
   "TAKENE0010": {
     "name": "Takeshi's Vanguard",
-    "text": "Arena: Once per turn, you can Align your Blue Die by ±3."
+    "text": "Arena: Once per turn during Battle Phase, target another Alpha Hero you command: it gains +12F until end of turn."
   },
   "TAKENE0011": {
     "name": "Tempest Sensei",
-    "text": "Hand: Discard this card to double a targeted Alpha Hero's Force until end of turn."
+    "text": "Hand: During Battle Phase, discard this card to set a targeted Alpha Hero's Force equal to the highest Alpha Hero's Force in the Arena + 6F until end of turn."
   },
   "TAKENE0012": {
     "name": "Takeshi Grandmaster of the Mirror",
@@ -565,23 +565,23 @@
   },
   "TAKENE0013": {
     "name": "Herald of Stillness",
-    "text": "Arena: Once per turn, you can target a Hero in your Ark: add it to your hand. If you do, discard 1 card."
+    "text": "Arena: Once per turn, return this Hero to your hand to Invoke 1 Level 3 or lower Hero from your hand to a valid Column without using your dice."
   },
   "TAKENE0014": {
     "name": "Mirror Katana",
-    "text": "Permanent: The targeted Hero gains +6F and can attack twice per turn."
+    "text": "Permanent: Targeted Hero gains +4F for each Alpha Hero your Challenger commands."
   },
   "TAKENE0015": {
     "name": "Flowing Stance",
-    "text": "Permanent: Once per turn, the targeted Hero cannot fall in battle. When sent to the Ark, draw 1 card and discard 1 card."
+    "text": "Permanent: Targeted Hero gains +6F during your Challenger's turn."
   },
   "TAKENE0016": {
     "name": "Wakizashi of Focus",
-    "text": "Permanent: The targeted Hero gains +10F during battle."
+    "text": "Permanent: Targeted Hero gains +8F while you command 2 or fewer Alpha Heroes."
   },
   "TAKENE0017": {
     "name": "Tea House Merchant",
-    "text": "Non-permanent: Add 1 Level 1 Hero from your deck to your hand."
+    "text": "Non-permanent: Reveal the top 3 cards of your deck; add 1 Modern Hero to your hand and shuffle the rest back into your deck."
   },
   "TAKENE0018": {
     "name": "Breath of Alignment",
@@ -589,7 +589,7 @@
   },
   "TAKENE0019": {
     "name": "Inverted Tide",
-    "text": "Flip your Red Die and Blue Die."
+    "text": "Swap the values of your Red Die and Blue Die."
   },
   "TAKENE0020": {
     "name": "Judgment of the Still Pond",
@@ -601,6 +601,6 @@
   },
   "TAKENE0022": {
     "name": "Kyoto Silk Merchant",
-    "text": "Non-permanent: Discard 1 card and draw 3 cards."
+    "text": "Non-permanent: Shuffle 1 card from your hand into your deck, draw 2 cards, and gain +1 Invocation this turn."
   }
 }

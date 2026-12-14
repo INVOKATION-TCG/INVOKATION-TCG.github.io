@@ -178,6 +178,21 @@ const AURA_RULES: readonly AuraRule[] = [
 export function recomputeAuras(state: MatchState): MatchState {
   const allAlphas = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
   const alphaSet = new Set(allAlphas);
+  const activePowerAreaIds = new Set(
+    state.powerArea.map((s) => s.stack[s.stack.length - 1]).filter((x): x is string => Boolean(x))
+  );
+  const arkHeroCountByPlayer: Record<PlayerId, number> = {
+    p1: state.players.p1.ark.filter(
+      (cid) => getCardDefinition(state.cards[cid]!.definitionCode).category === 'HERO'
+    ).length,
+    p2: state.players.p2.ark.filter(
+      (cid) => getCardDefinition(state.cards[cid]!.definitionCode).category === 'HERO'
+    ).length
+  };
+  const alphaCountByPlayer: Record<PlayerId, number> = {
+    p1: getAlphaHeroesOf(state, 'p1').length,
+    p2: getAlphaHeroesOf(state, 'p2').length
+  };
   const sourcesByRule = AURA_RULES.map((rule) => ({
     rule,
     sources: allAlphas.filter((id) => {
@@ -186,13 +201,14 @@ export function recomputeAuras(state: MatchState): MatchState {
     })
   }));
 
+  const isDynamicMod = (id: string) =>
+    id.startsWith('dyn:') || AURA_RULES.some((rule) => id.startsWith(rule.prefix));
+
   const updatedCards = { ...state.cards };
   let changed = false;
 
   for (const [id, inst] of Object.entries(updatedCards)) {
-    const nonAuraMods = inst.forceModifiers.filter(
-      (m) => !AURA_RULES.some((rule) => m.id.startsWith(rule.prefix))
-    );
+    const nonAuraMods = inst.forceModifiers.filter((m) => !isDynamicMod(m.id));
     const nextMods = [...nonAuraMods];
     if (alphaSet.has(id)) {
       const def = getCardDefinition(inst.definitionCode);
@@ -212,16 +228,53 @@ export function recomputeAuras(state: MatchState): MatchState {
           }
         }
       }
+
+      // Dynamic Hero counter aura (KEFLAT0003: +4F per counter, max 3)
+      if (inst.definitionCode === 'KEFLAT0003' && !inst.skillsNegatedUntilTurnEnd && (inst.counters ?? 0) > 0) {
+        nextMods.push({
+          id: 'dyn:KEFLAT0003',
+          sourceInstanceId: id,
+          kind: 'ADD',
+          value: Math.min(3, inst.counters ?? 0) * 4,
+          duration: 'WHILE_ALPHA'
+        });
+      }
+
+      // Dynamic Permanent Power-up auras attached to this Alpha Hero
+      for (const pId of inst.attachedPowerUpIds) {
+        if (!activePowerAreaIds.has(pId)) continue;
+        const pInst = state.cards[pId];
+        if (!pInst) continue;
+        let bonus = 0;
+        if (pInst.definitionCode === 'DEMICR0020') {
+          bonus = Math.min(14, arkHeroCountByPlayer[pInst.ownerId] * 2);
+        } else if (pInst.definitionCode === 'TAKENE0014') {
+          bonus = alphaCountByPlayer[opponentOf(pInst.ownerId)] * 4;
+        } else if (pInst.definitionCode === 'TAKENE0015') {
+          bonus = state.turnPlayer !== pInst.ownerId ? 6 : 0;
+        } else if (pInst.definitionCode === 'TAKENE0016') {
+          bonus = alphaCountByPlayer[pInst.ownerId] <= 2 ? 8 : 0;
+        }
+        if (bonus > 0) {
+          nextMods.push({
+            id: `dyn:${pInst.definitionCode}:${pId}`,
+            sourceInstanceId: pId,
+            kind: 'ADD',
+            value: bonus,
+            duration: 'PERMANENT_IN_ARENA'
+          });
+        }
+      }
     }
-    const prevAuraIds = inst.forceModifiers
-      .filter((m) => AURA_RULES.some((rule) => m.id.startsWith(rule.prefix)))
-      .map((m) => m.id)
+    const prevAuraSig = inst.forceModifiers
+      .filter((m) => isDynamicMod(m.id))
+      .map((m) => `${m.id}:${m.value}`)
       .join(',');
-    const nextAuraIds = nextMods
-      .filter((m) => AURA_RULES.some((rule) => m.id.startsWith(rule.prefix)))
-      .map((m) => m.id)
+    const nextAuraSig = nextMods
+      .filter((m) => isDynamicMod(m.id))
+      .map((m) => `${m.id}:${m.value}`)
       .join(',');
-    if (prevAuraIds !== nextAuraIds) {
+    if (prevAuraSig !== nextAuraSig) {
       updatedCards[id] = { ...inst, forceModifiers: nextMods };
       changed = true;
     }

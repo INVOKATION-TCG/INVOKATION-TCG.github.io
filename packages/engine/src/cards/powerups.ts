@@ -1,16 +1,21 @@
 import { getCardDefinition } from '../data/catalog.js';
-import { pushTop, removeById, shuffleSeeded, topOf } from '../core/collections.js';
+import { drawTop, pushTop, removeById, shuffleSeeded, topOf } from '../core/collections.js';
 import {
   canInvokeIntoColumn,
   checkWinConditions,
   findHeroLocation,
   getAlphaHeroesOf,
+  getEffectiveForce,
   opponentOf,
   placeHeroIntoColumn,
   recomputeAuras
 } from '../core/columns.js';
-import { returnToOwnerHand, sendToOwnerArk } from '../core/ownership.js';
-import { drawCardsWithDeckOutCheck } from '../core/phases.js';
+import { returnToOwnerHand, sendToOwnerArk, shuffleIntoOwnerDeck } from '../core/ownership.js';
+import {
+  drawCardsWithDeckOutCheck,
+  moveCardFromHandToDeckAndShuffle
+} from '../core/phases.js';
+import { nextInt } from '../core/rng.js';
 import {
   discardCardByEffect,
   enqueuePendingPrompt,
@@ -1631,6 +1636,542 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
         return state;
       }
       return returnToOwnerHand(state, targetId);
+    }
+  },
+  // --- Guardians of the Duat & Heka (DEMICR) ---
+  {
+    code: 'DEMICR0014', // Voice of Silence: Send top 2 of deck to Ark; negate Challenger Alpha Skills until EOT
+    canActivate(state, playerId) {
+      return state.players[playerId].deck.length >= 2;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      let next = state;
+      for (let i = 0; i < 2; i++) {
+        const topId = next.players[pid].deck[0];
+        if (!topId) break;
+        next = sendToOwnerArk(next, topId);
+      }
+      const oppAlphas = getAlphaHeroesOf(next, opponentOf(pid));
+      if (oppAlphas.length === 0) return next;
+      const cards = { ...next.cards };
+      for (const id of oppAlphas) {
+        if (cards[id]) cards[id] = { ...cards[id]!, skillsNegatedUntilTurnEnd: true };
+      }
+      return recomputeAuras({ ...next, cards });
+    }
+  },
+  {
+    code: 'DEMICR0015', // Return from the Duat: Invoke 1 Hero Lv<=4 from your Ark without using dice
+    canActivate(state, playerId, _id, targets) {
+      const eligible = state.players[playerId].ark.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          d.level !== null &&
+          d.level <= 4 &&
+          ([0, 1, 2] as const).some(
+            (c) => canInvokeIntoColumn(state, playerId, id, c, { subjectToDice: false, sourceZone: 'ARK' }).ok
+          )
+        );
+      });
+      if (eligible.length === 0) return false;
+      if (targets?.targetCardInstanceId) {
+        if (!eligible.includes(targets.targetCardInstanceId)) return false;
+        if (targets.columnIndex !== undefined) {
+          return canInvokeIntoColumn(state, playerId, targets.targetCardInstanceId, targets.columnIndex, {
+            subjectToDice: false,
+            sourceZone: 'ARK'
+          }).ok;
+        }
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const out: EffectTargets[] = [];
+      for (const id of state.players[playerId].ark) {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        if (d.category !== 'HERO' || d.level === null || d.level > 4) continue;
+        for (const colIdx of [0, 1, 2] as const) {
+          if (canInvokeIntoColumn(state, playerId, id, colIdx, { subjectToDice: false, sourceZone: 'ARK' }).ok) {
+            out.push({ targetCardInstanceId: id, columnIndex: colIdx });
+          }
+        }
+      }
+      return out;
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const fallback = state.players[pid].ark.find((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return (
+          d.category === 'HERO' &&
+          d.level !== null &&
+          d.level <= 4 &&
+          ([0, 1, 2] as const).some(
+            (c) => canInvokeIntoColumn(state, pid, id, c, { subjectToDice: false, sourceZone: 'ARK' }).ok
+          )
+        );
+      });
+      const targetId = entry.targets.targetCardInstanceId ?? fallback;
+      if (!targetId || !state.players[pid].ark.includes(targetId)) return state;
+      const colIdx =
+        entry.targets.columnIndex ??
+        ([0, 1, 2] as const).find(
+          (c) => canInvokeIntoColumn(state, pid, targetId, c, { subjectToDice: false, sourceZone: 'ARK' }).ok
+        );
+      if (colIdx === undefined) return state;
+      return placeHeroIntoColumn(
+        state,
+        pid,
+        targetId,
+        colIdx,
+        {
+          subjectToDice: false,
+          sourceZone: 'ARK'
+        },
+        sendToOwnerArk
+      );
+    }
+  },
+  {
+    code: 'DEMICR0017', // Scribe of the Oasis: Send top 3 of deck to Ark, then add 1 Hero from Ark to hand
+    canActivate(state, playerId) {
+      return state.players[playerId].deck.length >= 3;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      let next = state;
+      for (let i = 0; i < 3; i++) {
+        const topId = next.players[pid].deck[0];
+        if (!topId) break;
+        next = sendToOwnerArk(next, topId);
+      }
+      const arkHeroes = next.players[pid].ark.filter(
+        (id) => getCardDefinition(next.cards[id]!.definitionCode).category === 'HERO'
+      );
+      if (arkHeroes.length === 0) return next;
+      const picked =
+        entry.targets.targetCardInstanceId && arkHeroes.includes(entry.targets.targetCardInstanceId)
+          ? entry.targets.targetCardInstanceId
+          : arkHeroes[arkHeroes.length - 1]!;
+      return returnToOwnerHand(next, picked, pid);
+    }
+  },
+  {
+    code: 'DEMICR0020', // Judgment of the Feather (Permanent): Targeted Hero gains +2F per Hero in Ark (max +14F)
+    canActivate(state, _pid, _id, targets) {
+      if (state.sequence.active) return false;
+      const alphas = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
+      if (alphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !alphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const own = getAlphaHeroesOf(state, playerId);
+      const list = own.length > 0 ? own : getAlphaHeroesOf(state, opponentOf(playerId));
+      return list.map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId =
+        entry.targets.targetCardInstanceId ??
+        getAlphaHeroesOf(state, pid)[0] ??
+        getAlphaHeroesOf(state, opponentOf(pid))[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const target = state.cards[targetId]!;
+      const source = state.cards[entry.sourceInstanceId]!;
+      return recomputeAuras({
+        ...state,
+        cards: {
+          ...state.cards,
+          [entry.sourceInstanceId]: { ...source, targetCardInstanceId: targetId },
+          [targetId]: {
+            ...target,
+            attachedPowerUpIds: pushTop(target.attachedPowerUpIds, entry.sourceInstanceId)
+          }
+        }
+      });
+    }
+  },
+  {
+    code: 'DEMICR0022', // Caravan of the Nile: Shuffle up to 3 cards from Ark into deck, then draw 2
+    canActivate(state, playerId) {
+      return state.players[playerId].ark.length >= 1;
+    },
+    enumerateTargets(state, playerId) {
+      const ark = state.players[playerId].ark;
+      if (ark.length === 0) return [];
+      return [{ selectedInstanceIds: ark.slice(0, Math.min(3, ark.length)) }];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const ark = state.players[pid].ark;
+      const picks =
+        entry.targets.selectedInstanceIds && entry.targets.selectedInstanceIds.length > 0
+          ? entry.targets.selectedInstanceIds.filter((id) => ark.includes(id)).slice(0, 3)
+          : ark.slice(0, Math.min(3, ark.length));
+      if (picks.length === 0) return state;
+      const next = shuffleIntoOwnerDeck(state, picks);
+      return drawCardsWithDeckOutCheck(next, pid, 2);
+    }
+  },
+  // --- School of the Silent Mirror (TAKENE) ---
+  {
+    code: 'TAKENE0014', // Mirror Katana (Permanent): +4F for each Alpha Hero your Challenger commands
+    canActivate(state, _pid, _id, targets) {
+      if (state.sequence.active) return false;
+      const alphas = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
+      if (alphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !alphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const own = getAlphaHeroesOf(state, playerId);
+      const list = own.length > 0 ? own : getAlphaHeroesOf(state, opponentOf(playerId));
+      return list.map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId =
+        entry.targets.targetCardInstanceId ??
+        getAlphaHeroesOf(state, pid)[0] ??
+        getAlphaHeroesOf(state, opponentOf(pid))[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const target = state.cards[targetId]!;
+      const source = state.cards[entry.sourceInstanceId]!;
+      return recomputeAuras({
+        ...state,
+        cards: {
+          ...state.cards,
+          [entry.sourceInstanceId]: { ...source, targetCardInstanceId: targetId },
+          [targetId]: {
+            ...target,
+            attachedPowerUpIds: pushTop(target.attachedPowerUpIds, entry.sourceInstanceId)
+          }
+        }
+      });
+    }
+  },
+  {
+    code: 'TAKENE0015', // Flowing Stance (Permanent): Targeted Hero gains +6F during your Challenger's turn
+    canActivate(state, _pid, _id, targets) {
+      if (state.sequence.active) return false;
+      const alphas = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
+      if (alphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !alphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const own = getAlphaHeroesOf(state, playerId);
+      const list = own.length > 0 ? own : getAlphaHeroesOf(state, opponentOf(playerId));
+      return list.map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId =
+        entry.targets.targetCardInstanceId ??
+        getAlphaHeroesOf(state, pid)[0] ??
+        getAlphaHeroesOf(state, opponentOf(pid))[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const target = state.cards[targetId]!;
+      const source = state.cards[entry.sourceInstanceId]!;
+      return recomputeAuras({
+        ...state,
+        cards: {
+          ...state.cards,
+          [entry.sourceInstanceId]: { ...source, targetCardInstanceId: targetId },
+          [targetId]: {
+            ...target,
+            attachedPowerUpIds: pushTop(target.attachedPowerUpIds, entry.sourceInstanceId)
+          }
+        }
+      });
+    }
+  },
+  {
+    code: 'TAKENE0016', // Wakizashi of Focus (Permanent): +8F while you command 2 or fewer Alpha Heroes
+    canActivate(state, _pid, _id, targets) {
+      if (state.sequence.active) return false;
+      const alphas = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
+      if (alphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !alphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const own = getAlphaHeroesOf(state, playerId);
+      const list = own.length > 0 ? own : getAlphaHeroesOf(state, opponentOf(playerId));
+      return list.map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const targetId =
+        entry.targets.targetCardInstanceId ??
+        getAlphaHeroesOf(state, pid)[0] ??
+        getAlphaHeroesOf(state, opponentOf(pid))[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const target = state.cards[targetId]!;
+      const source = state.cards[entry.sourceInstanceId]!;
+      return recomputeAuras({
+        ...state,
+        cards: {
+          ...state.cards,
+          [entry.sourceInstanceId]: { ...source, targetCardInstanceId: targetId },
+          [targetId]: {
+            ...target,
+            attachedPowerUpIds: pushTop(target.attachedPowerUpIds, entry.sourceInstanceId)
+          }
+        }
+      });
+    }
+  },
+  {
+    code: 'TAKENE0017', // Tea House Merchant: Reveal top 3 of deck; add 1 Modern Hero to hand and shuffle rest
+    canActivate(state, playerId) {
+      return state.players[playerId].deck.length >= 1;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const p = state.players[pid];
+      const topCount = Math.min(3, p.deck.length);
+      if (topCount === 0) return state;
+      const topCards = p.deck.slice(0, topCount);
+      const modernHero = topCards.find((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'HERO' && d.civilization === 'MOD';
+      });
+      const remaining = modernHero ? removeById(p.deck, modernHero) : p.deck;
+      const [shuffled, nextRng] = shuffleSeeded(remaining, state.rngState);
+      return {
+        ...state,
+        rngState: nextRng,
+        players: {
+          ...state.players,
+          [pid]: {
+            ...p,
+            deck: shuffled,
+            hand: modernHero ? pushTop(p.hand, modernHero) : p.hand
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'TAKENE0022', // Kyoto Silk Merchant: Shuffle 1 hand card into deck, draw 2 cards, +1 Invocation this turn
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const otherHand = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      if (otherHand.length === 0) return false;
+      if (targets?.targetCardInstanceId && !otherHand.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return state.players[playerId].deck.length >= 1;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      return state.players[playerId].hand
+        .filter((id) => id !== cardInstanceId)
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const shuffleId = entry.targets.targetCardInstanceId ?? state.players[pid].hand[0];
+      if (!shuffleId || !state.players[pid].hand.includes(shuffleId)) return state;
+      let next = moveCardFromHandToDeckAndShuffle(state, pid, shuffleId);
+      next = drawCardsWithDeckOutCheck(next, pid, 2);
+      return {
+        ...next,
+        dice: {
+          ...next.dice,
+          invocationsUsed: next.dice.invocationsUsed - 1
+        }
+      };
+    }
+  },
+  // --- The Strategy - Corporate Tech (KEFLAT) ---
+  {
+    code: 'KEFLAT0015', // System Override: Negate Challenger Alpha's Skills and -8F until end of turn
+    canActivate(state, playerId, _id, targets) {
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      if (oppAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !oppAlphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, opponentOf(playerId)).map((id) => ({
+        targetCardInstanceId: id
+      }));
+    },
+    resolve(state, entry) {
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(entry.activatingPlayerId));
+      const targetId = entry.targets.targetCardInstanceId ?? oppAlphas[0];
+      if (!targetId || !state.cards[targetId]) return state;
+      const target = state.cards[targetId]!;
+      return recomputeAuras({
+        ...state,
+        cards: {
+          ...state.cards,
+          [targetId]: {
+            ...target,
+            skillsNegatedUntilTurnEnd: true,
+            forceModifiers: [
+              ...target.forceModifiers,
+              {
+                id: `mod:${entry.id}`,
+                sourceInstanceId: entry.sourceInstanceId,
+                kind: 'ADD',
+                value: -8,
+                duration: 'UNTIL_END_OF_TURN'
+              }
+            ]
+          }
+        }
+      });
+    }
+  },
+  {
+    code: 'KEFLAT0017', // Corporate Broker: Both draw 2 cards, then Challenger discards 1 random card
+    canActivate(state, playerId) {
+      return state.players[playerId].deck.length >= 2;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const oppId = opponentOf(pid);
+      let next = drawCardsWithDeckOutCheck(state, pid, 2);
+      if (next.winner !== null) return next;
+      if (next.players[oppId].deck.length >= 2) {
+        next = drawCardsWithDeckOutCheck(next, oppId, 2);
+      } else {
+        const oppDraw = drawTop(next.players[oppId].deck, next.players[oppId].deck.length);
+        if (oppDraw) {
+          next = drawCardsWithDeckOutCheck(next, oppId, oppDraw.drawn.length);
+        }
+      }
+      if (next.winner !== null) return next;
+      const oppHand = next.players[oppId].hand;
+      if (oppHand.length > 0) {
+        const [idx, nextRng] = nextInt(next.rngState, 0, oppHand.length - 1);
+        next = { ...next, rngState: nextRng };
+        next = discardCardByEffect(next, oppHand[idx]!);
+      }
+      return next;
+    }
+  },
+  {
+    code: 'KEFLAT0020', // Static Blackout: Challenger's highest-Force Alpha loses -12F and cannot attack this turn
+    canActivate(state, playerId, _id, targets) {
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      if (oppAlphas.length === 0) return false;
+      const maxF = Math.max(...oppAlphas.map((id) => getEffectiveForce(state, id)));
+      const highest = oppAlphas.filter((id) => getEffectiveForce(state, id) === maxF);
+      if (targets?.targetCardInstanceId && !highest.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      if (oppAlphas.length === 0) return [];
+      const maxF = Math.max(...oppAlphas.map((id) => getEffectiveForce(state, id)));
+      return oppAlphas
+        .filter((id) => getEffectiveForce(state, id) === maxF)
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(entry.activatingPlayerId));
+      if (oppAlphas.length === 0) return state;
+      const maxF = Math.max(...oppAlphas.map((id) => getEffectiveForce(state, id)));
+      const highest = oppAlphas.filter((id) => getEffectiveForce(state, id) === maxF);
+      const targetId =
+        entry.targets.targetCardInstanceId && highest.includes(entry.targets.targetCardInstanceId)
+          ? entry.targets.targetCardInstanceId
+          : highest[0];
+      if (!targetId || !state.cards[targetId]) return state;
+      const target = state.cards[targetId]!;
+      return {
+        ...state,
+        cards: {
+          ...state.cards,
+          [targetId]: {
+            ...target,
+            cannotAttackThisTurn: true,
+            forceModifiers: [
+              ...target.forceModifiers,
+              {
+                id: `mod:${entry.id}`,
+                sourceInstanceId: entry.sourceInstanceId,
+                kind: 'ADD',
+                value: -12,
+                duration: 'UNTIL_END_OF_TURN'
+              }
+            ]
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'KEFLAT0022', // Procurement Broker: Add 1 Power-up or Aligner from deck to hand, shuffle 1 hand card
+    canActivate(state, playerId, _id, targets) {
+      const eligible = state.players[playerId].deck.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'POWER_UP' || d.category === 'ALIGNER';
+      });
+      if (eligible.length === 0) return false;
+      if (targets?.targetCardInstanceId && !eligible.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return state.players[playerId].deck
+        .filter((id) => {
+          const d = getCardDefinition(state.cards[id]!.definitionCode);
+          return d.category === 'POWER_UP' || d.category === 'ALIGNER';
+        })
+        .map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const p = state.players[pid];
+      const eligible = p.deck.filter((id) => {
+        const d = getCardDefinition(state.cards[id]!.definitionCode);
+        return d.category === 'POWER_UP' || d.category === 'ALIGNER';
+      });
+      const picked =
+        entry.targets.targetCardInstanceId && eligible.includes(entry.targets.targetCardInstanceId)
+          ? entry.targets.targetCardInstanceId
+          : eligible[0];
+      if (!picked) return state;
+      const [shuffledDeck, nextRng] = shuffleSeeded(removeById(p.deck, picked), state.rngState);
+      let next: MatchState = {
+        ...state,
+        rngState: nextRng,
+        players: {
+          ...state.players,
+          [pid]: {
+            ...p,
+            deck: shuffledDeck,
+            hand: pushTop(p.hand, picked)
+          }
+        }
+      };
+      const handAfter = next.players[pid].hand;
+      const returnCard = handAfter.find((id) => id !== picked) ?? handAfter[0];
+      if (returnCard) {
+        next = moveCardFromHandToDeckAndShuffle(next, pid, returnCard);
+      }
+      return next;
     }
   }
 ];

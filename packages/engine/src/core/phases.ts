@@ -276,7 +276,8 @@ export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
       ...inst,
       attackedCountThisTurn: 0,
       wasAlphaAtBattleStart: false,
-      cannotAttackThisTurn: false,
+      cannotAttackThisTurn: Boolean(inst.cannotAttackNextTurn),
+      cannotAttackNextTurn: false,
       mustAttackThisTurn: false,
       cannotBeAttackedThisTurn: false,
       cannotFallInBattleRemaining:

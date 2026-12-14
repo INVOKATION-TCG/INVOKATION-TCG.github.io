@@ -59,6 +59,7 @@ export interface CardInstance {
   attackedCountThisTurn: number;
   wasAlphaAtBattleStart: boolean;
   cannotAttackThisTurn: boolean;
+  cannotAttackNextTurn?: boolean;
   cannotBeAttackedThisTurn?: boolean;
   mustAttackThisTurn?: boolean;
   cannotFallInBattleRemaining: number;

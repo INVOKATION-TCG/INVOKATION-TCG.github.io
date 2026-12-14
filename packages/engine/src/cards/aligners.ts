@@ -1,5 +1,7 @@
 import { alignDie, canFlipDie, flipDie, setDieValue } from '../core/dice.js';
 import { getCardDefinition } from '../data/catalog.js';
+import { sendToOwnerArk } from '../core/ownership.js';
+import { drawCardsWithDeckOutCheck } from '../core/phases.js';
 import { discardCardByEffect } from '../core/prompts.js';
 import type { EffectTargets, MatchState } from '../types.js';
 import type { CardEffectHandler } from './registry.js';
@@ -255,6 +257,99 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
       const target = entry.targets.dieTarget ?? 'RED';
       const delta = entry.targets.dieDelta ?? -2;
       return alignDie(state, target, delta);
+    }
+  },
+  {
+    code: 'TAKENE0019', // Inverted Tide: Swap the values of your Red Die and Blue Die
+    canActivate(state, playerId) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn) return false;
+      return state.dice.redValue !== state.dice.blueValue;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state) {
+      const prevRed = state.dice.redValue;
+      const prevBlue = state.dice.blueValue;
+      return setDieValue(setDieValue(state, 'RED', prevBlue), 'BLUE', prevRed);
+    }
+  },
+  {
+    code: 'KEFLAT0018', // Algorithmic Shift: Set your Blue Die to 4 (or +2 if already 4 or higher)
+    canActivate(state, playerId) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      return state.turnPlayer === playerId && state.dice.rolledThisTurn;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state) {
+      if (state.dice.blueValue < 4) {
+        return setDieValue(state, 'BLUE', 4);
+      }
+      return alignDie(state, 'BLUE', 2);
+    }
+  },
+  {
+    code: 'KEFLAT0019', // Calibration Core: Reduce your Red Die by -2 (minimum 1) and draw 1 card
+    canActivate(state, playerId) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn) return false;
+      return state.players[playerId].deck.length >= 1;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const nextRed = Math.max(1, state.dice.redValue - 2);
+      const next = setDieValue(state, 'RED', nextRed);
+      return drawCardsWithDeckOutCheck(next, entry.activatingPlayerId, 1);
+    }
+  },
+  {
+    code: 'DEMICR0018', // Zodiac of Dendera: Align your Blue Die by +1 for every 4 cards in your Ark (min +1, max +3)
+    canActivate(state, playerId) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      return state.turnPlayer === playerId && state.dice.rolledThisTurn;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const arkCount = state.players[entry.activatingPlayerId].ark.length;
+      const bonus = Math.min(3, Math.max(1, Math.floor(arkCount / 4)));
+      return alignDie(state, 'BLUE', bonus);
+    }
+  },
+  {
+    code: 'DEMICR0019', // Eclipse Hourglass: Send the top 2 cards of your deck to your Ark: set your Red Die to 1 this turn
+    canActivate(state, playerId) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      const windowOk =
+        (state.turnPlayer === playerId && state.dice.rolledThisTurn) ||
+        state.priority.kind === 'PRE_ROLL';
+      if (!windowOk) return false;
+      return state.players[playerId].deck.length >= 2;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      let next = state;
+      for (let i = 0; i < 2; i++) {
+        const topId = next.players[pid].deck[0];
+        if (!topId) break;
+        next = sendToOwnerArk(next, topId);
+      }
+      if (!next.dice.rolledThisTurn) {
+        return {
+          ...next,
+          dice: { ...next.dice, preRollAlignerPending: true, redValue: 1, redRemovedFromArea: false }
+        };
+      }
+      return setDieValue(next, 'RED', 1);
     }
   }
 ];

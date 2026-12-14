@@ -349,7 +349,7 @@
   },
   "TAKENE0003": {
     "name": "Shinobi dell'Ombra",
-    "text": "Arena: Quando questo Eroe cade in battaglia, distruggi l'Eroe attaccante."
+    "text": "Arena: Una volta per turno durante la Fase di Battaglia, copia la Forza base di un Eroe Alfa avversario bersaglio su questo Eroe fino alla fine del turno."
   },
   "TAKENE0004": {
     "name": "Samurai del Cortile",
@@ -357,7 +357,7 @@
   },
   "TAKENE0005": {
     "name": "Esploratore del Vento",
-    "text": "Arena: Quando questo Eroe cade in battaglia, pesca 1 carta."
+    "text": "Arena: Una volta per turno, fai tornare questo Eroe nella tua mano per pescare 2 carte."
   },
   "TAKENE0006": {
     "name": "Duellante dell'Acqua Calma",
@@ -365,7 +365,7 @@
   },
   "TAKENE0007": {
     "name": "Ronin Doppia Lama",
-    "text": "Arena: Una volta per turno, dimezza la Forza di un Eroe Alfa bersaglio."
+    "text": "Arena: Una volta per turno, scegli un Eroe Alfa avversario: riduci la sua Forza della Forza di questo Eroe fino alla fine del turno."
   },
   "TAKENE0008": {
     "name": "Maestro dello Specchio Silenzioso",
@@ -377,11 +377,11 @@
   },
   "TAKENE0010": {
     "name": "Avanguardia di Takeshi",
-    "text": "Arena: Una volta per turno, puoi Allineare il tuo Dado Blu di ±3."
+    "text": "Arena: Una volta per turno durante la Fase di Battaglia, scegli un altro Eroe Alfa che comandi: guadagna +12F fino alla fine del turno."
   },
   "TAKENE0011": {
     "name": "Sensei della Tempesta",
-    "text": "Mano: Scarta questa carta per raddoppiare la Forza di un Eroe Alfa bersaglio fino alla fine del turno."
+    "text": "Mano: Durante la Fase di Battaglia, scarta questa carta per impostare la Forza di un Eroe Alfa bersaglio pari alla Forza più alta di un Eroe Alfa nell'Arena + 6F fino alla fine del turno."
   },
   "TAKENE0012": {
     "name": "Takeshi Gran Maestro dello Specchio",
@@ -389,23 +389,23 @@
   },
   "TAKENE0013": {
     "name": "Araldo della Quiete",
-    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: aggiungilo alla tua mano. Se lo fai, scarta 1 carta."
+    "text": "Arena: Una volta per turno, fai tornare questo Eroe nella tua mano per Evocare 1 Eroe di Livello 3 o inferiore dalla tua mano in una Colonna valida senza usare i tuoi dadi."
   },
   "TAKENE0014": {
     "name": "Katana Specchio",
-    "text": "Permanente: L'Eroe bersaglio guadagna +6F e può attaccare due volte per turno."
+    "text": "Permanente: L'Eroe bersaglio guadagna +4F per ogni Eroe Alfa comandato dal tuo Sfidante."
   },
   "TAKENE0015": {
     "name": "Posizione Fluida",
-    "text": "Permanente: Una volta per turno, l'Eroe bersaglio non può cadere in battaglia. Quando viene mandato all'Arca, pesca 1 carta e scarta 1 carta."
+    "text": "Permanente: L'Eroe bersaglio guadagna +6F durante il turno del tuo Sfidante."
   },
   "TAKENE0016": {
     "name": "Wakizashi della Concentrazione",
-    "text": "Permanente: L'Eroe bersaglio guadagna +10F durante la battaglia."
+    "text": "Permanente: L'Eroe bersaglio guadagna +8F mentre comandi 2 o meno Eroi Alfa."
   },
   "TAKENE0017": {
     "name": "Mercante della Casa da Tè",
-    "text": "Non permanente: Aggiungi 1 Eroe di Livello 1 dal tuo mazzo alla tua mano."
+    "text": "Non permanente: Rivela le prime 3 carte del tuo mazzo; aggiungi 1 Eroe Modern alla tua mano e rimescola il resto nel tuo mazzo."
   },
   "TAKENE0018": {
     "name": "Respiro dell'Allineamento",
@@ -413,7 +413,7 @@
   },
   "TAKENE0019": {
     "name": "Marea Invertita",
-    "text": "Capovolgi il tuo Dado Rosso e il tuo Dado Blu."
+    "text": "Scambia i valori del tuo Dado Rosso e del tuo Dado Blu."
   },
   "TAKENE0020": {
     "name": "Giudizio dello Stagno Calmo",
@@ -425,7 +425,7 @@
   },
   "TAKENE0022": {
     "name": "Mercante di Seta di Kyoto",
-    "text": "Non permanente: Scarta 1 carta e pesca 3 carte."
+    "text": "Non permanente: Rimescola 1 carta dalla tua mano nel tuo mazzo, pesca 2 carte e guadagna +1 Evocazione in questo turno."
   },
   "KEFLAT0001": {
     "name": "Folletto Olo-Drone",
@@ -437,7 +437,7 @@
   },
   "KEFLAT0003": {
     "name": "Sentinella della Torre di Vetro",
-    "text": "Arena: Quando questo Eroe cade in battaglia, distruggi l'Eroe attaccante."
+    "text": "Arena: Una volta per turno, metti 1 Segnalino su questo Eroe (+4F per Segnalino, max 3 Segnalini)."
   },
   "KEFLAT0004": {
     "name": "Analista di Dati",
@@ -445,7 +445,7 @@
   },
   "KEFLAT0005": {
     "name": "Ricognizione di Rete",
-    "text": "Arena: Quando questo Eroe cade in battaglia, pesca 1 carta."
+    "text": "Arena: Una volta per turno, se hai meno carte in mano del tuo Sfidante, pesca 1 carta."
   },
   "KEFLAT0006": {
     "name": "Tattico d'Impulso",
@@ -453,7 +453,7 @@
   },
   "KEFLAT0007": {
     "name": "Disturbatore di Segnale",
-    "text": "Mano: Una volta per turno, puoi Allineare uno dei tuoi dadi di ±1."
+    "text": "Arena: Una volta per turno, scegli un Eroe Alfa avversario: non può attaccare durante il prossimo turno del tuo Sfidante."
   },
   "KEFLAT0008": {
     "name": "Esecutore Aegis",
@@ -465,7 +465,7 @@
   },
   "KEFLAT0010": {
     "name": "Stratega di Kefla",
-    "text": "Arena: Una volta per turno, puoi Allineare il tuo Dado Blu di ±3."
+    "text": "Arena: Una volta per turno, scegli un Eroe Alfa che comandi: guadagna +2F per ogni carta nella tua mano fino alla fine del turno."
   },
   "KEFLAT0011": {
     "name": "Guardiano Mecha Apex",
@@ -477,7 +477,7 @@
   },
   "KEFLAT0013": {
     "name": "Araldo della Precisione",
-    "text": "Arena: Evoca un Eroe dall'Arca del tuo Sfidante."
+    "text": "Arena: Una volta per turno, manda 1 Potenziamento Permanente nell'Area Potere nell'Arca del proprietario; se lo fai, pesca 1 carta."
   },
   "KEFLAT0014": {
     "name": "Protocollo Composto",
@@ -485,7 +485,7 @@
   },
   "KEFLAT0015": {
     "name": "Override di Sistema",
-    "text": "Non permanente: Annulla il Power-up o l'Allineatore attivato sotto questa carta."
+    "text": "Non permanente: Scegli un Eroe Alfa avversario: annulla le sue Abilità e riduci la sua Forza di -8F fino alla fine del turno."
   },
   "KEFLAT0016": {
     "name": "Acquisizione Ostile",
@@ -493,19 +493,19 @@
   },
   "KEFLAT0017": {
     "name": "Broker Aziendale",
-    "text": "Non permanente: Scarta 1 carta e pesca 3 carte."
+    "text": "Non permanente: Entrambi gli Sfidanti pescano 2 carte, poi il tuo Sfidante scarta 1 carta a caso."
   },
   "KEFLAT0018": {
     "name": "Svolta Algoritmica",
-    "text": "Cambia uno dei tuoi Dadi Rossi a 1."
+    "text": "Imposta il tuo Dado Blu a 4 (o aumentalo di +2 se è già 4 o superiore)."
   },
   "KEFLAT0019": {
     "name": "Nucleo di Calibrazione",
-    "text": "Scarta 1 carta, poi Allinea un dado di ±3."
+    "text": "Riduci il tuo Dado Rosso di -2 (minimo 1) e pesca 1 carta."
   },
   "KEFLAT0020": {
     "name": "Blackout Statico",
-    "text": "Non permanente: Se il tuo Eroe Alfa non ha Abilità, annulla le Abilità di tutti gli Eroi fino alla fine del turno."
+    "text": "Non permanente: L'Eroe Alfa avversario con la Forza più alta perde -12F fino alla fine del turno e non può attaccare in questo turno."
   },
   "KEFLAT0021": {
     "name": "Guardia Drone della Torre",
@@ -513,7 +513,7 @@
   },
   "KEFLAT0022": {
     "name": "Broker degli Approvvigionamenti",
-    "text": "Non permanente: Aggiungi 1 Eroe di Livello 1 dal tuo mazzo alla tua mano."
+    "text": "Non permanente: Aggiungi 1 Potenziamento o Allineatore dal tuo mazzo alla tua mano, poi rimescola 1 carta dalla tua mano nel tuo mazzo."
   },
   "DEMICR0001": {
     "name": "Ushabti d'Avorio",
@@ -533,7 +533,7 @@
   },
   "DEMICR0005": {
     "name": "Scriba del Ren Segreto",
-    "text": "Arena: Una volta per turno, guarda 1 carta casuale nella mano del tuo Sfidante."
+    "text": "Arena: Una volta per turno, manda la prima carta del tuo mazzo nella tua Arca; se è un Eroe, pesca 1 carta."
   },
   "DEMICR0006": {
     "name": "Sentinella Ushabti",
@@ -541,7 +541,7 @@
   },
   "DEMICR0007": {
     "name": "Cantore di Heka",
-    "text": "Arena: Una volta per turno, dichiara il nome di una carta; il tuo Sfidante scarta le copie corrispondenti o pesca 2 carte e il turno termina."
+    "text": "Arena: Una volta per turno, scegli come bersaglio un Eroe Alfa che comandi: guadagna +2F per ogni Eroe nella tua Arca fino alla fine del turno."
   },
   "DEMICR0008": {
     "name": "Sacerdote del Tempio di Maat",
@@ -553,11 +553,11 @@
   },
   "DEMICR0010": {
     "name": "Sheut l'Ombra Vivente",
-    "text": "Arena: Una volta per turno, puoi Allineare il tuo Dado Blu di ±3."
+    "text": "Arena: Una volta per turno, manda le prime 2 carte del tuo mazzo nella tua Arca: indebolisci un Eroe Alfa avversario bersaglio di -10F fino alla fine del turno."
   },
   "DEMICR0011": {
     "name": "Anubi Specchio della Bilancia",
-    "text": "Mano: Scarta questa carta per raddoppiare la Forza di un Eroe Alfa bersaglio fino alla fine del turno."
+    "text": "Mano: Scarta questa carta per scegliere un Eroe Alfa che comandi: guadagna +3F per ogni carta nella tua Arca (max +24F) fino alla fine del turno."
   },
   "DEMICR0012": {
     "name": "Faraone del Giorno Venturo",
@@ -565,15 +565,15 @@
   },
   "DEMICR0013": {
     "name": "Araldo della Duat",
-    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: aggiungilo alla tua mano. Se lo fai, scarta 1 carta."
+    "text": "Arca: Una volta per turno, se hai almeno 3 carte nella tua Arca, rimescola altre 2 carte dalla tua Arca nel tuo mazzo: aggiungi questo Eroe dalla tua Arca alla tua mano e pesca 1 carta."
   },
   "DEMICR0014": {
     "name": "Voce del Silenzio",
-    "text": "Non permanente: Il tuo Sfidante non può dichiarare attacchi questo turno."
+    "text": "Non permanente: Manda le prime 2 carte del tuo mazzo nella tua Arca; annulla le Abilità di tutti gli Eroi Alfa avversari fino alla fine del turno."
   },
   "DEMICR0015": {
     "name": "Ritorno dalla Duat",
-    "text": "Non permanente: Riporta un Eroe caduto in questo turno o nel turno precedente nella stessa Colonna."
+    "text": "Non permanente: Scegli 1 Eroe di Livello 4 o inferiore nella tua Arca: Evocalo in una Colonna valida senza usare i tuoi dadi."
   },
   "DEMICR0016": {
     "name": "Fenditura della Tempesta di Sabbia",
@@ -581,19 +581,19 @@
   },
   "DEMICR0017": {
     "name": "Scriba dell'Oasi",
-    "text": "Non permanente: Scarta 1 carta e pesca 3 carte."
+    "text": "Non permanente: Manda le prime 3 carte del tuo mazzo nella tua Arca, poi aggiungi 1 Eroe dalla tua Arca alla tua mano."
   },
   "DEMICR0018": {
     "name": "Zodiaco di Dendera",
-    "text": "Allinea uno dei tuoi dadi di ±2."
+    "text": "Allinea il tuo Dado Blu di +1 ogni 4 carte nella tua Arca (min +1, max +3)."
   },
   "DEMICR0019": {
     "name": "Clessidra dell'Eclissi",
-    "text": "Capovolgi il tuo Dado Rosso e il tuo Dado Blu."
+    "text": "Manda le prime 2 carte del tuo mazzo nella tua Arca: imposta il tuo Dado Rosso a 1 per questo turno."
   },
   "DEMICR0020": {
     "name": "Giudizio della Piuma",
-    "text": "Permanente: Una volta per turno, l'Eroe bersaglio non può cadere in battaglia."
+    "text": "Permanente: L'Eroe bersaglio guadagna +2F per ogni Eroe nella tua Arca (max +14F)."
   },
   "DEMICR0021": {
     "name": "Guardiano di Arenaria",
@@ -601,6 +601,6 @@
   },
   "DEMICR0022": {
     "name": "Carovana del Nilo",
-    "text": "Non permanente: Aggiungi 1 Eroe di Livello 1 dal tuo mazzo alla tua mano."
+    "text": "Non permanente: Rimescola fino a 3 carte dalla tua Arca nel tuo mazzo, poi pesca 2 carte."
   }
 }
