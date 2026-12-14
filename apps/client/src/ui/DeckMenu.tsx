@@ -247,6 +247,7 @@ function DeckCarouselPanel({
 export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
   const [inspectDeckId, setInspectDeckId] = useState<string | null>(null);
   const [hoveredCardCode, setHoveredCardCode] = useState<string | null>(null);
+  const replayFileInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const byId = new Map(getAllDeckRecipes().map((d) => [d.id, d]));
   const t = getMessages(snapshot.locale);
@@ -400,17 +401,32 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
                 {t.exitApp}
               </button>
             )}
+            <input
+              ref={replayFileInputRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              onChange={async (e) => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = '';
+                if (!file) return;
+                try {
+                  const raw = await file.text();
+                  const res = controller.importMatchReplay(raw);
+                  if (!res.ok) {
+                    window.alert(`${t.importReplayError}${res.error ? `: ${res.error}` : ''}`);
+                  }
+                } catch (err) {
+                  window.alert(
+                    `${t.importReplayError}: ${err instanceof Error ? err.message : String(err)}`
+                  );
+                }
+              }}
+            />
             <button
               type="button"
               class="ghost-btn"
-              onClick={() => {
-                const raw = window.prompt(t.importReplayPrompt);
-                if (!raw || !raw.trim()) return;
-                const res = controller.importMatchReplay(raw);
-                if (!res.ok) {
-                  window.alert(`${t.importReplayError}${res.error ? `: ${res.error}` : ''}`);
-                }
-              }}
+              onClick={() => replayFileInputRef.current?.click()}
             >
               {t.importReplay}
             </button>
