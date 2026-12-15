@@ -1,1 +1,0 @@
-# Active technical specification for the current sprint/feature (TS contracts and acceptance criteria)

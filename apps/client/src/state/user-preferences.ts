@@ -1,3 +1,4 @@
+import { ALL_AVATAR_IDS, DEFAULT_PLAYER_AVATAR_ID } from '../config/avatars.js';
 import { isValidLocale, type LocaleCode } from '../i18n/index.js';
 
 export type AiPacingSpeed = 'FAST' | 'NORMAL' | 'SLOW';
@@ -10,6 +11,8 @@ export interface UserPreferences {
   locale: LocaleCode;
   selectedPlayerDeckId: string;
   selectedAiDeckId: string;
+  selectedPlayerAvatarId: string;
+  skipSeenDialogues: boolean;
   musicVolume: number;
   sfxVolume: number;
 }
@@ -24,6 +27,8 @@ export const DEFAULT_USER_PREFERENCES: Readonly<UserPreferences> = {
   locale: 'en',
   selectedPlayerDeckId: 'gladiators-heart',
   selectedAiDeckId: 'mages-wisdom',
+  selectedPlayerAvatarId: DEFAULT_PLAYER_AVATAR_ID,
+  skipSeenDialogues: false,
   musicVolume: 0.7,
   sfxVolume: 0.8
 };
@@ -83,6 +88,13 @@ function sanitizeDeckId(
   return value;
 }
 
+function sanitizeAvatarId(value: unknown, fallback: string): string {
+  if (typeof value === 'string' && ALL_AVATAR_IDS.includes(value)) {
+    return value;
+  }
+  return fallback;
+}
+
 export function loadUserPreferences(validDeckIds?: readonly string[]): UserPreferences {
   const storage = getStorage();
   let parsed: Record<string, unknown> = {};
@@ -126,6 +138,14 @@ export function loadUserPreferences(validDeckIds?: readonly string[]): UserPrefe
       DEFAULT_USER_PREFERENCES.selectedAiDeckId,
       validDeckIds
     ),
+    selectedPlayerAvatarId: sanitizeAvatarId(
+      parsed.selectedPlayerAvatarId,
+      DEFAULT_USER_PREFERENCES.selectedPlayerAvatarId
+    ),
+    skipSeenDialogues:
+      typeof parsed.skipSeenDialogues === 'boolean'
+        ? parsed.skipSeenDialogues
+        : DEFAULT_USER_PREFERENCES.skipSeenDialogues,
     musicVolume:
       typeof parsed.musicVolume === 'number'
         ? clampVolume(parsed.musicVolume, DEFAULT_USER_PREFERENCES.musicVolume)
@@ -169,6 +189,14 @@ export function saveUserPreferences(
       patch.selectedAiDeckId !== undefined
         ? sanitizeDeckId(patch.selectedAiDeckId, current.selectedAiDeckId, validDeckIds)
         : current.selectedAiDeckId,
+    selectedPlayerAvatarId:
+      patch.selectedPlayerAvatarId !== undefined
+        ? sanitizeAvatarId(patch.selectedPlayerAvatarId, current.selectedPlayerAvatarId)
+        : current.selectedPlayerAvatarId,
+    skipSeenDialogues:
+      typeof patch.skipSeenDialogues === 'boolean'
+        ? patch.skipSeenDialogues
+        : current.skipSeenDialogues,
     musicVolume:
       patch.musicVolume !== undefined
         ? clampVolume(patch.musicVolume, current.musicVolume)

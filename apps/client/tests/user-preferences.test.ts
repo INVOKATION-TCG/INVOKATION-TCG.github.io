@@ -111,6 +111,7 @@ describe('UserPreferences persistence', () => {
         locale: 'fr',
         selectedPlayerDeckId: 'gladiators-heart-alpha',
         selectedAiDeckId: '',
+        selectedPlayerAvatarId: 'unknown-avatar',
         musicVolume: 4.5,
         sfxVolume: -0.25
       })
@@ -124,6 +125,8 @@ describe('UserPreferences persistence', () => {
       locale: 'en',
       selectedPlayerDeckId: 'gladiators-heart',
       selectedAiDeckId: 'mages-wisdom',
+      selectedPlayerAvatarId: 'starter_1m',
+      skipSeenDialogues: false,
       musicVolume: 1,
       sfxVolume: 0
     });

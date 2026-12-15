@@ -7,6 +7,7 @@ const TEXTURE_LISTENERS = new Map<string, Set<() => void>>();
 export const CARD_REVERSE_FILENAME = 'Card Reverse.webp';
 export const HERO_MAP_FILENAME = 'MAWIIT0035.webp';
 export const ARENA_BG_FILENAME = 'colosseum-arena-bg.webp';
+export const MAIN_SCREEN_FILENAME = 'main screen.webp';
 export const DECK_COVER_BY_ID: Record<string, string> = {
   'gladiators-heart': 'Deck Cover GLHE text.webp',
   'mages-wisdom': 'deck cover_MAWI text.webp',
@@ -22,6 +23,14 @@ export function getCardArtworkUrl(filename: string): string {
 
 export function getUiAssetUrl(filename: string): string {
   return `/assets/cards/${encodeURIComponent(filename)}`;
+}
+
+export function getStageAssetUrl(filename: string): string {
+  return `/assets/stages/${encodeURIComponent(filename)}`;
+}
+
+export function getAvatarAssetUrl(filename: string): string {
+  return `/assets/avatars/${encodeURIComponent(filename)}`;
 }
 
 export function getCachedTexture(filename: string): Texture | null {

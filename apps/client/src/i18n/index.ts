@@ -20,6 +20,16 @@ export const LOCALE_LABELS: Record<LocaleCode, string> = {
 export interface LocaleMessages {
   appTitle: string;
   subtitle: string;
+  bookSubtitle: string;
+  modeQuickMatch: string;
+  modeStory: string;
+  modeDeckBuilder: string;
+  modeMarket: string;
+  comingSoonBadge: string;
+  backToTitle: string;
+  selectAvatar: string;
+  setDefaultAvatar: string;
+  profileLabel: string;
   chooseDeck: string;
   aiDeckLabel: string;
   startMatch: string;
@@ -44,6 +54,22 @@ export interface LocaleMessages {
   aiPacingLabel: string;
   aiPacingHint: string;
   aiPacingOptions: Record<AiPacingSpeed, string>;
+  dialogueNext: string;
+  dialogueContinue: string;
+  dialogueSkip: string;
+  dialogueSkipSeen: string;
+  dialogueSkipSeenHint: string;
+  tutorialStationTitle: string;
+  tutorialStationSubtitle: string;
+  tutorialProgress: (done: number, total: number) => string;
+  tutorialPlayBtn: string;
+  tutorialReplayBtn: string;
+  tutorialCompletedBadge: string;
+  tutorialObjectiveLabel: string;
+  tutorialHintToggle: string;
+  tutorialCompleteTitle: string;
+  tutorialNextLesson: string;
+  tutorialBackToHub: string;
   musicVolumeLabel: string;
   sfxVolumeLabel: string;
   holdToAdvanceHint: string;
@@ -192,6 +218,8 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
   return {
     ...enJson,
     ...raw,
+    tutorialProgress: (done: number, total: number) =>
+      interpolate(raw.tutorialProgress ?? enJson.tutorialProgress, { done, total }),
     aiPacingOptions: { ...enJson.aiPacingOptions, ...raw.aiPacingOptions },
     phases: { ...enJson.phases, ...raw.phases },
     phaseShortLabels: { ...enJson.phaseShortLabels, ...raw.phaseShortLabels },

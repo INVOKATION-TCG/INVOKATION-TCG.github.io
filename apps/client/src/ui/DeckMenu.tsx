@@ -22,6 +22,7 @@ import { CardFace } from './CardFace.js';
 interface DeckMenuProps {
   snapshot: ClientSnapshot;
   controller: MatchController;
+  onBackToTitle?: () => void;
 }
 
 const PLAYABLE_DECK_IDS = [
@@ -244,7 +245,7 @@ function DeckCarouselPanel({
   );
 }
 
-export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
+export function DeckMenu({ snapshot, controller, onBackToTitle }: DeckMenuProps) {
   const [inspectDeckId, setInspectDeckId] = useState<string | null>(null);
   const [hoveredCardCode, setHoveredCardCode] = useState<string | null>(null);
   const replayFileInputRef = useRef<HTMLInputElement>(null);
@@ -291,6 +292,11 @@ export function DeckMenu({ snapshot, controller }: DeckMenuProps) {
       <section class="menu-card">
         <header class="menu-header">
           <div class="menu-header-top">
+            {onBackToTitle && (
+              <button type="button" class="ghost-btn menu-back-title-btn" onClick={onBackToTitle}>
+                ← {t.backToTitle}
+              </button>
+            )}
             <p class="eyebrow">FULL CATALOG · {getAllCardDefinitions().length} CARDS</p>
             <div class="menu-locale-switch" role="group" aria-label={t.languageLabel}>
               {SUPPORTED_LOCALES.map((loc) => (

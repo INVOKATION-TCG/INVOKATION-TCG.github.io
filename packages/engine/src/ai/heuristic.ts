@@ -1102,6 +1102,24 @@ export function chooseAIMove(view: PlayerView): Move {
     }
   }
 
+  // Pre-invocation setup Power-ups (Mage's Word draws per invoke, Harnessing Chance locks attacks, etc.)
+  if (view.phase === 'INVOCATION' || view.phase === 'RESPITE') {
+    const setupPriorityCodes = [
+      'MAWIEN0015', // Mage's Word: draw 1 per Hero invoked this turn (must play BEFORE invoking!)
+      'MAWIEN0020', // Harnessing Chance: if Alphas have no Skill, opp cannot attack
+      'KEFLAT0014', // Compound Protocol
+      'AMFOIT0008' // Amazonica Order
+    ];
+    for (const code of setupPriorityCodes) {
+      const setupMove = legal.find(
+        (d) =>
+          d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+          view.visibleCards[d.move.cardInstanceId]?.definitionCode === code
+      );
+      if (setupMove) return setupMove.move;
+    }
+  }
+
   // Prefer invoking highest resulting column level (wins immediately on Lv8)
   const invocations = legal.filter((d) => d.move.type === 'INVOKE_HERO');
   if (invocations.length > 0) {
@@ -1112,7 +1130,49 @@ export function chooseAIMove(view: PlayerView): Move {
       const lvB = getCardDefinition(view.visibleCards[mb.cardInstanceId]!.definitionCode).level ?? 0;
       return lvB - lvA;
     });
-    return invocations[0]!.move;
+
+    const bestInvoke = invocations[0]!.move as Extract<Move, { type: 'INVOKE_HERO' }>;
+    const bestLv = getCardDefinition(view.visibleCards[bestInvoke.cardInstanceId]!.definitionCode).level ?? 0;
+    const oppMaxForce = Math.max(
+      0,
+      ...view.opponent.columns.map((c) => {
+        const a = c.cards[c.cards.length - 1];
+        return a ? getViewEffectiveForce(view, a) : 0;
+      })
+    );
+    const hasFollowUpLv2 = view.self.hand.some(
+      (id) => getCardDefinition(view.visibleCards[id]!.definitionCode).level === 2
+    );
+
+    // If best invocation is just a lone weak Lv1 while opponent threatens strongly, try economy/Map first
+    if (bestLv === 1 && oppMaxForce >= 20 && !hasFollowUpLv2 && (view.phase === 'INVOCATION' || view.phase === 'RESPITE')) {
+      const drawSearchCodes = [
+        'MAWIEN0025',
+        'MAWIEN0026',
+        'MAWIEN0029',
+        'GLHEIT0035',
+        'GLHEIT0038',
+        'AMFOIT0018',
+        'KEFLAT0017',
+        'KEFLAT0022',
+        'TAKENE0017',
+        'TAKENE0022',
+        'DEMICR0017',
+        'DEMICR0023'
+      ];
+      for (const code of drawSearchCodes) {
+        const found = legal.find(
+          (d) =>
+            d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+            view.visibleCards[d.move.cardInstanceId]?.definitionCode === code
+        );
+        if (found) return found.move;
+      }
+      const smartMap = pickBestMapRecoveryMove(view, legal);
+      if (smartMap) return smartMap.move;
+    }
+
+    return bestInvoke;
   }
 
   // Strictly directional Red-die improvement when blocked in Invocation/Respite (never flip 2 -> 5 or raise Red!)

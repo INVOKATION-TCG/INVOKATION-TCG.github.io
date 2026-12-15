@@ -1,4 +1,4 @@
-import { getCardDefinition } from '../data/catalog.js';
+import { getAllCardDefinitions, getCardDefinition } from '../data/catalog.js';
 import { drawTop, pushTop, removeById, shuffleSeeded } from '../core/collections.js';
 import { nextInt } from '../core/rng.js';
 import {
@@ -1018,15 +1018,11 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
       }
       return true;
     },
-    enumerateTargets(state, playerId) {
-      const oppId = opponentOf(playerId);
-      const codes = new Set<string>();
-      for (const inst of Object.values(state.cards)) {
-        if (inst.ownerId === oppId) codes.add(inst.definitionCode);
-      }
-      return Array.from(codes)
-        .sort()
-        .map((declaredCardCode) => ({ declaredCardCode }));
+    enumerateTargets() {
+      return getAllCardDefinitions()
+        .filter((d) => d.category !== 'MAP')
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((d) => ({ declaredCardCode: d.code }));
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;

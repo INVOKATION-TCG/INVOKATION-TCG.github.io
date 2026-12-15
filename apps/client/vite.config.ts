@@ -31,6 +31,7 @@ const CARD_AND_UI_DIRS = [
   'Mage_s Wisdom Deck',
   'Amazonica Force Deck',
   'Guardians of the Duat & Heka',
+  'School of the Silent Mirror',
   'The Strategy - Corporate Tech',
   'ui'
 ];

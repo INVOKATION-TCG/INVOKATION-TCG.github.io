@@ -8,8 +8,15 @@ import type {
   PlayerView,
   PowerSlotIndex
 } from '@invokation/engine';
+import type { DialogueScene } from '../config/story-dialogues.js';
+import type { TutorialScenarioId } from '../config/tutorial-scenarios.js';
 import type { LocaleCode } from '../i18n/index.js';
 import type { AiPacingSpeed } from './user-preferences.js';
+
+export interface ActiveDialogueState {
+  scene: DialogueScene;
+  lineIndex: number;
+}
 
 export type AiActionCalloutKind =
   | 'INVOKE'
@@ -127,6 +134,11 @@ export interface ClientSnapshot {
   accessibilityEnabled: boolean;
   selectedPlayerDeckId: string;
   selectedAiDeckId: string;
+  selectedPlayerAvatarId: string;
+  activeDialogue: ActiveDialogueState | null;
+  skipSeenDialogues: boolean;
+  activeTutorialId: TutorialScenarioId | null;
+  activeTutorialCompleted: boolean;
   log: UiLogEntry[];
   errorMessage: string | null;
   pendingExplosion: PendingExplosionEvent | null;
@@ -156,6 +168,12 @@ export interface MatchController {
   getSnapshot(): ClientSnapshot;
   subscribe(listener: (snapshot: ClientSnapshot) => void): () => void;
   setDeckSelection(playerDeckId: string, aiDeckId: string): void;
+  setPlayerAvatar(avatarId: string): void;
+  setSkipSeenDialogues(enabled: boolean): void;
+  triggerDialogue(sceneId: string, options?: { force?: boolean }): boolean;
+  advanceDialogue(): void;
+  skipDialogue(): void;
+  startTutorialScenario(scenarioId: TutorialScenarioId): void;
   startMatch(seed?: number): void;
   chooseFirstPlayer(firstPlayer: PlayerId): void;
   resumeMatch(): void;

@@ -5,8 +5,11 @@ import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { DeckMenu } from './DeckMenu.js';
 import { HeroMapWheelOverlay } from './HeroMapWheelOverlay.js';
 import { HudOverlay } from './HudOverlay.js';
+import { MainMenu } from './MainMenu.js';
 import { MatchResultModal } from './MatchResultModal.js';
+import { NarrativeDialogueOverlay } from './NarrativeDialogueOverlay.js';
 import { SelectionModals } from './SelectionModals.js';
+import { TutorialHub } from './TutorialHub.js';
 import { ZoomedCardOverlay } from './ZoomedCardOverlay.js';
 
 interface AppProps {
@@ -19,6 +22,7 @@ export function App({ controller }: AppProps) {
     () => window.innerHeight > window.innerWidth * 1.05
   );
   const [dismissPortrait, setDismissPortrait] = useState(false);
+  const [menuView, setMenuView] = useState<'TITLE' | 'QUICK_MATCH' | 'TUTORIAL'>('TITLE');
   const t = getMessages(snapshot.locale);
 
   useEffect(() => {
@@ -50,10 +54,30 @@ export function App({ controller }: AppProps) {
       )}
 
       {snapshot.screen === 'MENU' ? (
-        <DeckMenu snapshot={snapshot} controller={controller} />
+        menuView === 'TITLE' ? (
+          <MainMenu
+            snapshot={snapshot}
+            controller={controller}
+            onOpenQuickMatch={() => setMenuView('QUICK_MATCH')}
+            onOpenStory={() => setMenuView('TUTORIAL')}
+          />
+        ) : menuView === 'TUTORIAL' ? (
+          <TutorialHub
+            snapshot={snapshot}
+            controller={controller}
+            onBackToTitle={() => setMenuView('TITLE')}
+          />
+        ) : (
+          <DeckMenu
+            snapshot={snapshot}
+            controller={controller}
+            onBackToTitle={() => setMenuView('TITLE')}
+          />
+        )
       ) : (
         <>
           <HudOverlay snapshot={snapshot} controller={controller} />
+          <NarrativeDialogueOverlay snapshot={snapshot} controller={controller} />
           <ZoomedCardOverlay snapshot={snapshot} controller={controller} />
           <HeroMapWheelOverlay snapshot={snapshot} controller={controller} />
           <SelectionModals snapshot={snapshot} controller={controller} />

@@ -1,5 +1,5 @@
 import { getCardDefinition } from '@invokation/engine';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { getCardArtworkUrl } from '../arena/assets.js';
 import { getLocalizedCard, getMessages } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
@@ -14,8 +14,13 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const armedRef = useRef(false);
   const wasOpenRef = useRef(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const sel = snapshot.selection;
   const view = snapshot.humanView;
+
+  useEffect(() => {
+    setSearchQuery('');
+  }, [sel]);
 
   const isModalOpen =
     sel.kind === 'CHOOSE_CARD_ACTION' ||
@@ -272,44 +277,93 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
         </div>
       )}
 
-      {sel.kind === 'SELECT_EFFECT_TARGET' && (
-        <div class="dialog-content">
-          <h1 id="modal-title">{sel.title ?? t.prompts.selectEffectTarget}</h1>
-          {sel.subtitle && <p class="dialog-sub">{sel.subtitle}</p>}
-          {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
-          <div class="dialog-options">
-            {sel.options.map((opt, idx) => (
-              <button
-                key={idx}
-                type="button"
-                class="primary-btn"
-                onClick={() => controller.chooseEffectOption(opt)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          <div class="dialog-actions">
-            {sel.stepBackState && (
+      {sel.kind === 'SELECT_EFFECT_TARGET' && (() => {
+        const isDeclaredCardSearch =
+          sel.options.length > 8 &&
+          sel.options.every(
+            (o) =>
+              o.move.type === 'ACTIVATE_HERO_SKILL' &&
+              Boolean(o.move.targets?.declaredCardCode)
+          );
+        const normQuery = searchQuery.trim().toLowerCase();
+        const filteredOptions = isDeclaredCardSearch
+          ? sel.options
+              .filter((o) => {
+                if (!normQuery) return true;
+                const code =
+                  o.move.type === 'ACTIVATE_HERO_SKILL'
+                    ? o.move.targets?.declaredCardCode
+                    : undefined;
+                const locName = code
+                  ? getLocalizedCard(code, snapshot.locale).name.toLowerCase()
+                  : '';
+                return (
+                  locName.includes(normQuery) ||
+                  o.label.toLowerCase().includes(normQuery)
+                );
+              })
+              .slice(0, 40)
+          : sel.options;
+
+        return (
+          <div class="dialog-content">
+            <h1 id="modal-title">{sel.title ?? t.prompts.selectEffectTarget}</h1>
+            {sel.subtitle && <p class="dialog-sub">{sel.subtitle}</p>}
+            {snapshot.errorMessage && <p class="dialog-error">{snapshot.errorMessage}</p>}
+            {isDeclaredCardSearch && (
+              <input
+                type="search"
+                class="dialog-search-input"
+                placeholder="Search card name…"
+                aria-label="Search card name"
+                value={searchQuery}
+                onInput={(e) => setSearchQuery((e.target as HTMLInputElement).value)}
+              />
+            )}
+            <div class={`dialog-options ${isDeclaredCardSearch ? 'is-scrollable' : ''}`}>
+              {filteredOptions.map((opt, idx) => {
+                const code =
+                  opt.move.type === 'ACTIVATE_HERO_SKILL'
+                    ? opt.move.targets?.declaredCardCode
+                    : undefined;
+                const displayLabel =
+                  isDeclaredCardSearch && code
+                    ? getLocalizedCard(code, snapshot.locale).name
+                    : opt.label;
+                return (
+                  <button
+                    key={code ?? idx}
+                    type="button"
+                    class="primary-btn"
+                    onClick={() => controller.chooseEffectOption(opt)}
+                  >
+                    {displayLabel}
+                  </button>
+                );
+              })}
+            </div>
+            <div class="dialog-actions">
+              {sel.stepBackState && (
+                <button
+                  type="button"
+                  class="ghost-btn"
+                  onClick={() => controller.stepBackSelection()}
+                >
+                  {t.back}
+                </button>
+              )}
               <button
                 type="button"
                 class="ghost-btn"
-                onClick={() => controller.stepBackSelection()}
+                autofocus={!isDeclaredCardSearch}
+                onClick={() => controller.cancelSelection()}
               >
-                {t.back}
+                {t.cancel}
               </button>
-            )}
-            <button
-              type="button"
-              class="ghost-btn"
-              autofocus
-              onClick={() => controller.cancelSelection()}
-            >
-              {t.cancel}
-            </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {sel.kind === 'DISCARD_TO_LIMIT' && (
         <div class="dialog-content">

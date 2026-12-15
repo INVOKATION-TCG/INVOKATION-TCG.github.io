@@ -1,1 +1,0 @@
-# Game Design Document: rules of Invokation, zones, fases, chains and win conditions

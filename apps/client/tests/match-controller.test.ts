@@ -823,6 +823,7 @@ describe('ClientMatchController', () => {
 
       const aiWinCtrl = new ClientMatchController({ aiDelayMs: 250 });
       aiWinCtrl.startMatch(p2WinSeed);
+      aiWinCtrl.skipDialogue();
       expect(aiWinCtrl.getSnapshot().openingIntroActive).toBe(true);
       expect(aiWinCtrl.getSnapshot().humanView!.phase).toBe('TURN_0');
       vi.advanceTimersByTime(3000);

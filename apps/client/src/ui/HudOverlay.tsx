@@ -1,6 +1,10 @@
 import { type TurnPhase } from '@invokation/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { getAvatarAssetUrl } from '../arena/assets.js';
 import { soundManager } from '../audio/sound-manager.js';
+import { getAiAvatarForDeck, getAvatarById } from '../config/avatars.js';
+import { getAiSpeechQuip } from '../config/ai-speech.js';
+import { getNextTutorialScenarioId, getTutorialScenarioById } from '../config/tutorial-scenarios.js';
 import {
   LOCALE_LABELS,
   SUPPORTED_LOCALES,
@@ -46,6 +50,7 @@ interface StingerState {
 
 export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const [logOpen, setLogOpen] = useState(false);
+  const [tutorialHintOpen, setTutorialHintOpen] = useState(false);
   const [replayCopied, setReplayCopied] = useState(false);
   const [musicVolume, setMusicVolume] = useState(() => Math.round(soundManager.getMusicVolume() * 100));
   const [sfxVolume, setSfxVolume] = useState(() => Math.round(soundManager.getSfxVolume() * 100));
@@ -213,10 +218,31 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
     !snapshot.aiThinking &&
     Boolean(activeHandOrSelectedCardId && playableHandCardIds.has(activeHandOrSelectedCardId));
 
+  const playerAvatar = getAvatarById(snapshot.selectedPlayerAvatarId);
+  const activeTutorial = snapshot.activeTutorialId
+    ? getTutorialScenarioById(snapshot.activeTutorialId)
+    : null;
+  const aiAvatar = activeTutorial
+    ? getAvatarById('tree_guardian')
+    : getAiAvatarForDeck(snapshot.selectedAiDeckId);
+  const nextTutorialId = activeTutorial
+    ? getNextTutorialScenarioId(activeTutorial.id)
+    : null;
+
   return (
     <>
       <header class="hud-top-bar">
         <div class="hud-left-cluster">
+          <div
+            class={`hud-avatar-medallion is-human ${view.turnPlayer === 'p1' ? 'is-active-turn' : ''}`}
+            title={playerAvatar.name[snapshot.locale]}
+          >
+            <img
+              src={getAvatarAssetUrl(playerAvatar.squareFile)}
+              alt={playerAvatar.name[snapshot.locale]}
+            />
+          </div>
+
           <div class="hud-pill turn-pill">
             <strong>T{view.turnNumber}</strong>
             <span>{view.turnPlayer === 'p1' ? t.yourTurn : t.opponentTurn}</span>
@@ -229,6 +255,32 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
               : priorityActive
                 ? `${view.priority.holder === 'p1' ? t.priorityYours : t.priorityOpponent}: ${t.priorityKinds[view.priority.kind]}`
                 : t.yourTurn}
+          </div>
+
+          <div class="hud-ai-avatar-anchor">
+            <div
+              class={`hud-avatar-medallion is-ai ${view.turnPlayer === 'p2' ? 'is-active-turn' : ''}`}
+              title={aiAvatar.name[snapshot.locale]}
+            >
+              <img
+                src={getAvatarAssetUrl(aiAvatar.squareFile)}
+                alt={aiAvatar.name[snapshot.locale]}
+              />
+            </div>
+
+            {!snapshot.openingIntroActive && snapshot.aiCallout && (
+              <div
+                key={snapshot.aiCallout.seq}
+                class={`ai-speech-bubble is-${snapshot.aiCallout.kind}`}
+                role="status"
+                aria-live="polite"
+              >
+                <span class="ai-speech-bubble-quip">
+                  “{getAiSpeechQuip(aiAvatar.id, snapshot.aiCallout.kind, snapshot.locale)}”
+                </span>
+                <span class="ai-speech-bubble-detail">{snapshot.aiCallout.text}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -306,6 +358,20 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                 class="ui-switch"
                 checked={snapshot.bluffEnabled}
                 onChange={() => controller.toggleBluffMode()}
+              />
+            </label>
+
+            <label class="settings-switch-row">
+              <span class="settings-switch-copy">
+                <strong>{t.dialogueSkipSeen}</strong>
+                <small>{t.dialogueSkipSeenHint}</small>
+              </span>
+              <input
+                type="checkbox"
+                {...({ switch: '' } as Record<string, unknown>)}
+                class="ui-switch"
+                checked={snapshot.skipSeenDialogues}
+                onChange={(e) => controller.setSkipSeenDialogues(e.currentTarget.checked)}
               />
             </label>
 
@@ -691,16 +757,65 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
         </div>
       )}
 
-      {!snapshot.openingIntroActive && snapshot.aiCallout && (
-        <div
-          key={snapshot.aiCallout.seq}
-          class={`ai-callout-banner is-${snapshot.aiCallout.kind}`}
-          role="status"
-          aria-live="polite"
+      {activeTutorial && !snapshot.activeDialogue && (
+        <aside
+          class={`tutorial-coach-bar ${snapshot.activeTutorialCompleted ? 'is-complete' : ''}`}
+          aria-label={t.tutorialObjectiveLabel}
         >
-          <span class="ai-callout-dot" aria-hidden="true" />
-          <span class="ai-callout-text">{snapshot.aiCallout.text}</span>
-        </div>
+          <div class="tutorial-coach-header">
+            <img
+              src={getAvatarAssetUrl(aiAvatar.squareFile)}
+              alt={aiAvatar.name[snapshot.locale]}
+              class="tutorial-coach-avatar"
+            />
+            <div class="tutorial-coach-titles">
+              <small>{t.tutorialObjectiveLabel} · 0{activeTutorial.stepNumber}</small>
+              <strong>{activeTutorial.title[snapshot.locale]}</strong>
+            </div>
+            <button
+              type="button"
+              class="ghost-btn tutorial-hint-btn"
+              onClick={() => setTutorialHintOpen((prev) => !prev)}
+            >
+              {t.tutorialHintToggle}
+            </button>
+          </div>
+
+          <p class="tutorial-coach-objective">
+            {activeTutorial.objective[snapshot.locale]}
+          </p>
+
+          {tutorialHintOpen && (
+            <p class="tutorial-coach-hint">{activeTutorial.hint[snapshot.locale]}</p>
+          )}
+
+          {snapshot.activeTutorialCompleted && (
+            <div class="tutorial-coach-complete">
+              <span class="tutorial-done-badge">✓ {t.tutorialCompleteTitle}</span>
+              <div class="tutorial-coach-complete-actions">
+                {nextTutorialId && (
+                  <button
+                    type="button"
+                    class="primary-btn"
+                    onClick={() => {
+                      setTutorialHintOpen(false);
+                      controller.startTutorialScenario(nextTutorialId);
+                    }}
+                  >
+                    {t.tutorialNextLesson} →
+                  </button>
+                )}
+                <button
+                  type="button"
+                  class="ghost-btn"
+                  onClick={() => controller.returnToMenu()}
+                >
+                  {t.tutorialBackToHub}
+                </button>
+              </div>
+            </div>
+          )}
+        </aside>
       )}
 
       {stinger && (
