@@ -23,12 +23,15 @@ import {
   getMusicStageForLevel,
   soundManager
 } from '../audio/sound-manager.js';
+import { getCampaignEncounterById } from '../config/campaign-stations.js';
 import { getDialogueSceneById, getPreMatchDialogueForDeck } from '../config/story-dialogues.js';
 import { getTutorialScenarioById, type TutorialScenarioId } from '../config/tutorial-scenarios.js';
 import { APP_VERSION } from '../config/version.js';
 import { getLocalizedCard, getMessages, setActiveLocale, type LocaleCode } from '../i18n/index.js';
+import { recordCampaignVictory } from './campaign-progress.js';
 import { hasSeenDialogue, markDialogueSeen } from './dialogue-progress.js';
 import { getCustomDeckById, loadCustomDecks, toDeckRecipe } from './deck-builder.js';
+import { awardMatchRewards } from './progression.js';
 import { markTutorialCompleted } from './tutorial-progress.js';
 import { loadUserPreferences, saveUserPreferences, type AiPacingSpeed } from './user-preferences.js';
 import type {
@@ -114,6 +117,9 @@ export class ClientMatchController implements MatchController {
       skipSeenDialogues: prefs.skipSeenDialogues,
       activeTutorialId: null,
       activeTutorialCompleted: false,
+      activeCampaignEncounterId: null,
+      lastCampaignRewardLabel: null,
+      lastMatchRewards: null,
       log: [],
       errorMessage: null,
       pendingExplosion: null,
@@ -263,7 +269,10 @@ export class ClientMatchController implements MatchController {
       activeDialogue: null,
       aiCallout: null,
       activeTutorialId: scenario.id,
-      activeTutorialCompleted: false
+      activeTutorialCompleted: false,
+      activeCampaignEncounterId: null,
+      lastCampaignRewardLabel: null,
+      lastMatchRewards: null
     });
 
     this.syncFromMatchState(null, { kind: 'IDLE' }, [
@@ -283,7 +292,22 @@ export class ClientMatchController implements MatchController {
     this.scheduleAiIfNeeded();
   }
 
+  startCampaignEncounter(encounterId: string, seed = Date.now() & 0x7fffffff): void {
+    const encounter = getCampaignEncounterById(encounterId);
+    if (!encounter) return;
+    this.emit({ selectedAiDeckId: encounter.opponentDeckId });
+    this.launchStandardOrCampaignMatch(seed, encounter.id, encounter.preDialogueId);
+  }
+
   startMatch(seed = Date.now() & 0x7fffffff): void {
+    this.launchStandardOrCampaignMatch(seed, null, null);
+  }
+
+  private launchStandardOrCampaignMatch(
+    seed: number,
+    campaignEncounterId: string | null,
+    campaignPreDialogueId: string | null
+  ): void {
     this.clearAiTimer();
     this.clearIntroTimer();
     this.clearAiCalloutTimer();
@@ -332,7 +356,10 @@ export class ClientMatchController implements MatchController {
       activeDialogue: null,
       aiCallout: null,
       activeTutorialId: null,
-      activeTutorialCompleted: false
+      activeTutorialCompleted: false,
+      activeCampaignEncounterId: campaignEncounterId,
+      lastCampaignRewardLabel: null,
+      lastMatchRewards: null
     });
     const initialLogText = isTurn0Choice
       ? `Challenge started: ${p1Deck.name} vs ${p2Deck.name} — rolling dice before dealing.`
@@ -364,7 +391,12 @@ export class ClientMatchController implements MatchController {
       }
     };
 
-    if (this.aiDelayMs > 0) {
+    if (campaignPreDialogueId) {
+      if (this.triggerDialogue(campaignPreDialogueId)) {
+        this.pendingPostDialogueStart = startTurnFlow;
+        return;
+      }
+    } else if (this.aiDelayMs > 0) {
       const preScene = getPreMatchDialogueForDeck(this.snapshot.selectedAiDeckId);
       if (preScene && this.triggerDialogue(preScene.id)) {
         this.pendingPostDialogueStart = startTurnFlow;
@@ -486,6 +518,9 @@ export class ClientMatchController implements MatchController {
       activeDialogue: null,
       activeTutorialId: null,
       activeTutorialCompleted: false,
+      activeCampaignEncounterId: null,
+      lastCampaignRewardLabel: null,
+      lastMatchRewards: null,
       aiThinking: false,
       aiCallout: null,
       log: [],
@@ -600,6 +635,9 @@ export class ClientMatchController implements MatchController {
         activeDialogue: null,
         activeTutorialId: null,
         activeTutorialCompleted: false,
+        activeCampaignEncounterId: null,
+        lastCampaignRewardLabel: null,
+        lastMatchRewards: null,
         aiCallout: null,
         selectedPlayerDeckId: p1Deck.id,
         selectedAiDeckId: p2Deck.id
@@ -1761,6 +1799,39 @@ export class ClientMatchController implements MatchController {
       }
     }
 
+    let lastCampaignRewardLabel = this.snapshot.lastCampaignRewardLabel;
+    let postVictoryDialogueId: string | null = null;
+    if (
+      this.snapshot.activeCampaignEncounterId &&
+      this.matchState.winner === 'p1' &&
+      !lastCampaignRewardLabel
+    ) {
+      const enc = getCampaignEncounterById(this.snapshot.activeCampaignEncounterId);
+      if (enc) {
+        recordCampaignVictory(enc.id, {
+          avatarId: enc.rewardAvatarId,
+          packId: enc.rewardPackId
+        });
+        lastCampaignRewardLabel = enc.rewardLabel[this.snapshot.locale];
+        postVictoryDialogueId = enc.postDialogueId;
+      }
+    }
+
+    let lastMatchRewards = this.snapshot.lastMatchRewards;
+    if (this.matchState.winner !== null && !lastMatchRewards) {
+      const outcome =
+        this.matchState.winner === 'p1'
+          ? 'WIN'
+          : this.matchState.winner === 'p2'
+            ? 'LOSS'
+            : 'DRAW';
+      const reward = awardMatchRewards(outcome);
+      lastMatchRewards = {
+        xpGained: reward.xpGained,
+        aureasGained: reward.aureasGained
+      };
+    }
+
     this.emit({
       screen: 'MATCH',
       hasActiveMatch: this.matchState.winner === null,
@@ -1773,11 +1844,17 @@ export class ClientMatchController implements MatchController {
       aiThinking,
       bluffEnabled: this.matchState.bluffMode.p1,
       activeTutorialCompleted,
+      lastCampaignRewardLabel,
+      lastMatchRewards,
       log: log.slice(-60),
       errorMessage,
       pendingExplosion: explosion ?? null,
       ...devMirror
     });
+
+    if (postVictoryDialogueId) {
+      this.triggerDialogue(postVictoryDialogueId);
+    }
   }
 
   private getHighestColumnLevel(state: MatchState): number {

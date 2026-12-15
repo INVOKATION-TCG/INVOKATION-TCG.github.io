@@ -82,7 +82,9 @@ describe('Narrative dialogue system (#15)', () => {
 
     const controller = new ClientMatchController({ aiDelayMs: 0 });
     controller.triggerDialogue('station1_carl_pre');
-    controller.advanceDialogue();
+    while (controller.getSnapshot().activeDialogue) {
+      controller.advanceDialogue();
+    }
     expect(hasSeenDialogue('station1_carl_pre')).toBe(true);
 
     controller.setSkipSeenDialogues(true);

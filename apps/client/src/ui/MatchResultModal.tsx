@@ -12,18 +12,19 @@ export function MatchResultModal({ snapshot, controller }: MatchResultModalProps
   const [replayCopied, setReplayCopied] = useState(false);
   const view = snapshot.humanView;
   const winner = view?.winner ?? null;
+  const shouldShowModal = winner !== null && !snapshot.activeDialogue;
 
   useEffect(() => {
     const el = dialogRef.current;
     if (!el) return;
-    if (winner !== null && !el.open) {
+    if (shouldShowModal && !el.open) {
       el.showModal();
-    } else if (winner === null && el.open) {
+    } else if (!shouldShowModal && el.open) {
       el.close();
     }
-  }, [winner]);
+  }, [shouldShowModal]);
 
-  if (!view || winner === null) {
+  if (!view || !shouldShowModal) {
     return <dialog ref={dialogRef} class="game-dialog" />;
   }
 
@@ -47,12 +48,27 @@ export function MatchResultModal({ snapshot, controller }: MatchResultModalProps
       <div class="dialog-content">
         <h1 id="result-title">{title}</h1>
         <p class="dialog-sub">{reason}</p>
+        {snapshot.lastMatchRewards && (
+          <div class="match-rewards-strip">
+            <span class="reward-chip is-xp">+{snapshot.lastMatchRewards.xpGained} XP</span>
+            <span class="reward-chip is-aureas">+{snapshot.lastMatchRewards.aureasGained} {t.gardenAureasLabel}</span>
+          </div>
+        )}
+        {snapshot.lastCampaignRewardLabel && (
+          <p class="campaign-reward-pill is-unlocked">
+            ★ {t.campaignUnlockedNotice}: {snapshot.lastCampaignRewardLabel}
+          </p>
+        )}
         <div class="dialog-actions">
           <button
             type="button"
             class="primary-btn"
             autofocus
-            onClick={() => controller.startMatch()}
+            onClick={() =>
+              snapshot.activeCampaignEncounterId
+                ? controller.startCampaignEncounter(snapshot.activeCampaignEncounterId)
+                : controller.startMatch()
+            }
           >
             {t.rematch}
           </button>

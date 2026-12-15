@@ -9,6 +9,7 @@ import { HeroMapWheelOverlay } from './HeroMapWheelOverlay.js';
 import { HudOverlay } from './HudOverlay.js';
 import { MainMenu } from './MainMenu.js';
 import { MatchResultModal } from './MatchResultModal.js';
+import { MerchantsMarketView } from './MerchantsMarketView.js';
 import { NarrativeDialogueOverlay } from './NarrativeDialogueOverlay.js';
 import { SelectionModals } from './SelectionModals.js';
 import { TutorialHub } from './TutorialHub.js';
@@ -24,7 +25,7 @@ export function App({ controller }: AppProps) {
     () => window.innerHeight > window.innerWidth * 1.05
   );
   const [dismissPortrait, setDismissPortrait] = useState(false);
-  const [menuView, setMenuView] = useState<'TITLE' | 'QUICK_MATCH' | 'TUTORIAL' | 'DECK_BUILDER'>('TITLE');
+  const [menuView, setMenuView] = useState<'TITLE' | 'QUICK_MATCH' | 'TUTORIAL' | 'DECK_BUILDER' | 'MARKET'>('TITLE');
   const t = getMessages(snapshot.locale);
 
   useEffect(() => {
@@ -79,15 +80,23 @@ export function App({ controller }: AppProps) {
             onOpenQuickMatch={() => setMenuView('QUICK_MATCH')}
             onOpenStory={() => setMenuView('TUTORIAL')}
             onOpenDeckBuilder={() => setMenuView('DECK_BUILDER')}
+            onOpenMarket={() => setMenuView('MARKET')}
           />
         ) : menuView === 'TUTORIAL' ? (
           <TutorialHub
             snapshot={snapshot}
             controller={controller}
             onBackToTitle={() => setMenuView('TITLE')}
+            onOpenMarket={() => setMenuView('MARKET')}
           />
         ) : menuView === 'DECK_BUILDER' ? (
           <DeckBuilderView
+            snapshot={snapshot}
+            controller={controller}
+            onBackToTitle={() => setMenuView('TITLE')}
+          />
+        ) : menuView === 'MARKET' ? (
+          <MerchantsMarketView
             snapshot={snapshot}
             controller={controller}
             onBackToTitle={() => setMenuView('TITLE')}

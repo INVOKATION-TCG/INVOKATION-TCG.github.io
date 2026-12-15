@@ -93,6 +93,48 @@ export interface LocaleMessages {
   deckBuilderWarnMissingLevels: (detail: string) => string;
   deckBuilderWarnLowLv1: (detail: string) => string;
   deckBuilderWarnNoAligners: string;
+  storyTabStation0: string;
+  storyTabStation1: string;
+  storyTabStation2: string;
+  storyTabStation3: string;
+  storyTabStation4: string;
+  storyTabStation5: string;
+  campaignStation1Title: string;
+  campaignStation1Subtitle: string;
+  campaignStation2Title: string;
+  campaignStation2Subtitle: string;
+  campaignStation3Title: string;
+  campaignStation3Subtitle: string;
+  campaignStation4Title: string;
+  campaignStation4Subtitle: string;
+  campaignStation5Title: string;
+  campaignStation5Subtitle: string;
+  campaignEndScreenBtn: string;
+  campaignEndScreenTitle: string;
+  campaignEndScreenQuote: string;
+  campaignEndScreenSub: string;
+  campaignChallengeBtn: string;
+  campaignRematchBtn: string;
+  campaignRewardLabel: string;
+  campaignUnlockedNotice: string;
+  gardenTitle: string;
+  gardenGuidesLabel: string;
+  gardenGuidesQuote: string;
+  gardenXpLabel: string;
+  gardenAureasLabel: string;
+  gardenEssenceLabel: string;
+  gardenOpenMarketBtn: string;
+  marketTitle: string;
+  marketSubtitle: string;
+  marketOpenPackBtn: string;
+  marketLockedBadge: string;
+  marketChampionGateHint: (xp: number) => string;
+  marketPackPullTitle: string;
+  marketDuplicateBadge: (essence: number) => string;
+  marketNewCardBadge: string;
+  marketCraftTitle: string;
+  marketCraftBtn: string;
+  marketCollectionCount: string;
   musicVolumeLabel: string;
   sfxVolumeLabel: string;
   holdToAdvanceHint: string;
@@ -253,6 +295,10 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
       interpolate(raw.deckBuilderWarnMissingLevels ?? enJson.deckBuilderWarnMissingLevels, { detail }),
     deckBuilderWarnLowLv1: (detail: string) =>
       interpolate(raw.deckBuilderWarnLowLv1 ?? enJson.deckBuilderWarnLowLv1, { detail }),
+    marketChampionGateHint: (xp: number) =>
+      interpolate(raw.marketChampionGateHint ?? enJson.marketChampionGateHint, { xp }),
+    marketDuplicateBadge: (essence: number) =>
+      interpolate(raw.marketDuplicateBadge ?? enJson.marketDuplicateBadge, { essence }),
     aiPacingOptions: { ...enJson.aiPacingOptions, ...raw.aiPacingOptions },
     phases: { ...enJson.phases, ...raw.phases },
     phaseShortLabels: { ...enJson.phaseShortLabels, ...raw.phaseShortLabels },

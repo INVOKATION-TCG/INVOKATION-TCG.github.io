@@ -139,6 +139,9 @@ export interface ClientSnapshot {
   skipSeenDialogues: boolean;
   activeTutorialId: TutorialScenarioId | null;
   activeTutorialCompleted: boolean;
+  activeCampaignEncounterId: string | null;
+  lastCampaignRewardLabel: string | null;
+  lastMatchRewards: { xpGained: number; aureasGained: number } | null;
   log: UiLogEntry[];
   errorMessage: string | null;
   pendingExplosion: PendingExplosionEvent | null;
@@ -174,6 +177,7 @@ export interface MatchController {
   advanceDialogue(): void;
   skipDialogue(): void;
   startTutorialScenario(scenarioId: TutorialScenarioId): void;
+  startCampaignEncounter(encounterId: string, seed?: number): void;
   startMatch(seed?: number): void;
   chooseFirstPlayer(firstPlayer: PlayerId): void;
   resumeMatch(): void;

@@ -162,7 +162,16 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
         speakerId: 'carl',
         side: 'right',
         text: {
-          en: 'InvoKation looks like a game of cards and dice… but it is a challenge against the challenger inside you. Let us shuffle beneath the gaze of Maia and Mars.',
+          en: 'Welcome to our table. Unlike the honorless Barbari who fight only for cruelty, the Gladiatori di Cuore stand together — gladiators first, channeling beast traits like Lionheart when it matters most.',
+          es: 'Bienvenido a nuestra mesa. A diferencia de los Barbari sin honor, los Gladiatori di Cuore pelean en hermandad: gladiadores primero, rasgo de bestia como Corazón de León después.',
+          it: 'Benvenuto al nostro tavolo. A differenza dei Barbari senza onore, i Gladiatori di Cuore lottano uniti: gladiatori prima, tratti come Cuore di Leone poi.'
+        }
+      },
+      {
+        speakerId: 'carl',
+        side: 'right',
+        text: {
+          en: 'InvoKation looks like a game of cards and dice… but it is a challenge against the challenger inside you. Let us shuffle beneath the gaze of Maia and Mars!',
           es: 'InvoKation parece un juego de cartas y dados… pero es un desafío contra el desafiante que llevas dentro. Barajemos bajo la mirada de Maia y Marte.',
           it: 'InvoKation sembra un gioco di carte e dadi… ma è una sfida contro lo sfidante che porti dentro. Mescoliamo sotto lo sguardo di Maia e Marte.'
         }
@@ -183,9 +192,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
         speakerId: 'carl',
         side: 'right',
         text: {
-          en: 'Even a Gladiator of the Heart begins with a Chained Slave. Once you understand who you fight for, no wound in the Arena is ever in vain.',
-          es: 'Incluso un Gladiador de Corazón empieza con un Esclavo Encadenado. Cuando entiendes por quién peleas, ninguna herida en la arena es en vano.',
-          it: 'Anche un Gladiatore di Cuore inizia con uno Schiavo Incatenato. Quando capisci per chi combatti, nessuna ferita nell’arena è mai vana.'
+          en: 'Even a Gladiator of the Heart begins with a Chained Slave — the same brotherhood who quietly feed dungeon beasts and dream of setting them free. Once you know who you fight for, no wound in the Arena is in vain.',
+          es: 'Incluso un Gladiador de Corazón empieza con un Esclavo Encadenado: la misma hermandad que alimenta en secreto a las bestias de la mazmorra y sueña con liberarlas.',
+          it: 'Anche un Gladiatore di Cuore inizia con uno Schiavo Incatenato: la stessa fratellanza che nutre in segreto le bestie delle segrete sognando di liberarle.'
         }
       }
     ]
@@ -204,9 +213,30 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
         speakerId: 'renn',
         side: 'right',
         text: {
-          en: 'I found a three-card booster pack! The real game begins when you blend what you already hold with something nobody saw coming.',
-          es: '¡Conseguí un mini-sobre de tres cartas! El verdadero juego empieza cuando mezclas lo que ya tienes con algo que nadie esperaba.',
-          it: 'Ho trovato una mini-bustina da tre carte! Il vero gioco inizia quando unisci ciò che hai già con qualcosa che nessuno si aspettava.'
+          en: 'Carl and I tested new builds while Luna and Sarah watched from across the room — I even cracked a three-card booster pack! Ready to face Mage’s Wisdom?',
+          es: 'Estuvimos probando mazos mientras Luna y Sarah miraban desde la sala… ¡hasta abrí un mini-sobre de tres cartas! ¿Listo contra Sabiduría del Mago?',
+          it: 'Io e Carl abbiamo provato nuove liste mentre Luna e Sarah guardavano… ho persino aperto una mini-bustina da tre carte! Pronto contro Saggezza del Mago?'
+        }
+      }
+    ]
+  },
+
+  station1_renn_post: {
+    id: 'station1_renn_post',
+    timing: 'POST_MATCH',
+    stageLabel: {
+      en: "Station 1 · Carl's House",
+      es: 'Estación 1 · Casa de Carl',
+      it: 'Stazione 1 · Casa di Carl'
+    },
+    lines: [
+      {
+        speakerId: 'renn',
+        side: 'right',
+        text: {
+          en: 'Great match! You earned Wizard packs too — Sarah says with instincts like yours, the Now or Never! qualifiers won’t know what hit them.',
+          es: '¡Gran partida! También desbloqueaste sobres de Mago: Sarah dice que con tu lectura de juego darás pelea en el torneo Now or Never!.',
+          it: 'Ottima partita! Hai sbloccato anche le bustine del Mago: Sarah dice che con il tuo istinto farai strada al torneo Now or Never!.'
         }
       }
     ]
@@ -396,6 +426,78 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
           en: 'When you walk all four paths without surrendering, the limit transforms into creation. The blossom opening today heralds the dawn of the Fifth Season.',
           es: 'Cuando recorres los cuatro caminos sin rendirte, el límite se transforma en creación. La flor que brota hoy anuncia el comienzo de la Quinta Estación.',
           it: 'Quando percorri tutti e quattro i sentieri senza arrenderti, il limite si trasforma in creazione. Il fiore che sboccia oggi annuncia l’inizio della Quinta Stagione.'
+        }
+      }
+    ]
+  },
+
+  station5_carl_pre: {
+    id: 'station5_carl_pre',
+    timing: 'PRE_MATCH',
+    stageLabel: {
+      en: 'Station 5 · When the Tree Blooms',
+      es: 'Estación 5 · Floración del Árbol',
+      it: 'Stazione 5 · Fioritura dell’Albero'
+    },
+    lines: [
+      {
+        speakerId: 'carl',
+        side: 'right',
+        text: {
+          en: 'The Tree of the Fifth Season is blooming — and my Gladiator’s Heart evolved alongside it! Let us test these new cards with everything we learned.',
+          es: 'El Árbol de la Quinta Estación está floreciendo… ¡y Corazón de Gladiador evolucionó con él! Probemos estas cartas nuevas con todo lo aprendido.',
+          it: 'L’Albero della Quinta Stagione sta fiorendo… e Cuore di Gladiatore si è evoluto con lui! Mettiamo alla prova le nuove carte.'
+        }
+      }
+    ]
+  },
+
+  station5_renn_pre: {
+    id: 'station5_renn_pre',
+    timing: 'PRE_MATCH',
+    stageLabel: {
+      en: 'Station 5 · When the Tree Blooms',
+      es: 'Estación 5 · Floración del Árbol',
+      it: 'Stazione 5 · Fioritura dell’Albero'
+    },
+    lines: [
+      {
+        speakerId: 'renn',
+        side: 'right',
+        text: {
+          en: 'I added new booster discoveries to Mage’s Wisdom! Beneath the Fifth Season’s canopy, every Path shines brighter.',
+          es: '¡Sumé descubrimientos de nuevos sobres a Sabiduría del Mago! Bajo la copa de la Quinta Estación, cada Camino brilla distinto.',
+          it: 'Ho unito nuove scoperte da bustina a Saggezza del Mago! Sotto la chioma della Quinta Stagione ogni Sentiero splende di più.'
+        }
+      }
+    ]
+  },
+
+  station5_end_lara: {
+    id: 'station5_end_lara',
+    timing: 'POST_MATCH',
+    stageLabel: {
+      en: 'Station 5 · Epilogue',
+      es: 'Estación 5 · Epílogo',
+      it: 'Stazione 5 · Epilogo'
+    },
+    lines: [
+      {
+        speakerId: 'tree_guardian',
+        side: 'right',
+        text: {
+          en: 'Your journey through Book 1 completes the circle — yet every blossom carries the seed of another season.',
+          es: 'Tu viaje por el Libro 1 cierra el círculo… pero cada flor guarda la semilla de una nueva estación.',
+          it: 'Il tuo viaggio nel Libro 1 chiude il cerchio… ma ogni fiore custodisce il seme di una nuova stagione.'
+        }
+      },
+      {
+        speakerId: 'lara',
+        side: 'left',
+        text: {
+          en: 'Well played, Challenger… but you have not seen anything yet from me. Keep training — Book 2 awaits.',
+          es: 'Bien jugado, Desafiante… pero aún no has visto nada de mí. Sigue entrenando: el Libro 2 espera.',
+          it: 'Ben giocato, Sfidante… ma non hai ancora visto niente di me. Continua ad allenarti: il Libro 2 ti attende.'
         }
       }
     ]

@@ -1,3 +1,5 @@
+import { getCampaignEncounterById } from './campaign-stations.js';
+
 export type ArenaStageId =
   | 'station0_sanctuary'
   | 'station1_carl_house'
@@ -122,10 +124,17 @@ const DECK_TO_STAGE_ID: Record<string, ArenaStageId> = {
 
 export function getArenaStageForMatch(
   aiDeckId: string,
-  activeTutorialId?: string | null
+  activeTutorialId?: string | null,
+  activeCampaignEncounterId?: string | null
 ): ArenaStageProfile {
   if (activeTutorialId) {
     return ARENA_STAGES.station0_sanctuary;
+  }
+  if (activeCampaignEncounterId) {
+    const encounter = getCampaignEncounterById(activeCampaignEncounterId);
+    if (encounter) {
+      return ARENA_STAGES[encounter.stageId];
+    }
   }
   const stageId = DECK_TO_STAGE_ID[aiDeckId] ?? 'colosseum_default';
   return ARENA_STAGES[stageId];

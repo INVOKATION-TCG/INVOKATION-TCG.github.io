@@ -449,7 +449,11 @@ export class ArenaScene {
     bg.fill({ color: 0x101318 });
     this.bgLayer.addChild(bg);
 
-    const stage = getArenaStageForMatch(snapshot.selectedAiDeckId, snapshot.activeTutorialId);
+    const stage = getArenaStageForMatch(
+      snapshot.selectedAiDeckId,
+      snapshot.activeTutorialId,
+      snapshot.activeCampaignEncounterId
+    );
     const arenaBgTex =
       stage.assetGroup === 'stage'
         ? requestStageTexture(stage.filename, () => this.rerenderLast())
