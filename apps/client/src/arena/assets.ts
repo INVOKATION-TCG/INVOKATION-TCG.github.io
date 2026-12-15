@@ -37,36 +37,43 @@ export function getCachedTexture(filename: string): Texture | null {
   return LOADED_TEXTURES.get(filename) ?? null;
 }
 
-export function requestCardTexture(filename: string, onLoaded?: () => void): Texture | null {
-  const existing = LOADED_TEXTURES.get(filename);
+function requestTextureByKey(cacheKey: string, url: string, onLoaded?: () => void): Texture | null {
+  const existing = LOADED_TEXTURES.get(cacheKey);
   if (existing) return existing;
 
   if (onLoaded) {
-    let listeners = TEXTURE_LISTENERS.get(filename);
+    let listeners = TEXTURE_LISTENERS.get(cacheKey);
     if (!listeners) {
       listeners = new Set();
-      TEXTURE_LISTENERS.set(filename, listeners);
+      TEXTURE_LISTENERS.set(cacheKey, listeners);
     }
     listeners.add(onLoaded);
   }
 
-  if (!TEXTURE_PROMISES.has(filename)) {
-    const url = getCardArtworkUrl(filename);
+  if (!TEXTURE_PROMISES.has(cacheKey)) {
     const p = Assets.load<Texture>(url)
       .then((tex) => {
-        LOADED_TEXTURES.set(filename, tex);
-        const listeners = TEXTURE_LISTENERS.get(filename);
-        TEXTURE_LISTENERS.delete(filename);
+        LOADED_TEXTURES.set(cacheKey, tex);
+        const listeners = TEXTURE_LISTENERS.get(cacheKey);
+        TEXTURE_LISTENERS.delete(cacheKey);
         if (listeners) {
           for (const cb of listeners) cb();
         }
         return tex;
       })
       .catch(() => {
-        TEXTURE_LISTENERS.delete(filename);
+        TEXTURE_LISTENERS.delete(cacheKey);
         return null;
       });
-    TEXTURE_PROMISES.set(filename, p);
+    TEXTURE_PROMISES.set(cacheKey, p);
   }
   return null;
+}
+
+export function requestCardTexture(filename: string, onLoaded?: () => void): Texture | null {
+  return requestTextureByKey(filename, getCardArtworkUrl(filename), onLoaded);
+}
+
+export function requestStageTexture(filename: string, onLoaded?: () => void): Texture | null {
+  return requestTextureByKey(`stage:${filename}`, getStageAssetUrl(filename), onLoaded);
 }

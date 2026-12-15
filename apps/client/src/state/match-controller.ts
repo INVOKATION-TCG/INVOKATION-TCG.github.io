@@ -9,6 +9,7 @@ import {
   getPlayerView,
   type CardInstance,
   type ColumnIndex,
+  type DeckRecipe,
   type LegalMoveDescriptor,
   type MapPathId,
   type MatchState,
@@ -17,12 +18,17 @@ import {
   type PlayerView,
   type PowerSlotIndex
 } from '@invokation/engine';
-import { soundManager, getMusicStageForLevel } from '../audio/sound-manager.js';
+import {
+  getMusicContextForDeck,
+  getMusicStageForLevel,
+  soundManager
+} from '../audio/sound-manager.js';
 import { getDialogueSceneById, getPreMatchDialogueForDeck } from '../config/story-dialogues.js';
 import { getTutorialScenarioById, type TutorialScenarioId } from '../config/tutorial-scenarios.js';
 import { APP_VERSION } from '../config/version.js';
 import { getLocalizedCard, getMessages, setActiveLocale, type LocaleCode } from '../i18n/index.js';
 import { hasSeenDialogue, markDialogueSeen } from './dialogue-progress.js';
+import { getCustomDeckById, loadCustomDecks, toDeckRecipe } from './deck-builder.js';
 import { markTutorialCompleted } from './tutorial-progress.js';
 import { loadUserPreferences, saveUserPreferences, type AiPacingSpeed } from './user-preferences.js';
 import type {
@@ -77,7 +83,7 @@ export class ClientMatchController implements MatchController {
     const devParam =
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location?.search ?? '').get('dev') === '1';
-    const prefs = loadUserPreferences(this.validDeckIds);
+    const prefs = loadUserPreferences(this.getAllValidDeckIds());
     setActiveLocale(prefs.locale);
     this.snapshot = {
       screen: 'MENU',
@@ -136,10 +142,23 @@ export class ClientMatchController implements MatchController {
     }
   }
 
+  private getAllValidDeckIds(): string[] {
+    const customIds = loadCustomDecks().map((deck) => deck.id);
+    return customIds.length > 0 ? [...this.validDeckIds, ...customIds] : [...this.validDeckIds];
+  }
+
+  private resolveDeckRecipe(deckId: string): DeckRecipe {
+    const custom = getCustomDeckById(deckId);
+    if (custom) {
+      return toDeckRecipe(custom);
+    }
+    return getDeckRecipe(deckId);
+  }
+
   setDeckSelection(playerDeckId: string, aiDeckId: string): void {
     saveUserPreferences(
       { selectedPlayerDeckId: playerDeckId, selectedAiDeckId: aiDeckId },
-      this.validDeckIds
+      this.getAllValidDeckIds()
     );
     this.emit({ selectedPlayerDeckId: playerDeckId, selectedAiDeckId: aiDeckId });
   }
@@ -255,7 +274,7 @@ export class ClientMatchController implements MatchController {
         actor: 'SYSTEM'
       }
     ]);
-    soundManager.startAmbientBgm();
+    soundManager.startAmbientBgm('HUB');
 
     if (this.triggerDialogue(scenario.dialogueSceneId)) {
       this.pendingPostDialogueStart = () => this.scheduleAiIfNeeded();
@@ -274,8 +293,8 @@ export class ClientMatchController implements MatchController {
     this.lastRevealedLogSeq = 0;
     this.pausedLog = [];
     this.pendingDropPowerSlot = null;
-    const p1Deck = getDeckRecipe(this.snapshot.selectedPlayerDeckId);
-    const p2Deck = getDeckRecipe(this.snapshot.selectedAiDeckId);
+    const p1Deck = this.resolveDeckRecipe(this.snapshot.selectedPlayerDeckId);
+    const p2Deck = this.resolveDeckRecipe(this.snapshot.selectedAiDeckId);
     const deferOpeningChoice = this.aiDelayMs > 0;
     const bluffMode = { p1: this.snapshot.bluffEnabled, p2: false };
     this.replayMeta = {
@@ -326,7 +345,7 @@ export class ClientMatchController implements MatchController {
         actor: 'SYSTEM'
       }
     ]);
-    soundManager.startAmbientBgm();
+    soundManager.startAmbientBgm(getMusicContextForDeck(p2Deck.id, false));
     const startTurnFlow = () => {
       if (isTurn0Choice && state.openingRoll?.winner === 'p2') {
         const delayMs = prefersReducedMotion ? 0 : OPENING_INTRO_MS;
@@ -392,10 +411,13 @@ export class ClientMatchController implements MatchController {
   resumeMatch(): void {
     if (!this.matchState || this.matchState.winner !== null) return;
     this.clearIntroTimer();
+    const resumeContext = this.snapshot.activeTutorialId
+      ? 'HUB'
+      : getMusicContextForDeck(this.snapshot.selectedAiDeckId, false);
     if (this.matchState.phase === 'TURN_0') {
       this.emit({ openingIntroActive: true });
       this.syncFromMatchState(null, { kind: 'IDLE' }, this.pausedLog);
-      soundManager.startAmbientBgm();
+      soundManager.startAmbientBgm(resumeContext);
       if (this.matchState.openingRoll?.winner === 'p2') {
         this.introTimer = setTimeout(() => {
           this.introTimer = null;
@@ -406,7 +428,7 @@ export class ClientMatchController implements MatchController {
     }
     this.emit({ openingIntroActive: false });
     this.syncFromMatchState(null, { kind: 'IDLE' }, this.pausedLog);
-    soundManager.startAmbientBgm();
+    soundManager.startAmbientBgm(resumeContext);
     this.scheduleAiIfNeeded();
   }
 
@@ -437,7 +459,7 @@ export class ClientMatchController implements MatchController {
     this.clearAiCalloutTimer();
     this.pendingPostDialogueStart = null;
     this.pendingNextAiDelayMs = null;
-    soundManager.stopAmbientBgm();
+    soundManager.setMusicContext('MENU');
     this.pendingDropPowerSlot = null;
     const canResume = this.matchState !== null && this.matchState.winner === null;
     if (canResume) {
@@ -1707,7 +1729,11 @@ export class ClientMatchController implements MatchController {
   ): void {
     if (!this.matchState) return;
     const humanView = getPlayerView(this.matchState, 'p1');
-    soundManager.setMusicStage(getMusicStageForLevel(this.getHighestColumnLevel(this.matchState)));
+    if (this.matchState.winner === 'p1') {
+      soundManager.setMusicContext('CREDITS');
+    } else {
+      soundManager.setMusicStage(getMusicStageForLevel(this.getHighestColumnLevel(this.matchState)));
+    }
     const humanLegalMoves = getLegalMoves(this.matchState, 'p1');
     const actor = this.getActiveActor(this.matchState);
     const aiThinking = this.matchState.winner === null && actor === 'p2';
@@ -2059,7 +2085,7 @@ export class ClientMatchController implements MatchController {
     this.clearIntroTimer();
     this.clearAiCalloutTimer();
     this.pendingNextAiDelayMs = null;
-    soundManager.stopAmbientBgm();
+    soundManager.setMusicContext('MENU');
     this.pendingDropPowerSlot = null;
     this.listeners.clear();
   }

@@ -70,6 +70,29 @@ export interface LocaleMessages {
   tutorialCompleteTitle: string;
   tutorialNextLesson: string;
   tutorialBackToHub: string;
+  deckBuilderTitle: string;
+  deckBuilderSubtitle: string;
+  deckBuilderNameLabel: string;
+  deckBuilderSearchPlaceholder: string;
+  deckBuilderPresetPlaceholder: string;
+  deckBuilderSavedLabel: string;
+  deckBuilderNewDeck: string;
+  deckBuilderSaveDeck: string;
+  deckBuilderDeleteDeck: string;
+  deckBuilderExportCode: string;
+  deckBuilderImportCode: string;
+  deckBuilderImportPrompt: string;
+  deckBuilderCodeCopied: string;
+  deckBuilderSavedNotice: string;
+  deckBuilderMapIncluded: string;
+  deckBuilderValidBadge: string;
+  deckBuilderInvalidBadge: string;
+  deckBuilderErrTooFew: (detail: string) => string;
+  deckBuilderErrTooMany: (detail: string) => string;
+  deckBuilderErrTooManyCopies: (detail: string) => string;
+  deckBuilderWarnMissingLevels: (detail: string) => string;
+  deckBuilderWarnLowLv1: (detail: string) => string;
+  deckBuilderWarnNoAligners: string;
   musicVolumeLabel: string;
   sfxVolumeLabel: string;
   holdToAdvanceHint: string;
@@ -220,6 +243,16 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
     ...raw,
     tutorialProgress: (done: number, total: number) =>
       interpolate(raw.tutorialProgress ?? enJson.tutorialProgress, { done, total }),
+    deckBuilderErrTooFew: (detail: string) =>
+      interpolate(raw.deckBuilderErrTooFew ?? enJson.deckBuilderErrTooFew, { detail }),
+    deckBuilderErrTooMany: (detail: string) =>
+      interpolate(raw.deckBuilderErrTooMany ?? enJson.deckBuilderErrTooMany, { detail }),
+    deckBuilderErrTooManyCopies: (detail: string) =>
+      interpolate(raw.deckBuilderErrTooManyCopies ?? enJson.deckBuilderErrTooManyCopies, { detail }),
+    deckBuilderWarnMissingLevels: (detail: string) =>
+      interpolate(raw.deckBuilderWarnMissingLevels ?? enJson.deckBuilderWarnMissingLevels, { detail }),
+    deckBuilderWarnLowLv1: (detail: string) =>
+      interpolate(raw.deckBuilderWarnLowLv1 ?? enJson.deckBuilderWarnLowLv1, { detail }),
     aiPacingOptions: { ...enJson.aiPacingOptions, ...raw.aiPacingOptions },
     phases: { ...enJson.phases, ...raw.phases },
     phaseShortLabels: { ...enJson.phaseShortLabels, ...raw.phaseShortLabels },

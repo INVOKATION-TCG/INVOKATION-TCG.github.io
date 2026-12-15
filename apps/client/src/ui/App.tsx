@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
+import { soundManager } from '../audio/sound-manager.js';
 import { APP_VERSION, RELEASE_DATE } from '../config/version.js';
 import { getMessages } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
+import { DeckBuilderView } from './DeckBuilderView.js';
 import { DeckMenu } from './DeckMenu.js';
 import { HeroMapWheelOverlay } from './HeroMapWheelOverlay.js';
 import { HudOverlay } from './HudOverlay.js';
@@ -22,7 +24,7 @@ export function App({ controller }: AppProps) {
     () => window.innerHeight > window.innerWidth * 1.05
   );
   const [dismissPortrait, setDismissPortrait] = useState(false);
-  const [menuView, setMenuView] = useState<'TITLE' | 'QUICK_MATCH' | 'TUTORIAL'>('TITLE');
+  const [menuView, setMenuView] = useState<'TITLE' | 'QUICK_MATCH' | 'TUTORIAL' | 'DECK_BUILDER'>('TITLE');
   const t = getMessages(snapshot.locale);
 
   useEffect(() => {
@@ -38,6 +40,22 @@ export function App({ controller }: AppProps) {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  useEffect(() => {
+    if (snapshot.screen !== 'MENU') return;
+    const context =
+      menuView === 'TUTORIAL'
+        ? 'HUB'
+        : menuView === 'DECK_BUILDER'
+          ? 'DECK_BUILDER'
+          : 'MENU';
+    soundManager.setMusicContext(context);
+    const unlockMenuAudio = () => {
+      soundManager.startAmbientBgm(context);
+    };
+    window.addEventListener('pointerdown', unlockMenuAudio, { once: true });
+    return () => window.removeEventListener('pointerdown', unlockMenuAudio);
+  }, [snapshot.screen, menuView]);
 
   return (
     <div class="ui-overlay-root">
@@ -60,9 +78,16 @@ export function App({ controller }: AppProps) {
             controller={controller}
             onOpenQuickMatch={() => setMenuView('QUICK_MATCH')}
             onOpenStory={() => setMenuView('TUTORIAL')}
+            onOpenDeckBuilder={() => setMenuView('DECK_BUILDER')}
           />
         ) : menuView === 'TUTORIAL' ? (
           <TutorialHub
+            snapshot={snapshot}
+            controller={controller}
+            onBackToTitle={() => setMenuView('TITLE')}
+          />
+        ) : menuView === 'DECK_BUILDER' ? (
+          <DeckBuilderView
             snapshot={snapshot}
             controller={controller}
             onBackToTitle={() => setMenuView('TITLE')}

@@ -9,6 +9,13 @@ type PixiSoundInstance = typeof import('@pixi/sound').sound;
 
 export type SoundId =
   | 'bgm-arena'
+  | 'bgm-menu'
+  | 'bgm-hub'
+  | 'bgm-deck'
+  | 'bgm-boss-lara'
+  | 'bgm-boss-takeshi'
+  | 'bgm-boss-demian'
+  | 'bgm-credits'
   | 'sfx-card-tap'
   | 'sfx-dice-roll'
   | 'sfx-invoke'
@@ -17,8 +24,25 @@ export type SoundId =
   | 'sfx-explosion'
   | 'sfx-victory';
 
+export type MusicContext =
+  | 'MENU'
+  | 'HUB'
+  | 'DECK_BUILDER'
+  | 'DUEL_STANDARD'
+  | 'BOSS_LARA'
+  | 'BOSS_TAKESHI'
+  | 'BOSS_DEMIAN'
+  | 'CREDITS';
+
 const SOUND_FILES: Record<SoundId, { url: string; volume: number; loop?: boolean }> = {
   'bgm-arena': { url: '/assets/audio/bgm-arena.mp3', volume: 0.3, loop: true },
+  'bgm-menu': { url: '/assets/audio/bgm-menu.mp3', volume: 0.32, loop: true },
+  'bgm-hub': { url: '/assets/audio/bgm-hub.mp3', volume: 0.32, loop: true },
+  'bgm-deck': { url: '/assets/audio/bgm-deck.mp3', volume: 0.3, loop: true },
+  'bgm-boss-lara': { url: '/assets/audio/bgm-boss-lara.mp3', volume: 0.32, loop: true },
+  'bgm-boss-takeshi': { url: '/assets/audio/bgm-boss-takeshi.mp3', volume: 0.32, loop: true },
+  'bgm-boss-demian': { url: '/assets/audio/bgm-boss-demian.mp3', volume: 0.32, loop: true },
+  'bgm-credits': { url: '/assets/audio/bgm-credits.mp3', volume: 0.32, loop: true },
   'sfx-card-tap': { url: '/assets/audio/sfx-card-tap.mp3', volume: 0.55 },
   'sfx-dice-roll': { url: '/assets/audio/sfx-dice-roll.mp3', volume: 0.65 },
   'sfx-invoke': { url: '/assets/audio/sfx-invoke.mp3', volume: 0.55 },
@@ -28,14 +52,33 @@ const SOUND_FILES: Record<SoundId, { url: string; volume: number; loop?: boolean
   'sfx-victory': { url: '/assets/audio/sfx-victory.mp3', volume: 0.6 }
 };
 
+export const MUSIC_CONTEXT_TRACKS: Record<MusicContext, SoundId> = {
+  MENU: 'bgm-menu',
+  HUB: 'bgm-hub',
+  DECK_BUILDER: 'bgm-deck',
+  DUEL_STANDARD: 'bgm-arena',
+  BOSS_LARA: 'bgm-boss-lara',
+  BOSS_TAKESHI: 'bgm-boss-takeshi',
+  BOSS_DEMIAN: 'bgm-boss-demian',
+  CREDITS: 'bgm-credits'
+};
+
+export function getMusicContextForDeck(aiDeckId: string, isTutorial = false): MusicContext {
+  if (isTutorial) return 'HUB';
+  switch (aiDeckId) {
+    case 'amazonica-force':
+      return 'BOSS_LARA';
+    case 'takeshi-neo-blade':
+      return 'BOSS_TAKESHI';
+    case 'demian-crimson-pact':
+      return 'BOSS_DEMIAN';
+    default:
+      return 'DUEL_STANDARD';
+  }
+}
+
 export type MusicStage = 1 | 2 | 3;
 
-/**
- * Progressive music (internal Alpha): stage is driven by the highest Column level on the board.
- * Stage 1 (Lv1-3) Foundations, Stage 2 (Lv4-6) Ascent, Stage 3 (Lv7-8) Victory Threshold.
- * Only one BGM file exists today, so every stage reuses `bgm-arena` with a rising tempo.
- * To ship dedicated tracks: add them to SOUND_FILES / SoundId and point the stage here.
- */
 export const MUSIC_STAGE_TRACKS: Record<MusicStage, { soundId: SoundId; speed: number }> = {
   1: { soundId: 'bgm-arena', speed: 1.0 },
   2: { soundId: 'bgm-arena', speed: 1.07 },
@@ -51,6 +94,9 @@ export function getMusicStageForLevel(highestColumnLevel: number): MusicStage {
 export const DEFAULT_MUSIC_VOLUME = DEFAULT_USER_PREFERENCES.musicVolume;
 export const DEFAULT_SFX_VOLUME = DEFAULT_USER_PREFERENCES.sfxVolume;
 
+const DEFAULT_CROSSFADE_MS = 500;
+const CROSSFADE_STEP_MS = 40;
+
 export class SoundManager {
   private soundApi: PixiSoundInstance | null = null;
   private loadingPromise: Promise<PixiSoundInstance | null> | null = null;
@@ -58,6 +104,9 @@ export class SoundManager {
   private sfxVolume: number;
   private bgmRequested = false;
   private musicStage: MusicStage = 1;
+  private musicContext: MusicContext = 'MENU';
+  private activeBgmId: SoundId | null = null;
+  private crossfadeTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
     const prefs = loadUserPreferences();
@@ -66,11 +115,31 @@ export class SoundManager {
   }
 
   private isMusicId(id: SoundId): boolean {
-    return id === 'bgm-arena';
+    return id.startsWith('bgm-');
+  }
+
+  private isDuelContext(context: MusicContext): boolean {
+    return (
+      context === 'DUEL_STANDARD' ||
+      context === 'BOSS_LARA' ||
+      context === 'BOSS_TAKESHI' ||
+      context === 'BOSS_DEMIAN'
+    );
+  }
+
+  private getContextSpeed(): number {
+    return this.isDuelContext(this.musicContext) ? MUSIC_STAGE_TRACKS[this.musicStage].speed : 1.0;
   }
 
   private getEffectiveVolume(id: SoundId): number {
     return SOUND_FILES[id].volume * (this.isMusicId(id) ? this.musicVolume : this.sfxVolume);
+  }
+
+  private clearCrossfadeTimer(): void {
+    if (this.crossfadeTimer !== null) {
+      clearInterval(this.crossfadeTimer);
+      this.crossfadeTimer = null;
+    }
   }
 
   private async ensureLoaded(): Promise<PixiSoundInstance | null> {
@@ -87,15 +156,15 @@ export class SoundManager {
             if (!sound.exists(soundId)) {
               sound.add(soundId, {
                 url: cfg.url,
-                preload: true,
+                preload: !this.isMusicId(soundId),
                 volume: this.getEffectiveVolume(soundId),
                 loop: Boolean(cfg.loop)
               });
             }
           }
           if (this.bgmRequested && this.musicVolume > 0) {
-            sound.volume('bgm-arena', this.getEffectiveVolume('bgm-arena'));
-            sound.play('bgm-arena', { loop: true });
+            const targetId = MUSIC_CONTEXT_TRACKS[this.musicContext];
+            this.playTrackImmediate(sound, targetId);
           }
           return sound;
         })
@@ -104,25 +173,128 @@ export class SoundManager {
     return this.loadingPromise;
   }
 
+  private playTrackImmediate(api: PixiSoundInstance, targetId: SoundId): void {
+    try {
+      if (api.exists(targetId)) {
+        api.volume(targetId, this.getEffectiveVolume(targetId));
+      }
+      if (!api.find(targetId)?.isPlaying) {
+        api.play(targetId, { loop: true, speed: this.getContextSpeed() });
+      }
+      this.activeBgmId = targetId;
+    } catch {
+      // Ignore browser autoplay restrictions until user gesture
+    }
+  }
+
+  private stopAllMusicExcept(api: PixiSoundInstance, keepId: SoundId | null): void {
+    for (const alias of Object.keys(SOUND_FILES) as SoundId[]) {
+      if (!this.isMusicId(alias) || alias === keepId) continue;
+      try {
+        api.stop(alias);
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
   init(): void {
     void this.ensureLoaded();
   }
 
-  startAmbientBgm(): void {
+  getMusicContext(): MusicContext {
+    return this.musicContext;
+  }
+
+  setMusicContext(context: MusicContext, options?: { crossfadeMs?: number }): void {
+    const contextChanged = context !== this.musicContext;
+    this.musicContext = context;
+    const nextTrack = MUSIC_CONTEXT_TRACKS[context];
+
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (!this.bgmRequested) return;
+    if (!contextChanged && this.activeBgmId === nextTrack) return;
+
+    const prevTrack = this.activeBgmId;
+    const crossfadeMs = Math.max(0, options?.crossfadeMs ?? DEFAULT_CROSSFADE_MS);
+
+    void this.ensureLoaded().then((api) => {
+      if (!api || !this.bgmRequested || this.musicVolume <= 0 || this.musicContext !== context) {
+        return;
+      }
+
+      this.clearCrossfadeTimer();
+
+      if (prevTrack && prevTrack === nextTrack) {
+        this.playTrackImmediate(api, nextTrack);
+        const inst = api.find(nextTrack);
+        if (inst) inst.speed = this.getContextSpeed();
+        return;
+      }
+
+      if (!prevTrack || crossfadeMs <= 0) {
+        this.stopAllMusicExcept(api, nextTrack);
+        this.playTrackImmediate(api, nextTrack);
+        return;
+      }
+
+      const prevTargetVol = this.getEffectiveVolume(prevTrack);
+      const nextTargetVol = this.getEffectiveVolume(nextTrack);
+      const totalSteps = Math.max(1, Math.round(crossfadeMs / CROSSFADE_STEP_MS));
+      let step = 0;
+
+      try {
+        this.stopAllMusicExcept(api, prevTrack);
+        if (api.exists(nextTrack)) {
+          api.volume(nextTrack, 0);
+        }
+        api.play(nextTrack, { loop: true, speed: this.getContextSpeed(), volume: 0 });
+        this.activeBgmId = nextTrack;
+      } catch {
+        this.stopAllMusicExcept(api, nextTrack);
+        this.playTrackImmediate(api, nextTrack);
+        return;
+      }
+
+      this.crossfadeTimer = setInterval(() => {
+        if (!this.bgmRequested || this.musicContext !== context) {
+          this.clearCrossfadeTimer();
+          return;
+        }
+        step++;
+        const progress = Math.min(1, step / totalSteps);
+        try {
+          if (api.exists(prevTrack)) {
+            api.volume(prevTrack, prevTargetVol * (1 - progress));
+          }
+          if (api.exists(nextTrack)) {
+            api.volume(nextTrack, nextTargetVol * progress);
+          }
+          if (progress >= 1) {
+            api.stop(prevTrack);
+            this.clearCrossfadeTimer();
+          }
+        } catch {
+          this.clearCrossfadeTimer();
+        }
+      }, CROSSFADE_STEP_MS);
+    });
+  }
+
+  startAmbientBgm(context?: MusicContext): void {
+    if (context) {
+      this.musicContext = context;
+    }
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     this.bgmRequested = true;
+    const targetId = MUSIC_CONTEXT_TRACKS[this.musicContext];
     void this.ensureLoaded().then((api) => {
       if (!api || !this.bgmRequested || this.musicVolume <= 0) return;
-      try {
-        if (api.exists('bgm-arena')) {
-          api.volume('bgm-arena', this.getEffectiveVolume('bgm-arena'));
-        }
-        if (!api.find('bgm-arena')?.isPlaying) {
-          api.play('bgm-arena', { loop: true, speed: MUSIC_STAGE_TRACKS[this.musicStage].speed });
-        }
-      } catch {
-        // Ignore browser autoplay restrictions until user gesture
+      if (this.activeBgmId && this.activeBgmId !== targetId) {
+        this.setMusicContext(this.musicContext);
+        return;
       }
+      this.playTrackImmediate(api, targetId);
     });
   }
 
@@ -132,31 +304,23 @@ export class SoundManager {
 
   setMusicStage(stage: MusicStage): void {
     if (stage === this.musicStage) return;
-    const prev = MUSIC_STAGE_TRACKS[this.musicStage];
-    const next = MUSIC_STAGE_TRACKS[stage];
     this.musicStage = stage;
     const api = this.soundApi;
-    if (!api || !this.bgmRequested) return;
+    if (!api || !this.bgmRequested || !this.activeBgmId) return;
     try {
-      if (prev.soundId !== next.soundId) {
-        api.stop(prev.soundId);
-        if (this.musicVolume > 0) api.play(next.soundId, { loop: true, speed: next.speed });
-      } else {
-        const inst = api.find(next.soundId);
-        if (inst) inst.speed = next.speed;
-      }
+      const inst = api.find(this.activeBgmId);
+      if (inst) inst.speed = this.getContextSpeed();
     } catch {
       // Ignore audio backend errors
     }
   }
 
   stopAmbientBgm(): void {
+    this.clearCrossfadeTimer();
     this.bgmRequested = false;
-    try {
-      this.soundApi?.stop('bgm-arena');
-    } catch {
-      // Ignore
-    }
+    this.activeBgmId = null;
+    if (!this.soundApi) return;
+    this.stopAllMusicExcept(this.soundApi, null);
   }
 
   play(id: SoundId): void {
@@ -183,12 +347,17 @@ export class SoundManager {
   setMusicVolume(volume: number): number {
     this.musicVolume = clampVolume(volume, this.musicVolume);
     saveUserPreferences({ musicVolume: this.musicVolume });
-    try {
-      if (this.soundApi?.exists('bgm-arena')) {
-        this.soundApi.volume('bgm-arena', this.getEffectiveVolume('bgm-arena'));
+    if (this.soundApi) {
+      for (const alias of Object.keys(SOUND_FILES) as SoundId[]) {
+        if (!this.isMusicId(alias)) continue;
+        try {
+          if (this.soundApi.exists(alias)) {
+            this.soundApi.volume(alias, this.getEffectiveVolume(alias));
+          }
+        } catch {
+          // Ignore audio backend errors
+        }
       }
-    } catch {
-      // Ignore audio backend errors
     }
     if (this.bgmRequested && this.musicVolume > 0) {
       this.startAmbientBgm();

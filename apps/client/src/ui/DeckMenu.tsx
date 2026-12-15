@@ -8,6 +8,7 @@ import {
   type PlayerView
 } from '@invokation/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { soundManager } from '../audio/sound-manager.js';
 import { DECK_COVER_BY_ID, getCardArtworkUrl } from '../arena/assets.js';
 import {
   LOCALE_LABELS,
@@ -16,6 +17,7 @@ import {
   getMessages
 } from '../i18n/index.js';
 import { exitNativeApp, isNativeApp } from '../native/capacitor-bridge.js';
+import { loadCustomDecks, toDeckRecipe, validateDeck } from '../state/deck-builder.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
 
@@ -94,7 +96,9 @@ function DeckCarouselPanel({
 
   if (!deck) return null;
 
-  const cover = DECK_COVER_BY_ID[deck.id];
+  const cover =
+    DECK_COVER_BY_ID[deck.id] ??
+    (deck.cards[0] ? `${deck.cards[0].code}.webp` : DECK_COVER_BY_ID['gladiators-heart']);
   const totalCards = deck.cards.reduce((sum, entry) => sum + entry.quantity, 0);
 
   const cycleDeck = (delta: number) => {
@@ -255,7 +259,14 @@ export function DeckMenu({ snapshot, controller, onBackToTitle }: DeckMenuProps)
   const recipes = PLAYABLE_DECK_IDS.map((id) => byId.get(id)).filter(
     (d): d is NonNullable<typeof d> => d !== undefined
   );
-  const inspectedDeck = inspectDeckId ? getDeckRecipe(inspectDeckId) : null;
+  const customRecipes = loadCustomDecks()
+    .filter((d) => validateDeck(d.cards).valid)
+    .map(toDeckRecipe);
+  const playerRecipes = [...recipes, ...customRecipes];
+  const allRecipesById = new Map(playerRecipes.map((d) => [d.id, d]));
+  const inspectedDeck = inspectDeckId
+    ? (allRecipesById.get(inspectDeckId) ?? getDeckRecipe(inspectDeckId))
+    : null;
 
   useEffect(() => {
     if (inspectedDeck) {
@@ -273,6 +284,11 @@ export function DeckMenu({ snapshot, controller, onBackToTitle }: DeckMenuProps)
     } else if (!inspectedDeck && el.open) {
       el.close();
     }
+    if (!inspectedDeck) return;
+    soundManager.setMusicContext('DECK_BUILDER');
+    return () => {
+      soundManager.setMusicContext('MENU');
+    };
   }, [inspectedDeck]);
 
   const activePreviewCode =
@@ -320,7 +336,7 @@ export function DeckMenu({ snapshot, controller, onBackToTitle }: DeckMenuProps)
           <DeckCarouselPanel
             sideLabel={t.chooseDeck}
             sideRole="player"
-            recipes={recipes}
+            recipes={playerRecipes}
             selectedDeckId={snapshot.selectedPlayerDeckId}
             viewCardsLabel={t.viewDeckCards}
             onSelectDeck={(deckId) =>

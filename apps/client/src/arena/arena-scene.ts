@@ -10,7 +10,8 @@ import { Container, Graphics, Sprite, Text, type Application, type FederatedPoin
 import type { ClientSnapshot, MatchController, ScreenAnchor } from '../state/types.js';
 import { soundManager } from '../audio/sound-manager.js';
 import { getMessages } from '../i18n/index.js';
-import { ARENA_BG_FILENAME, CARD_REVERSE_FILENAME, HERO_MAP_FILENAME, requestCardTexture } from './assets.js';
+import { getArenaStageForMatch } from '../config/stages.js';
+import { CARD_REVERSE_FILENAME, HERO_MAP_FILENAME, requestCardTexture, requestStageTexture } from './assets.js';
 import { createCardNode, getHeroMapDiscTexture } from './card-sprite.js';
 import { createDie25DNode } from './dice-sprite.js';
 import {
@@ -152,7 +153,7 @@ export class ArenaScene {
       this.activeExplosion = { startMs: performance.now(), points: pts };
     }
 
-    this.drawPerspectiveArenaMat();
+    this.drawPerspectiveArenaMat(snapshot);
 
     if (snapshot.screen !== 'MATCH' || !snapshot.humanView) {
       this.cancelHandDrag(false);
@@ -439,7 +440,7 @@ export class ArenaScene {
     return ids;
   }
 
-  private drawPerspectiveArenaMat(): void {
+  private drawPerspectiveArenaMat(snapshot: ClientSnapshot): void {
     const screenW = this.app.screen.width || window.innerWidth;
     const screenH = this.app.screen.height || window.innerHeight;
 
@@ -448,20 +449,27 @@ export class ArenaScene {
     bg.fill({ color: 0x101318 });
     this.bgLayer.addChild(bg);
 
-    const arenaBgTex = requestCardTexture(ARENA_BG_FILENAME, () => this.rerenderLast());
+    const stage = getArenaStageForMatch(snapshot.selectedAiDeckId, snapshot.activeTutorialId);
+    const arenaBgTex =
+      stage.assetGroup === 'stage'
+        ? requestStageTexture(stage.filename, () => this.rerenderLast())
+        : requestCardTexture(stage.filename, () => this.rerenderLast());
+
     if (arenaBgTex) {
-      // Cover the entire viewport edge-to-edge without black bars
-      const coverScale = Math.max(screenW / STAGE_WIDTH, screenH / STAGE_HEIGHT);
+      // Cover the entire viewport edge-to-edge while preserving aspect ratio
+      const texW = arenaBgTex.width || STAGE_WIDTH;
+      const texH = arenaBgTex.height || STAGE_HEIGHT;
+      const coverScale = Math.max(screenW / texW, screenH / texH);
       const sprite = new Sprite(arenaBgTex);
       sprite.anchor.set(0.5);
-      sprite.width = STAGE_WIDTH * coverScale;
-      sprite.height = STAGE_HEIGHT * coverScale;
-      sprite.position.set(screenW / 2, screenH / 2);
-      sprite.alpha = 0.95;
+      sprite.width = texW * coverScale;
+      sprite.height = texH * coverScale;
+      sprite.position.set(screenW / 2, screenH / 2 + stage.offsetY);
+      sprite.alpha = stage.alpha;
       this.bgLayer.addChild(sprite);
     }
 
-    // Subtle sandy guideline frame over Colosseum floor
+    // Subtle board mat guideline frame synchronized with active stage palette
     const tl = project25D(145, 36);
     const tr = project25D(1135, 36);
     const br = project25D(1160, 532);
@@ -469,15 +477,26 @@ export class ArenaScene {
 
     const mat = new Graphics();
     mat.poly([tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y]);
-    mat.fill({ color: 0x9c6e30, alpha: arenaBgTex ? 0.02 : 0.25 });
-    mat.stroke({ color: 0x5c3d16, width: 2, alpha: 0.45 });
+    mat.fill({
+      color: stage.matFillColor,
+      alpha: arenaBgTex ? stage.matFillAlpha : 0.25
+    });
+    mat.stroke({
+      color: stage.matStrokeColor,
+      width: 2,
+      alpha: stage.matStrokeAlpha
+    });
 
     // Center Arena divider line
     const midL = project25D(135, 232);
     const midR = project25D(1145, 232);
     mat.moveTo(midL.x, midL.y);
     mat.lineTo(midR.x, midR.y);
-    mat.stroke({ color: 0x5c3d16, width: 1.5, alpha: 0.4 });
+    mat.stroke({
+      color: stage.matStrokeColor,
+      width: 1.5,
+      alpha: Math.max(0.25, stage.matStrokeAlpha - 0.06)
+    });
 
     this.boardLayer.addChild(mat);
   }

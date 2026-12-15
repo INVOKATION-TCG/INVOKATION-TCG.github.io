@@ -16,11 +16,12 @@ interface MainMenuProps {
   controller: MatchController;
   onOpenQuickMatch: () => void;
   onOpenStory: () => void;
+  onOpenDeckBuilder: () => void;
 }
 
 const PACING_OPTIONS: readonly AiPacingSpeed[] = ['FAST', 'NORMAL', 'SLOW'];
 
-export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory }: MainMenuProps) {
+export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory, onOpenDeckBuilder }: MainMenuProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
@@ -115,9 +116,8 @@ export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory }
           <span>{t.modeStory}</span>
         </button>
 
-        <button type="button" class="ghost-btn title-mode-btn" disabled>
+        <button type="button" class="ghost-btn title-mode-btn" onClick={onOpenDeckBuilder}>
           <span>{t.modeDeckBuilder}</span>
-          <span class="title-soon-pill">{t.comingSoonBadge}</span>
         </button>
 
         <button type="button" class="ghost-btn title-mode-btn" disabled>

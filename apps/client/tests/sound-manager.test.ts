@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_MUSIC_VOLUME,
   DEFAULT_SFX_VOLUME,
+  MUSIC_CONTEXT_TRACKS,
   SoundManager,
+  getMusicContextForDeck,
   getMusicStageForLevel
 } from '../src/audio/sound-manager.js';
 
@@ -86,5 +88,27 @@ describe('SoundManager', () => {
     const reader = new SoundManager();
     expect(reader.getMusicVolume()).toBe(0.35);
     expect(reader.getSfxVolume()).toBe(0.6);
+  });
+
+  it('maps opponent decks and tutorials to contextual music themes (#50)', () => {
+    expect(getMusicContextForDeck('amazonica-force')).toBe('BOSS_LARA');
+    expect(getMusicContextForDeck('takeshi-neo-blade')).toBe('BOSS_TAKESHI');
+    expect(getMusicContextForDeck('demian-crimson-pact')).toBe('BOSS_DEMIAN');
+    expect(getMusicContextForDeck('gladiators-heart')).toBe('DUEL_STANDARD');
+    expect(getMusicContextForDeck('mages-wisdom')).toBe('DUEL_STANDARD');
+    expect(getMusicContextForDeck('gladiators-heart', true)).toBe('HUB');
+
+    expect(MUSIC_CONTEXT_TRACKS.MENU).toBe('bgm-menu');
+    expect(MUSIC_CONTEXT_TRACKS.HUB).toBe('bgm-hub');
+    expect(MUSIC_CONTEXT_TRACKS.DECK_BUILDER).toBe('bgm-deck');
+    expect(MUSIC_CONTEXT_TRACKS.CREDITS).toBe('bgm-credits');
+
+    const manager = new SoundManager();
+    expect(manager.getMusicContext()).toBe('MENU');
+    manager.setMusicContext('BOSS_LARA');
+    expect(manager.getMusicContext()).toBe('BOSS_LARA');
+    manager.setMusicContext('DECK_BUILDER');
+    expect(manager.getMusicContext()).toBe('DECK_BUILDER');
+    manager.stopAmbientBgm();
   });
 });
