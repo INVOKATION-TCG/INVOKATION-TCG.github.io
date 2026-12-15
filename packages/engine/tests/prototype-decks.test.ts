@@ -124,7 +124,7 @@ describe('Prototype Decks: Takeshi, Kefla, and Demian', () => {
     return next;
   }
 
-  it('applies civilization Force auras for Takeshi (MOD), Kefla (NEO), and Demian (ARC)', () => {
+  it('applies civilization Force auras for Takeshi (MOD) and Kefla (NEO)', () => {
     let state = createMatch({
       seed: 1,
       startingPlayer: 'p1',
@@ -140,25 +140,11 @@ describe('Prototype Decks: Takeshi, Kefla, and Demian', () => {
     [state] = spawnCard(state, 'KEFLAT0008', 'p2', 'COL0');
     [state, keflaNeoId] = spawnCard(state, 'KEFLAT0001', 'p2', 'COL1'); // 4F base + 5F NEO aura = 9F
 
-    let state2 = createMatch({
-      seed: 2,
-      startingPlayer: 'p1',
-      bluffMode: { p1: false, p2: false },
-      p1Deck: getDeckRecipe('demian-crimson-pact'),
-      p2Deck: getDeckRecipe('gladiators-heart')
-    });
-    let demianArcId: string;
-    [state2] = spawnCard(state2, 'DEMICR0008', 'p1', 'COL0');
-    [state2, demianArcId] = spawnCard(state2, 'DEMICR0001', 'p1', 'COL1'); // 4F base + 4F ARC aura = 8F
-
     // Advance from RESPITE -> END_OF_TURN to trigger finalizeTurnEndAndStartNextTurn -> recomputeAuras
     state = advanceToNextTurn(state, 'p1');
     expect(getEffectiveForce(state, arcHeroId!)).toBe(0); // ARC doesn't get MOD aura
     expect(getEffectiveForce(state, state.players.p1.columns[0].cards[0]!)).toBe(24); // TAKENE0008 (20 + 4)
     expect(getEffectiveForce(state, keflaNeoId!)).toBe(9); // KEFLAT0001 (4 + 5)
-
-    state2 = advanceToNextTurn(state2, 'p1');
-    expect(getEffectiveForce(state2, demianArcId!)).toBe(8); // DEMICR0001 (4 + 4)
   });
 
   it('allows TAKENE0018 to align opponent die and TAKENE0020 to invoke in Battle Phase', () => {
@@ -288,9 +274,10 @@ describe('Prototype Decks: Takeshi, Kefla, and Demian', () => {
     expect(state.players.p1.ark).not.toContain(arkHeroId);
     expect(state.players.p1.deck).toContain(arkHeroId);
     expect(state.players.p1.deck.length).toBe(deckLenBefore + 1);
-    expect(getEffectiveForce(state, fieldArcId)).toBe(12); // 4 + 8
+    expect(getEffectiveForce(state, fieldArcId)).toBe(17); // 4 + 13
 
-    // Use Sandstorm Rift to bounce non-Alpha oppLv1 and make p2 COL0 Discontinuous
+    // Use Sandstorm Rift to shuffle non-Alpha oppLv1 into owner's deck, shuffle Rift into deck, and p2 draws 1
+    const p2HandBefore = state.players.p2.hand.length;
     state = applyMove(state, 'p1', {
       type: 'ACTIVATE_POWER_AREA_CARD',
       cardInstanceId: riftId,
@@ -298,8 +285,9 @@ describe('Prototype Decks: Takeshi, Kefla, and Demian', () => {
       targets: { targetCardInstanceId: oppLv1, powerSlotIndex: 0 }
     });
     state = closeSequence(state);
-    expect(state.players.p2.hand).toContain(oppLv1);
     expect(state.players.p2.columns[0].cards).toEqual([oppLv2]);
     expect(isDiscontinuous(state, state.players.p2.columns[0])).toBe(true);
+    expect(state.players.p1.deck).toContain(riftId);
+    expect(state.players.p2.hand.length).toBe(p2HandBefore + 1);
   });
 });

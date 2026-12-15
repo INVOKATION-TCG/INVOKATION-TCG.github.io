@@ -1350,31 +1350,77 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
       let next = shuffleIntoOwnerDeck(state, [entry.sourceInstanceId]);
       const tInst = next.cards[targetId];
       if (!tInst) return next;
-      return addTemporaryForceModifier(next, targetId, entry.id, entry.sourceInstanceId, 'ADD', 8);
+      return addTemporaryForceModifier(next, targetId, entry.id, entry.sourceInstanceId, 'ADD', 13);
     }
   },
   // --- Guardians of the Duat & Heka (DEMICR) ---
   {
-    code: 'DEMICR0005', // Scribe of the Secret Ren: Send top card of deck to Ark; if Hero, draw 1
-    canActivate(state, playerId, cardInstanceId) {
+    code: 'DEMICR0005', // Scribe of the Secret Ren: Declare card name; on matching draw while Alpha, add Lv5+ Hero
+    canActivate(state, playerId, cardInstanceId, targets) {
       const inst = state.cards[cardInstanceId];
       if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
       if (state.turnPlayer !== playerId || state.sequence.active) return false;
-      return state.players[playerId].deck.length >= 1;
+      const p = state.players[playerId];
+      if (p.deck.length === 0) return false;
+      if (targets?.declaredCardCode) {
+        return p.deck.some((id) => state.cards[id]?.definitionCode === targets.declaredCardCode);
+      }
+      return true;
     },
-    enumerateTargets() {
-      return [{}];
+    enumerateTargets(state, playerId) {
+      const p = state.players[playerId];
+      const seen = new Set<string>();
+      const out: EffectTargets[] = [];
+      for (const id of p.deck) {
+        const code = state.cards[id]!.definitionCode;
+        if (seen.has(code)) continue;
+        seen.add(code);
+        out.push({ declaredCardCode: code });
+        if (out.length >= 4) break;
+      }
+      return out;
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;
+      const inst = state.cards[entry.sourceInstanceId];
+      if (!inst) return state;
       const topId = state.players[pid].deck[0];
-      if (!topId) return state;
-      const isHero = getCardDefinition(state.cards[topId]!.definitionCode).category === 'HERO';
-      let next = sendToOwnerArk(state, topId);
-      if (isHero && next.players[pid].deck.length >= 1) {
-        next = drawCardsWithDeckOutCheck(next, pid, 1);
-      }
-      return next;
+      const code =
+        entry.targets.declaredCardCode ?? (topId ? state.cards[topId]?.definitionCode : undefined);
+      if (!code) return state;
+      return {
+        ...state,
+        cards: {
+          ...state.cards,
+          [entry.sourceInstanceId]: { ...inst, declaredCardCode: code }
+        }
+      };
+    }
+  },
+  {
+    code: 'DEMICR0006', // Shadow Sentinel: Send top 2 of deck to Ark: target Challenger Alpha loses -10F
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      if (state.players[playerId].deck.length < 2) return false;
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
+      if (oppAlphas.length === 0) return false;
+      if (targets?.targetCardInstanceId && !oppAlphas.includes(targets.targetCardInstanceId)) return false;
+      return true;
+    },
+    enumerateTargets(state, playerId) {
+      return getAlphaHeroesOf(state, opponentOf(playerId)).map((id) => ({
+        targetCardInstanceId: id
+      }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const oppAlphas = getAlphaHeroesOf(state, opponentOf(pid));
+      const targetId = entry.targets.targetCardInstanceId ?? oppAlphas[0];
+      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
+      const next = millDeckTopToArk(state, pid, 2);
+      return addTemporaryForceModifier(next, targetId, entry.id, entry.sourceInstanceId, 'ADD', -10);
     }
   },
   {
@@ -1402,29 +1448,117 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
     }
   },
   {
-    code: 'DEMICR0010', // Sheut the Living Shadow: Send top 2 of deck to Ark: Challenger's Alpha Hero loses -10F
+    code: 'DEMICR0008', // Temple Priest of Maat (Hand): Once/turn align a die by ±2, then send top 2 to Ark
     canActivate(state, playerId, cardInstanceId, targets) {
       const inst = state.cards[cardInstanceId];
-      if (!inst || inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) return false;
-      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      if (!inst || inst.skillUsedThisTurn) return false;
+      if (!state.players[playerId].hand.includes(cardInstanceId)) return false;
+      if (state.turnPlayer !== playerId || !state.dice.rolledThisTurn || state.sequence.active) {
+        return false;
+      }
       if (state.players[playerId].deck.length < 2) return false;
-      const oppAlphas = getAlphaHeroesOf(state, opponentOf(playerId));
-      if (oppAlphas.length === 0) return false;
-      if (targets?.targetCardInstanceId && !oppAlphas.includes(targets.targetCardInstanceId)) return false;
+      if (targets?.dieDelta !== undefined && targets.dieDelta !== 2 && targets.dieDelta !== -2) {
+        return false;
+      }
       return true;
     },
-    enumerateTargets(state, playerId) {
-      return getAlphaHeroesOf(state, opponentOf(playerId)).map((id) => ({
-        targetCardInstanceId: id
-      }));
+    enumerateTargets() {
+      return [
+        { dieTarget: 'RED', dieDelta: -2 },
+        { dieTarget: 'RED', dieDelta: 2 },
+        { dieTarget: 'BLUE', dieDelta: 2 },
+        { dieTarget: 'BLUE', dieDelta: -2 }
+      ];
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;
-      const oppAlphas = getAlphaHeroesOf(state, opponentOf(pid));
-      const targetId = entry.targets.targetCardInstanceId ?? oppAlphas[0];
-      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
-      const next = millDeckTopToArk(state, pid, 2);
-      return addTemporaryForceModifier(next, targetId, entry.id, entry.sourceInstanceId, 'ADD', -10);
+      const target = entry.targets.dieTarget ?? 'RED';
+      const delta = entry.targets.dieDelta ?? -2;
+      const next = alignDie(state, target, delta);
+      return millDeckTopToArk(next, pid, 2);
+    }
+  },
+  {
+    code: 'DEMICR0009', // Astronomer of Dendera (Hand): Discard to look at top 5 of deck & reorder
+    canActivate(state, playerId, cardInstanceId) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn) return false;
+      if (!state.players[playerId].hand.includes(cardInstanceId)) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      return state.players[playerId].deck.length >= 2;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      if (!state.players[pid].hand.includes(entry.sourceInstanceId)) return state;
+      const next = discardCardByEffect(state, entry.sourceInstanceId);
+      const p = next.players[pid];
+      const topCount = Math.min(5, p.deck.length);
+      if (topCount < 2) return next;
+      const topCards = p.deck.slice(0, topCount);
+      const declaredCodes = new Set(
+        getAlphaHeroesOf(next, pid)
+          .map((id) => next.cards[id]?.declaredCardCode)
+          .filter((c): c is string => Boolean(c))
+      );
+      const scoreCard = (id: string): number => {
+        const d = getCardDefinition(next.cards[id]!.definitionCode);
+        if (declaredCodes.has(d.code)) return 100;
+        if (d.category === 'HERO' && d.level !== null && d.level <= 3) return 50 - d.level;
+        if (d.category === 'POWER_UP') return 35;
+        return 10;
+      };
+      const reordered = [...topCards].sort((a, b) => scoreCard(b) - scoreCard(a));
+      return {
+        ...next,
+        players: {
+          ...next.players,
+          [pid]: {
+            ...p,
+            deck: [...reordered, ...p.deck.slice(topCount)]
+          }
+        }
+      };
+    }
+  },
+  {
+    code: 'DEMICR0010', // Sheut the Living Shadow (Hand): Discard to stack top 2 of Challenger deck (1 top, 1 bottom)
+    canActivate(state, playerId, cardInstanceId) {
+      const inst = state.cards[cardInstanceId];
+      if (!inst || inst.skillUsedThisTurn) return false;
+      if (!state.players[playerId].hand.includes(cardInstanceId)) return false;
+      if (state.turnPlayer !== playerId || state.sequence.active) return false;
+      return state.players[opponentOf(playerId)].deck.length >= 2;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const oppId = opponentOf(pid);
+      if (!state.players[pid].hand.includes(entry.sourceInstanceId)) return state;
+      const next = discardCardByEffect(state, entry.sourceInstanceId);
+      const opp = next.players[oppId];
+      if (opp.deck.length < 2) return next;
+      const [first, second, ...rest] = opp.deck;
+      const threatScore = (id: string): number => {
+        const d = getCardDefinition(next.cards[id]!.definitionCode);
+        return (d.force ?? 18) + (d.category === 'POWER_UP' ? 12 : 0);
+      };
+      const keepTop = threatScore(first!) <= threatScore(second!) ? first! : second!;
+      const sendBottom = keepTop === first ? second! : first!;
+      return {
+        ...next,
+        players: {
+          ...next.players,
+          [oppId]: {
+            ...opp,
+            deck: [keepTop, ...rest, sendBottom]
+          }
+        }
+      };
     }
   },
   {

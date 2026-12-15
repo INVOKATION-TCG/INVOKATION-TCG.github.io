@@ -349,7 +349,7 @@
   },
   "DEMICR0003": {
     "name": "Obelisk Watcher",
-    "text": "Ark: Once per turn, shuffle this card from your Ark into your deck: a targeted Archaic Alpha Hero you command gains +8F until end of turn."
+    "text": "Ark: Once per turn, you can target an Archaic Alpha Hero you command: shuffle this card from your Ark into your deck, and if you do, the targeted Hero gains +13F until the end of this turn."
   },
   "DEMICR0004": {
     "name": "Solar Spear Guard",
@@ -357,11 +357,11 @@
   },
   "DEMICR0005": {
     "name": "Scribe of the Secret Ren",
-    "text": "Arena: Once per turn, send the top card of your deck to your Ark; if it is a Hero, draw 1 card."
+    "text": "Arena: Once per turn, you can declare a card's name. If you draw that card while this card is one of your Alpha Heroes, you can reveal that card, then add a Lv5 or higher Hero from your deck to your hand."
   },
   "DEMICR0006": {
-    "name": "Ushabti Sentinel",
-    "text": "Carved in white ivory and inlaid with lapis lazuli."
+    "name": "Shadow Sentinel",
+    "text": "Arena: Once per turn, send the top 2 cards of your deck to your Ark: weaken a targeted Challenger's Alpha Hero by -10F until end of turn."
   },
   "DEMICR0007": {
     "name": "Chanter of Heka",
@@ -369,15 +369,15 @@
   },
   "DEMICR0008": {
     "name": "Temple Priest of Maat",
-    "text": "Arena: Each \"Archaic\" Alpha Hero you command gains +4F."
+    "text": "Hand: Once per turn, you can align one of your dice by ±2. If you do, send the top 2 cards from your deck to the Ark."
   },
   "DEMICR0009": {
     "name": "Astronomer of Dendera",
-    "text": "Reads the eternal stars mapped on the temple ceiling."
+    "text": "Hand: You can discard this card. If you do, look at the top 5 cards of your deck. Then, return them to the top of your deck in any desired order."
   },
   "DEMICR0010": {
     "name": "Sheut the Living Shadow",
-    "text": "Arena: Once per turn, send the top 2 cards of your deck to your Ark: weaken a targeted Challenger's Alpha Hero by -10F until end of turn."
+    "text": "Hand: You can discard this card. If you do, look at the top 2 cards of your Challenger's deck. Then, return one of them to the top of your Challenger's deck and put the other at the bottom of their deck."
   },
   "DEMICR0011": {
     "name": "Anubis Mirror of the Scales",
@@ -397,15 +397,15 @@
   },
   "DEMICR0015": {
     "name": "Return from the Duat",
-    "text": "Non-permanent: Target 1 Hero in your Ark of Level 4 or lower: Invoke it to a valid Column without using your dice."
+    "text": "Non-permanent: Target 1 Lv4 or lower Hero in your Ark: place it as an Alpha Hero on top of one of your Columns of Invokation that is exactly 1 level lower than the targeted Hero. This action is not considered an invocation."
   },
   "DEMICR0016": {
     "name": "Sandstorm Rift",
-    "text": "Non-permanent: Return a non-Alpha Hero from a Challenger's Column to its owner's hand, making that Column Discontinuous."
+    "text": "Non-permanent: Shuffle a non-Alpha Hero from a Challenger's Column into its owner's deck, making that Column Discontinuous. If you do so, shuffle this card in your deck instead of sending it to the Ark. Then, your Challenger draws 1 card."
   },
   "DEMICR0017": {
-    "name": "Scribe of the Oasis",
-    "text": "Non-permanent: Send the top 3 cards of your deck to your Ark, then add 1 Hero from your Ark to your hand."
+    "name": "Scribe of the Heka",
+    "text": "Non-permanent: Send the top 5 cards of your deck to your Ark, then add 1 Hero from your Ark to your hand."
   },
   "DEMICR0018": {
     "name": "Zodiac of Dendera",
@@ -417,7 +417,7 @@
   },
   "DEMICR0020": {
     "name": "Judgment of the Feather",
-    "text": "Permanent: Targeted Hero gains +2F for each Hero in your Ark (max +14F)."
+    "text": "Non-permanent: Discard all cards in your hand (at least 1). Then count the number of cards in each player's Ark. The player with more cards in their Ark can add 1 card from their Ark to their hand for every 2 cards of difference."
   },
   "DEMICR0021": {
     "name": "Sandstone Guardian",
@@ -425,7 +425,7 @@
   },
   "DEMICR0022": {
     "name": "Caravan of the Nile",
-    "text": "Non-permanent: Shuffle up to 3 cards from your Ark into your deck, then draw 2 cards."
+    "text": "Non-permanent: Discard 1 card. Then, target 4 cards in your Ark: shuffle them into your deck. If you do, draw 2 cards."
   },
   "KEFLAT0001": {
     "name": "Holo-Drone Sprite",
@@ -602,5 +602,13 @@
   "TAKENE0022": {
     "name": "Kyoto Silk Merchant",
     "text": "Non-permanent: Shuffle 1 card from your hand into your deck, draw 2 cards, and gain +1 Invocation this turn."
+  },
+  "DEMICR0023": {
+    "name": "Valley of the Kings Merchant",
+    "text": "Non-permanent: Discard 1 card and send the top 5 cards of your deck to your Ark, then draw 1 card for each Hero you sent from your deck to the Ark by this card's effect."
+  },
+  "DEMICR0024": {
+    "name": "Restoration of Maat",
+    "text": "Shuffle all cards from your Ark into the deck. If you do, you can make the turn player reroll their dice up to 3 times this turn."
   }
 }

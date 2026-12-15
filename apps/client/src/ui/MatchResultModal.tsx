@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { getMessages } from '../i18n/index.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 
@@ -9,6 +9,7 @@ interface MatchResultModalProps {
 
 export function MatchResultModal({ snapshot, controller }: MatchResultModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [replayCopied, setReplayCopied] = useState(false);
   const view = snapshot.humanView;
   const winner = view?.winner ?? null;
 
@@ -57,6 +58,30 @@ export function MatchResultModal({ snapshot, controller }: MatchResultModalProps
           </button>
           <button type="button" class="ghost-btn" onClick={() => controller.returnToMenu()}>
             {t.backToMenu}
+          </button>
+          <button
+            type="button"
+            class="ghost-btn"
+            onClick={() => {
+              const json = controller.exportMatchReplay();
+              if (!json) return;
+              void navigator.clipboard?.writeText?.(json).catch(() => {});
+              try {
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `invokation-replay-t${view.turnNumber}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch {
+                // Native shell may not support blob anchor downloads; clipboard still works
+              }
+              setReplayCopied(true);
+              window.setTimeout(() => setReplayCopied(false), 2000);
+            }}
+          >
+            {replayCopied ? t.exportReplayCopied : t.exportReplay}
           </button>
         </div>
       </div>

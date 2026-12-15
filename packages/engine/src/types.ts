@@ -15,7 +15,7 @@ export type TurnPhase =
 
 export type CardCategory = 'HERO' | 'POWER_UP' | 'ALIGNER' | 'MAP';
 export type HeroType = 'MAG' | 'WAR' | 'GRD' | 'HRA' | 'BST' | 'FRY';
-export type Civilization = 'CELT' | 'ROM' | 'AMZ' | 'NEO' | 'ATL' | 'INC' | 'MOD' | 'ARC';
+export type Civilization = 'CELT' | 'ROM' | 'AMZ' | 'NEO' | 'ATL' | 'INC' | 'MOD' | 'ARC' | 'ANI';
 export type SkillZone = 'HAND' | 'ARENA' | 'ARK';
 export type MapPathId = 'WARRIOR' | 'MERCHANT' | 'HERALD' | 'MAGE';
 export type ColumnIndex = 0 | 1 | 2;
@@ -69,6 +69,7 @@ export interface CardInstance {
   attachedPowerUpIds: string[];
   targetCardInstanceId?: string;
   counters?: number;
+  declaredCardCode?: string;
   returnToOwnerColumnAtEndOfTurn?: { ownerId: PlayerId; columnIndex: ColumnIndex };
 }
 

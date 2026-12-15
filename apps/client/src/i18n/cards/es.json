@@ -525,7 +525,7 @@
   },
   "DEMICR0003": {
     "name": "Vigía del Obelisco",
-    "text": "Arca: Una vez por turno, baraja esta carta de tu Arca en tu mazo: un Héroe Alfa Archaic seleccionado que comandas gana +8F hasta el final del turno."
+    "text": "Arca: Una vez por turno, selecciona un Héroe Alfa Archaic que comandes: baraja esta carta de tu Arca en tu mazo y, si lo haces, el Héroe seleccionado gana +13F hasta el fin del turno."
   },
   "DEMICR0004": {
     "name": "Guardia de la Lanza Solar",
@@ -533,11 +533,11 @@
   },
   "DEMICR0005": {
     "name": "Escriba del Ren Secreto",
-    "text": "Arena: Una vez por turno, envía la carta superior de tu mazo a tu Arca; si es un Héroe, roba 1 carta."
+    "text": "Arena: Una vez por turno, puedes declarar el nombre de una carta. Si robas esa carta mientras esta carta sea uno de tus Héroes Alfa, puedes revelarla y añadir 1 Héroe Lv5 o mayor de tu mazo a tu mano."
   },
   "DEMICR0006": {
-    "name": "Centinela Ushabti",
-    "text": "Tallado en marfil blanco con incrustaciones de lapislázuli."
+    "name": "Centinela de Sombra",
+    "text": "Arena: Una vez por turno, envía las 2 cartas superiores de tu mazo a tu Arca: debilita a un Héroe Alfa rival seleccionado en -10F hasta el fin del turno."
   },
   "DEMICR0007": {
     "name": "Cantor de Heka",
@@ -545,15 +545,15 @@
   },
   "DEMICR0008": {
     "name": "Sacerdote del Templo de Maat",
-    "text": "Arena: Cada Héroe Alfa \"Archaic\" que comandas gana +4F."
+    "text": "Mano: Una vez por turno, puedes alinear uno de tus dados en ±2. Si lo haces, envía las 2 cartas superiores de tu mazo al Arca."
   },
   "DEMICR0009": {
     "name": "Astrónomo de Dendera",
-    "text": "Lee las estrellas eternas trazadas en el techo del templo."
+    "text": "Mano: Puedes descartar esta carta. Si lo haces, mira las 5 cartas superiores de tu mazo y devuélvelas al tope en el orden que elijas."
   },
   "DEMICR0010": {
     "name": "Sheut la Sombra Viva",
-    "text": "Arena: Una vez por turno, envía las 2 cartas superiores de tu mazo a tu Arca: debilita a un Héroe Alfa rival seleccionado en -10F hasta el fin del turno."
+    "text": "Mano: Puedes descartar esta carta. Si lo haces, mira las 2 cartas superiores del mazo de tu Desafiante; devuelve una arriba y pon la otra al fondo de su mazo."
   },
   "DEMICR0011": {
     "name": "Anubis Espejo de la Balanza",
@@ -573,15 +573,15 @@
   },
   "DEMICR0015": {
     "name": "Regreso desde la Duat",
-    "text": "No-permanente: Selecciona 1 Héroe de Nivel 4 o menor en tu Arca: Invócalo en una Columna válida sin usar tus dados."
+    "text": "No-permanente: Selecciona 1 Héroe de Nivel 4 o menor en tu Arca: colócalo como Héroe Alfa sobre una de tus Columnas de Invocación de exactamente 1 nivel menor. Esta acción no cuenta como invocación."
   },
   "DEMICR0016": {
     "name": "Grieta de la Tormenta de Arena",
-    "text": "No permanente: Devuelve a la mano de su dueño un Héroe no-Alfa de una Columna de tu Desafiante, volviendo esa Columna Discontinua."
+    "text": "No-permanente: Baraja un Héroe no-Alfa de una Columna de tu Desafiante en el mazo de su dueño, volviendo esa Columna Discontinua. Si lo haces, baraja esta carta en tu mazo en lugar de enviarla al Arca y tu Desafiante roba 1 carta."
   },
   "DEMICR0017": {
-    "name": "Escriba del Oasis",
-    "text": "No-permanente: Envía las 3 cartas superiores de tu mazo a tu Arca, luego añade 1 Héroe de tu Arca a tu mano."
+    "name": "Escriba del Heka",
+    "text": "No-permanente: Envía las 5 cartas superiores de tu mazo a tu Arca, luego añade 1 Héroe de tu Arca a tu mano."
   },
   "DEMICR0018": {
     "name": "Zodíaco de Dendera",
@@ -593,7 +593,7 @@
   },
   "DEMICR0020": {
     "name": "Juicio de la Pluma",
-    "text": "Permanente: El Héroe seleccionado gana +2F por cada Héroe en tu Arca (máx. +14F)."
+    "text": "No-permanente: Descarta todas las cartas de tu mano (al menos 1). Luego cuenta las cartas en el Arca de cada jugador: quien tenga más cartas en su Arca añade 1 carta de su Arca a su mano por cada 2 cartas de diferencia."
   },
   "DEMICR0021": {
     "name": "Guardián de Arenisca",
@@ -601,6 +601,14 @@
   },
   "DEMICR0022": {
     "name": "Caravana del Nilo",
-    "text": "No-permanente: Baraja hasta 3 cartas de tu Arca en tu mazo y luego roba 2 cartas."
+    "text": "No-permanente: Descarta 1 carta. Luego selecciona 4 cartas en tu Arca y barájalas en tu mazo; si lo haces, roba 2 cartas."
+  },
+  "DEMICR0023": {
+    "name": "Mercader del Valle de los Reyes",
+    "text": "No-permanente: Descarta 1 carta y envía las 5 cartas superiores de tu mazo a tu Arca, luego roba 1 carta por cada Héroe enviado al Arca por este efecto."
+  },
+  "DEMICR0024": {
+    "name": "Restauración de Maat",
+    "text": "Baraja todas las cartas de tu Arca en tu mazo. Si lo haces, puedes hacer que el jugador en turno relance sus dados hasta 3 veces este turno."
   }
 }

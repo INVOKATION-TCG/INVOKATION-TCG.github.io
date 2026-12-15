@@ -631,11 +631,11 @@
       },
       {
         "code": "DEMICR0004",
-        "quantity": 3
+        "quantity": 2
       },
       {
         "code": "DEMICR0005",
-        "quantity": 1
+        "quantity": 2
       },
       {
         "code": "DEMICR0006",
@@ -706,6 +706,14 @@
         "quantity": 2
       },
       {
+        "code": "DEMICR0023",
+        "quantity": 1
+      },
+      {
+        "code": "DEMICR0024",
+        "quantity": 1
+      },
+      {
         "code": "MAWIEN0026",
         "quantity": 1
       },
@@ -714,7 +722,7 @@
         "quantity": 1
       },
       {
-        "code": "MAWIEN0028",
+        "code": "AMFOIT0018",
         "quantity": 1
       }
     ]

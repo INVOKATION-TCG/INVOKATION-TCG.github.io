@@ -525,7 +525,7 @@
   },
   "DEMICR0003": {
     "name": "Sentinella dell'Obelisco",
-    "text": "Arca: Una volta per turno, mescola questa carta dalla tua Arca nel tuo mazzo: un Eroe Alfa Archaic bersaglio che comandi guadagna +8F fino alla fine del turno."
+    "text": "Arca: Una volta per turno, scegli un Eroe Alfa Archaic che comandi: mescola questa carta dalla tua Arca nel tuo mazzo e l'Eroe bersaglio guadagna +13F fino alla fine del turno."
   },
   "DEMICR0004": {
     "name": "Guardia della Lancia Solare",
@@ -533,11 +533,11 @@
   },
   "DEMICR0005": {
     "name": "Scriba del Ren Segreto",
-    "text": "Arena: Una volta per turno, manda la prima carta del tuo mazzo nella tua Arca; se è un Eroe, pesca 1 carta."
+    "text": "Arena: Una volta per turno, puoi dichiarare il nome di una carta. Se peschi quella carta mentre questa è uno dei tuoi Eroi Alfa, puoi rivelarla e aggiungere 1 Eroe Lv5 o superiore dal tuo mazzo alla tua mano."
   },
   "DEMICR0006": {
-    "name": "Sentinella Ushabti",
-    "text": "Scolpito in avorio bianco con intarsi di lapislazzuli."
+    "name": "Sentinella Ombra",
+    "text": "Arena: Una volta per turno, manda le prime 2 carte del tuo mazzo nella tua Arca: indebolisci un Eroe Alfa avversario bersaglio di -10F fino alla fine del turno."
   },
   "DEMICR0007": {
     "name": "Cantore di Heka",
@@ -545,15 +545,15 @@
   },
   "DEMICR0008": {
     "name": "Sacerdote del Tempio di Maat",
-    "text": "Arena: Ogni Eroe Alfa \"Archaic\" che comandi guadagna +4F."
+    "text": "Mano: Una volta per turno, puoi allineare uno dei tuoi dadi di ±2. Se lo fai, manda le prime 2 carte del tuo mazzo nell'Arca."
   },
   "DEMICR0009": {
     "name": "Astronomo di Dendera",
-    "text": "Legge le stelle eterne tracciate sul soffitto del tempio."
+    "text": "Mano: Puoi scartare questa carta. Se lo fai, guarda le prime 5 carte del tuo mazzo e rimettile in cima nell'ordine desiderato."
   },
   "DEMICR0010": {
     "name": "Sheut l'Ombra Vivente",
-    "text": "Arena: Una volta per turno, manda le prime 2 carte del tuo mazzo nella tua Arca: indebolisci un Eroe Alfa avversario bersaglio di -10F fino alla fine del turno."
+    "text": "Mano: Puoi scartare questa carta. Se lo fai, guarda le prime 2 carte del mazzo del tuo Sfidante; rimettine una in cima e metti l'altra in fondo al suo mazzo."
   },
   "DEMICR0011": {
     "name": "Anubi Specchio della Bilancia",
@@ -573,15 +573,15 @@
   },
   "DEMICR0015": {
     "name": "Ritorno dalla Duat",
-    "text": "Non permanente: Scegli 1 Eroe di Livello 4 o inferiore nella tua Arca: Evocalo in una Colonna valida senza usare i tuoi dadi."
+    "text": "Non permanente: Scegli 1 Eroe di Livello 4 o inferiore nella tua Arca: posizionalo come Eroe Alfa in cima a una tua Colonna di Evocazione esattamente di 1 livello inferiore. Questa azione non conta come evocazione."
   },
   "DEMICR0016": {
     "name": "Fenditura della Tempesta di Sabbia",
-    "text": "Non permanente: Rimanda un Eroe non-Alfa da una Colonna del tuo Sfidante nella mano del proprietario, rendendo quella Colonna Discontinua."
+    "text": "Non permanente: Rimescola un Eroe non-Alfa da una Colonna del tuo Sfidante nel mazzo del proprietario, rendendo quella Colonna Discontinua. Se lo fai, rimescola questa carta nel tuo mazzo invece di mandarla nell'Arca, poi il tuo Sfidante pesca 1 carta."
   },
   "DEMICR0017": {
-    "name": "Scriba dell'Oasi",
-    "text": "Non permanente: Manda le prime 3 carte del tuo mazzo nella tua Arca, poi aggiungi 1 Eroe dalla tua Arca alla tua mano."
+    "name": "Scriba dell'Heka",
+    "text": "Non permanente: Manda le prime 5 carte del tuo mazzo nella tua Arca, poi aggiungi 1 Eroe dalla tua Arca alla tua mano."
   },
   "DEMICR0018": {
     "name": "Zodiaco di Dendera",
@@ -593,7 +593,7 @@
   },
   "DEMICR0020": {
     "name": "Giudizio della Piuma",
-    "text": "Permanente: L'Eroe bersaglio guadagna +2F per ogni Eroe nella tua Arca (max +14F)."
+    "text": "Non permanente: Scarta tutte le carte dalla tua mano (almeno 1). Poi conta le carte nell'Arca di ciascun giocatore: chi ha più carte nella sua Arca aggiunge 1 carta dalla sua Arca alla propria mano ogni 2 carte di differenza."
   },
   "DEMICR0021": {
     "name": "Guardiano di Arenaria",
@@ -601,6 +601,14 @@
   },
   "DEMICR0022": {
     "name": "Carovana del Nilo",
-    "text": "Non permanente: Rimescola fino a 3 carte dalla tua Arca nel tuo mazzo, poi pesca 2 carte."
+    "text": "Non permanente: Scarta 1 carta. Poi scegli 4 carte nella tua Arca e rimescolale nel tuo mazzo; se lo fai, pesca 2 carte."
+  },
+  "DEMICR0023": {
+    "name": "Mercante della Valle dei Re",
+    "text": "Non permanente: Scarta 1 carta e manda le prime 5 carte del tuo mazzo nella tua Arca, poi pesca 1 carta per ogni Eroe mandato nell'Arca da questo effetto."
+  },
+  "DEMICR0024": {
+    "name": "Restauro di Maat",
+    "text": "Mescola tutte le carte dalla tua Arca nel tuo mazzo. Se lo fai, puoi far rilanciare i dadi al giocatore di turno fino a 3 volte in questo turno."
   }
 }

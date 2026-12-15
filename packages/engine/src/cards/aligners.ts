@@ -1,6 +1,6 @@
-import { alignDie, canFlipDie, flipDie, setDieValue } from '../core/dice.js';
+import { alignDie, canFlipDie, flipDie, rollTurnDice, setDieValue } from '../core/dice.js';
 import { getCardDefinition } from '../data/catalog.js';
-import { sendToOwnerArk } from '../core/ownership.js';
+import { sendToOwnerArk, shuffleIntoOwnerDeck } from '../core/ownership.js';
 import { drawCardsWithDeckOutCheck } from '../core/phases.js';
 import { discardCardByEffect } from '../core/prompts.js';
 import type { EffectTargets, MatchState } from '../types.js';
@@ -350,6 +350,37 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
         };
       }
       return setDieValue(next, 'RED', 1);
+    }
+  },
+  {
+    code: 'DEMICR0024', // Restoration of Maat: Shuffle all cards from Ark into deck, reroll turn player dice up to 3x
+    canActivate(state, playerId) {
+      if (!isDiceOrMainPhase(state) || state.sequence.active || !state.dice.rolledThisTurn) return false;
+      const isOwnTurn = state.turnPlayer === playerId;
+      const isOppDiceReaction =
+        state.turnPlayer !== playerId &&
+        state.phase === 'DICE' &&
+        (state.priority.kind === 'POST_ACTION' ||
+          (state.priority.kind === 'PHASE_TRANSITION' && state.priority.nextPhase === 'INVOCATION'));
+      if (!isOwnTurn && !isOppDiceReaction) return false;
+      return state.players[playerId].ark.length >= 1;
+    },
+    enumerateTargets() {
+      return [{}];
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const ark = state.players[pid].ark;
+      if (ark.length === 0) return state;
+      let next = shuffleIntoOwnerDeck(state, ark);
+      const isOwnTurn = next.turnPlayer === pid;
+      for (let i = 0; i < 3; i++) {
+        next = rollTurnDice(next);
+        const goodForSelf = next.dice.blueValue >= 4 && next.dice.redValue <= 3;
+        const badForOpp = next.dice.blueValue <= 2 || next.dice.redValue >= 5;
+        if ((isOwnTurn && goodForSelf) || (!isOwnTurn && badForOpp)) break;
+      }
+      return next;
     }
   }
 ];

@@ -1,7 +1,13 @@
 import { getCardDefinition } from '../data/catalog.js';
 import type { MatchState, PlayerId, TurnPhase } from '../types.js';
-import { drawTop, pushTop, removeById } from './collections.js';
-import { findHeroLocation, getColumnTopLevel, opponentOf, recomputeAuras } from './columns.js';
+import { drawTop, pushTop, removeById, shuffleSeeded } from './collections.js';
+import {
+  findHeroLocation,
+  getAlphaHeroesOf,
+  getColumnTopLevel,
+  opponentOf,
+  recomputeAuras
+} from './columns.js';
 import { snapshotBattleAlphas } from './combat.js';
 import { createInitialDiceState } from './dice.js';
 import { returnToOwnerHand, sendToOwnerArk } from './ownership.js';
@@ -46,7 +52,7 @@ export function drawCardsWithDeckOutCheck(
     };
   }
 
-  return {
+  let next: MatchState = {
     ...state,
     players: {
       ...state.players,
@@ -57,6 +63,55 @@ export function drawCardsWithDeckOutCheck(
       }
     }
   };
+
+  // Trigger Scribe of the Secret Ren (DEMICR0005) divination if drawn card matches declaration
+  const drawnCodes = new Set(drawn.drawn.map((id) => next.cards[id]?.definitionCode));
+  for (const alphaId of getAlphaHeroesOf(next, playerId)) {
+    const alphaInst = next.cards[alphaId];
+    if (
+      alphaInst?.definitionCode === 'DEMICR0005' &&
+      !alphaInst.skillsNegatedUntilTurnEnd &&
+      alphaInst.declaredCardCode &&
+      drawnCodes.has(alphaInst.declaredCardCode)
+    ) {
+      const pAfter = next.players[playerId];
+      const lv5Plus = pAfter.deck
+        .filter((id) => {
+          const d = getCardDefinition(next.cards[id]!.definitionCode);
+          return d.category === 'HERO' && d.level !== null && d.level >= 5;
+        })
+        .sort(
+          (a, b) =>
+            (getCardDefinition(next.cards[b]!.definitionCode).level ?? 0) -
+            (getCardDefinition(next.cards[a]!.definitionCode).level ?? 0)
+        );
+      const picked = lv5Plus[0];
+      const updatedCards = {
+        ...next.cards,
+        [alphaId]: { ...alphaInst, declaredCardCode: undefined }
+      };
+      if (picked) {
+        const [shuffledDeck, nextRng] = shuffleSeeded(removeById(pAfter.deck, picked), next.rngState);
+        next = {
+          ...next,
+          rngState: nextRng,
+          cards: updatedCards,
+          players: {
+            ...next.players,
+            [playerId]: {
+              ...pAfter,
+              deck: shuffledDeck,
+              hand: pushTop(pAfter.hand, picked)
+            }
+          }
+        };
+      } else {
+        next = { ...next, cards: updatedCards };
+      }
+    }
+  }
+
+  return next;
 }
 
 export function enterPhase(state: MatchState, phase: TurnPhase): MatchState {
@@ -287,6 +342,7 @@ export function finalizeTurnEndAndStartNextTurn(state: MatchState): MatchState {
           : 0,
       skillUsedThisTurn: false,
       skillsNegatedUntilTurnEnd: false,
+      declaredCardCode: undefined,
       forceModifiers: inst.forceModifiers.filter((m) => m.duration !== 'UNTIL_END_OF_TURN')
     };
   }

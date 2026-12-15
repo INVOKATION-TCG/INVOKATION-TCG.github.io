@@ -162,13 +162,6 @@ const AURA_RULES: readonly AuraRule[] = [
     value: 5,
     matchesTarget: (def, targetInst, sourceInst) =>
       targetInst.commanderId === sourceInst.commanderId && def.civilization === 'NEO'
-  },
-  {
-    code: 'DEMICR0008',
-    prefix: 'aura:DEMICR0008:',
-    value: 4,
-    matchesTarget: (def, targetInst, sourceInst) =>
-      targetInst.commanderId === sourceInst.commanderId && def.civilization === 'ARC'
   }
 ];
 
@@ -181,14 +174,6 @@ export function recomputeAuras(state: MatchState): MatchState {
   const activePowerAreaIds = new Set(
     state.powerArea.map((s) => s.stack[s.stack.length - 1]).filter((x): x is string => Boolean(x))
   );
-  const arkHeroCountByPlayer: Record<PlayerId, number> = {
-    p1: state.players.p1.ark.filter(
-      (cid) => getCardDefinition(state.cards[cid]!.definitionCode).category === 'HERO'
-    ).length,
-    p2: state.players.p2.ark.filter(
-      (cid) => getCardDefinition(state.cards[cid]!.definitionCode).category === 'HERO'
-    ).length
-  };
   const alphaCountByPlayer: Record<PlayerId, number> = {
     p1: getAlphaHeroesOf(state, 'p1').length,
     p2: getAlphaHeroesOf(state, 'p2').length
@@ -246,9 +231,7 @@ export function recomputeAuras(state: MatchState): MatchState {
         const pInst = state.cards[pId];
         if (!pInst) continue;
         let bonus = 0;
-        if (pInst.definitionCode === 'DEMICR0020') {
-          bonus = Math.min(14, arkHeroCountByPlayer[pInst.ownerId] * 2);
-        } else if (pInst.definitionCode === 'TAKENE0014') {
+        if (pInst.definitionCode === 'TAKENE0014') {
           bonus = alphaCountByPlayer[opponentOf(pInst.ownerId)] * 4;
         } else if (pInst.definitionCode === 'TAKENE0015') {
           bonus = state.turnPlayer !== pInst.ownerId ? 6 : 0;

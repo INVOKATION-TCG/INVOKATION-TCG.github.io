@@ -1629,13 +1629,20 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
       return out;
     },
     resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
       const targetId = entry.targets.targetCardInstanceId;
       if (!targetId) return state;
       const loc = findHeroLocation(state, targetId);
-      if (!loc || loc.playerId !== opponentOf(entry.activatingPlayerId) || loc.isAlpha) {
+      if (!loc || loc.playerId !== opponentOf(pid) || loc.isAlpha) {
         return state;
       }
-      return returnToOwnerHand(state, targetId);
+      let next = shuffleIntoOwnerDeck(state, [targetId]);
+      next = shuffleIntoOwnerDeck(next, [entry.sourceInstanceId]);
+      const oppId = opponentOf(pid);
+      if (next.players[oppId].deck.length >= 1) {
+        next = drawCardsWithDeckOutCheck(next, oppId, 1);
+      }
+      return next;
     }
   },
   // --- Guardians of the Duat & Heka (DEMICR) ---
@@ -1738,9 +1745,9 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
     }
   },
   {
-    code: 'DEMICR0017', // Scribe of the Oasis: Send top 3 of deck to Ark, then add 1 Hero from Ark to hand
+    code: 'DEMICR0017', // Scribe of the Heka: Send top 5 of deck to Ark, then add 1 Hero from Ark to hand
     canActivate(state, playerId) {
-      return state.players[playerId].deck.length >= 3;
+      return state.players[playerId].deck.length >= 5;
     },
     enumerateTargets() {
       return [{}];
@@ -1748,7 +1755,7 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;
       let next = state;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 5; i++) {
         const topId = next.players[pid].deck[0];
         if (!topId) break;
         next = sendToOwnerArk(next, topId);
@@ -1765,61 +1772,101 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
     }
   },
   {
-    code: 'DEMICR0020', // Judgment of the Feather (Permanent): Targeted Hero gains +2F per Hero in Ark (max +14F)
-    canActivate(state, _pid, _id, targets) {
-      if (state.sequence.active) return false;
-      const alphas = [...getAlphaHeroesOf(state, 'p1'), ...getAlphaHeroesOf(state, 'p2')];
-      if (alphas.length === 0) return false;
-      if (targets?.targetCardInstanceId && !alphas.includes(targets.targetCardInstanceId)) return false;
-      return true;
+    code: 'DEMICR0020', // Judgment of the Feather: Discard entire hand (>=1); Ark leader recovers 1 per 2 diff
+    canActivate(state, playerId, cardInstanceId) {
+      const otherHand = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      if (otherHand.length === 0) return false;
+      const diff = Math.abs(
+        state.players[playerId].ark.length - state.players[opponentOf(playerId)].ark.length
+      );
+      return diff >= 2;
     },
-    enumerateTargets(state, playerId) {
-      const own = getAlphaHeroesOf(state, playerId);
-      const list = own.length > 0 ? own : getAlphaHeroesOf(state, opponentOf(playerId));
-      return list.map((id) => ({ targetCardInstanceId: id }));
+    enumerateTargets() {
+      return [{}];
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;
-      const targetId =
-        entry.targets.targetCardInstanceId ??
-        getAlphaHeroesOf(state, pid)[0] ??
-        getAlphaHeroesOf(state, opponentOf(pid))[0];
-      if (!targetId || !findHeroLocation(state, targetId)?.isAlpha) return state;
-      const target = state.cards[targetId]!;
-      const source = state.cards[entry.sourceInstanceId]!;
-      return recomputeAuras({
-        ...state,
-        cards: {
-          ...state.cards,
-          [entry.sourceInstanceId]: { ...source, targetCardInstanceId: targetId },
-          [targetId]: {
-            ...target,
-            attachedPowerUpIds: pushTop(target.attachedPowerUpIds, entry.sourceInstanceId)
-          }
+      const handCopy = state.players[pid].hand.slice();
+      if (handCopy.length === 0) return state;
+      let next = state;
+      for (const hId of handCopy) {
+        if (next.players[pid].hand.includes(hId)) {
+          next = discardCardByEffect(next, hId);
         }
-      });
+      }
+      const p1Len = next.players.p1.ark.length;
+      const p2Len = next.players.p2.ark.length;
+      if (p1Len === p2Len) return next;
+      const leader: PlayerId = p1Len > p2Len ? 'p1' : 'p2';
+      const count = Math.floor(Math.abs(p1Len - p2Len) / 2);
+      for (let i = 0; i < count; i++) {
+        const ark = next.players[leader].ark;
+        const pick = ark[ark.length - 1];
+        if (!pick) break;
+        next = returnToOwnerHand(next, pick, leader);
+      }
+      return next;
     }
   },
   {
-    code: 'DEMICR0022', // Caravan of the Nile: Shuffle up to 3 cards from Ark into deck, then draw 2
-    canActivate(state, playerId) {
-      return state.players[playerId].ark.length >= 1;
+    code: 'DEMICR0022', // Caravan of the Nile: Discard 1 card, shuffle 4 cards from Ark into deck, draw 2
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const otherHand = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      if (otherHand.length === 0 || state.players[playerId].ark.length < 4) return false;
+      if (targets?.targetCardInstanceId && !otherHand.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
     },
-    enumerateTargets(state, playerId) {
-      const ark = state.players[playerId].ark;
-      if (ark.length === 0) return [];
-      return [{ selectedInstanceIds: ark.slice(0, Math.min(3, ark.length)) }];
+    enumerateTargets(state, playerId, cardInstanceId) {
+      const otherHand = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      return otherHand.slice(0, 3).map((id) => ({ targetCardInstanceId: id }));
     },
     resolve(state, entry) {
       const pid = entry.activatingPlayerId;
-      const ark = state.players[pid].ark;
-      const picks =
-        entry.targets.selectedInstanceIds && entry.targets.selectedInstanceIds.length > 0
-          ? entry.targets.selectedInstanceIds.filter((id) => ark.includes(id)).slice(0, 3)
-          : ark.slice(0, Math.min(3, ark.length));
-      if (picks.length === 0) return state;
-      const next = shuffleIntoOwnerDeck(state, picks);
+      const p = state.players[pid];
+      const discardId = entry.targets.targetCardInstanceId ?? p.hand[0];
+      if (!discardId || !p.hand.includes(discardId)) return state;
+      let next = discardCardByEffect(state, discardId);
+      const ark = next.players[pid].ark;
+      if (ark.length < 4) return next;
+      const picks = ark.slice(0, 4);
+      next = shuffleIntoOwnerDeck(next, picks);
       return drawCardsWithDeckOutCheck(next, pid, 2);
+    }
+  },
+  {
+    code: 'DEMICR0023', // Valley of the Kings Merchant: Discard 1, send top 5 to Ark, draw 1 per Hero sent
+    canActivate(state, playerId, cardInstanceId, targets) {
+      const otherHand = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      if (otherHand.length === 0 || state.players[playerId].deck.length < 5) return false;
+      if (targets?.targetCardInstanceId && !otherHand.includes(targets.targetCardInstanceId)) {
+        return false;
+      }
+      return true;
+    },
+    enumerateTargets(state, playerId, cardInstanceId) {
+      const otherHand = state.players[playerId].hand.filter((id) => id !== cardInstanceId);
+      return otherHand.slice(0, 3).map((id) => ({ targetCardInstanceId: id }));
+    },
+    resolve(state, entry) {
+      const pid = entry.activatingPlayerId;
+      const discardId = entry.targets.targetCardInstanceId ?? state.players[pid].hand[0];
+      if (!discardId || !state.players[pid].hand.includes(discardId)) return state;
+      let next = discardCardByEffect(state, discardId);
+      let heroCount = 0;
+      for (let i = 0; i < 5; i++) {
+        const topId = next.players[pid].deck[0];
+        if (!topId) break;
+        if (getCardDefinition(next.cards[topId]!.definitionCode).category === 'HERO') {
+          heroCount++;
+        }
+        next = sendToOwnerArk(next, topId);
+      }
+      if (heroCount > 0) {
+        next = drawCardsWithDeckOutCheck(next, pid, heroCount);
+      }
+      return next;
     }
   },
   // --- School of the Silent Mirror (TAKENE) ---
