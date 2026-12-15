@@ -65,9 +65,11 @@ export function MatchResultModal({ snapshot, controller }: MatchResultModalProps
             class="primary-btn"
             autofocus
             onClick={() =>
-              snapshot.activeCampaignEncounterId
-                ? controller.startCampaignEncounter(snapshot.activeCampaignEncounterId)
-                : controller.startMatch()
+              snapshot.activeMirrorChallengeId
+                ? controller.startMirrorChallenge(snapshot.activeMirrorChallengeId)
+                : snapshot.activeCampaignEncounterId
+                  ? controller.startCampaignEncounter(snapshot.activeCampaignEncounterId)
+                  : controller.startMatch()
             }
           >
             {t.rematch}

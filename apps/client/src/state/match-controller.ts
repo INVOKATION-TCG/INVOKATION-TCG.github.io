@@ -24,6 +24,7 @@ import {
   soundManager
 } from '../audio/sound-manager.js';
 import { getCampaignEncounterById } from '../config/campaign-stations.js';
+import { getMirrorChallengeById, type MirrorChallengeId } from '../config/mirror-challenges.js';
 import { getDialogueSceneById, getPreMatchDialogueForDeck } from '../config/story-dialogues.js';
 import { getTutorialScenarioById, type TutorialScenarioId } from '../config/tutorial-scenarios.js';
 import { APP_VERSION } from '../config/version.js';
@@ -31,7 +32,14 @@ import { getLocalizedCard, getMessages, setActiveLocale, type LocaleCode } from 
 import { recordCampaignVictory } from './campaign-progress.js';
 import { hasSeenDialogue, markDialogueSeen } from './dialogue-progress.js';
 import { getCustomDeckById, loadCustomDecks, toDeckRecipe } from './deck-builder.js';
+import { markMirrorChallengeSolved } from './mirror-progress.js';
 import { awardMatchRewards } from './progression.js';
+import {
+  getAvailableNextNodeIds,
+  loadRoguelikeRun,
+  recordRoguelikeDuelResult,
+  resolveSanctuaryNode
+} from './roguelike-progress.js';
 import { markTutorialCompleted } from './tutorial-progress.js';
 import { loadUserPreferences, saveUserPreferences, type AiPacingSpeed } from './user-preferences.js';
 import type {
@@ -119,6 +127,9 @@ export class ClientMatchController implements MatchController {
       activeTutorialCompleted: false,
       activeCampaignEncounterId: null,
       lastCampaignRewardLabel: null,
+      activeMirrorChallengeId: null,
+      activeMirrorChallengeSolved: false,
+      activeRoguelikeNodeId: null,
       lastMatchRewards: null,
       log: [],
       errorMessage: null,
@@ -272,6 +283,9 @@ export class ClientMatchController implements MatchController {
       activeTutorialCompleted: false,
       activeCampaignEncounterId: null,
       lastCampaignRewardLabel: null,
+      activeMirrorChallengeId: null,
+      activeMirrorChallengeSolved: false,
+      activeRoguelikeNodeId: null,
       lastMatchRewards: null
     });
 
@@ -292,21 +306,95 @@ export class ClientMatchController implements MatchController {
     this.scheduleAiIfNeeded();
   }
 
+  startMirrorChallenge(challengeId: MirrorChallengeId): void {
+    const challenge = getMirrorChallengeById(challengeId);
+    if (!challenge) return;
+    this.clearAiTimer();
+    this.clearIntroTimer();
+    this.clearAiCalloutTimer();
+    this.pendingPostDialogueStart = null;
+    this.pendingNextAiDelayMs = null;
+    this.logSeqCounter = 0;
+    this.lastRevealedLogSeq = 0;
+    this.pausedLog = [];
+    this.pendingDropPowerSlot = null;
+
+    const state = challenge.buildState();
+    this.matchState = state;
+    this.replayMeta = null;
+    this.replayMoves = [];
+    const nextSessionId = ++this.matchSessionSeq;
+
+    this.emit({
+      selectedAiDeckId: 'demian-crimson-pact',
+      hasUsedDragPlay: false,
+      revealedOpponentCard: null,
+      matchSessionId: nextSessionId,
+      openingIntroActive: false,
+      hoveredCardId: null,
+      hoveredAnchor: null,
+      activeDialogue: null,
+      aiCallout: null,
+      activeTutorialId: null,
+      activeTutorialCompleted: false,
+      activeCampaignEncounterId: null,
+      lastCampaignRewardLabel: null,
+      activeMirrorChallengeId: challenge.id,
+      activeMirrorChallengeSolved: false,
+      activeRoguelikeNodeId: null,
+      lastMatchRewards: null
+    });
+
+    this.syncFromMatchState(null, { kind: 'IDLE' }, [
+      {
+        seq: ++this.logSeqCounter,
+        turn: state.turnNumber,
+        text: `Mirror Challenge #${challenge.stepNumber}: ${challenge.title[this.snapshot.locale]}`,
+        actor: 'SYSTEM'
+      }
+    ]);
+    soundManager.startAmbientBgm('BOSS_DEMIAN');
+  }
+
   startCampaignEncounter(encounterId: string, seed = Date.now() & 0x7fffffff): void {
     const encounter = getCampaignEncounterById(encounterId);
     if (!encounter) return;
     this.emit({ selectedAiDeckId: encounter.opponentDeckId });
-    this.launchStandardOrCampaignMatch(seed, encounter.id, encounter.preDialogueId);
+    this.launchStandardOrCampaignMatch(seed, encounter.id, encounter.preDialogueId, null);
+  }
+
+  startRoguelikeNode(nodeId: string, seed = Date.now() & 0x7fffffff): void {
+    const run = loadRoguelikeRun();
+    if (run.status !== 'ACTIVE') return;
+    const available = getAvailableNextNodeIds(run);
+    if (!available.includes(nodeId)) return;
+    const node = run.nodes.find((entry) => entry.id === nodeId);
+    if (!node) return;
+
+    if (node.type === 'SANCTUARY') {
+      resolveSanctuaryNode(node.id);
+      this.emit({
+        activeRoguelikeNodeId: null,
+        errorMessage: null
+      });
+      return;
+    }
+
+    if (node.opponentDeckId) {
+      this.emit({ selectedAiDeckId: node.opponentDeckId });
+    }
+    this.launchStandardOrCampaignMatch(seed, null, null, node.id);
   }
 
   startMatch(seed = Date.now() & 0x7fffffff): void {
-    this.launchStandardOrCampaignMatch(seed, null, null);
+    this.launchStandardOrCampaignMatch(seed, null, null, null);
   }
 
   private launchStandardOrCampaignMatch(
     seed: number,
     campaignEncounterId: string | null,
-    campaignPreDialogueId: string | null
+    campaignPreDialogueId: string | null,
+    roguelikeNodeId: string | null
   ): void {
     this.clearAiTimer();
     this.clearIntroTimer();
@@ -359,6 +447,9 @@ export class ClientMatchController implements MatchController {
       activeTutorialCompleted: false,
       activeCampaignEncounterId: campaignEncounterId,
       lastCampaignRewardLabel: null,
+      activeMirrorChallengeId: null,
+      activeMirrorChallengeSolved: false,
+      activeRoguelikeNodeId: roguelikeNodeId,
       lastMatchRewards: null
     });
     const initialLogText = isTurn0Choice
@@ -520,6 +611,9 @@ export class ClientMatchController implements MatchController {
       activeTutorialCompleted: false,
       activeCampaignEncounterId: null,
       lastCampaignRewardLabel: null,
+      activeMirrorChallengeId: null,
+      activeMirrorChallengeSolved: false,
+      activeRoguelikeNodeId: null,
       lastMatchRewards: null,
       aiThinking: false,
       aiCallout: null,
@@ -590,8 +684,8 @@ export class ClientMatchController implements MatchController {
       this.pausedLog = [];
       this.pendingDropPowerSlot = null;
 
-      const p1Deck = getDeckRecipe(parsed.p1DeckId);
-      const p2Deck = getDeckRecipe(parsed.p2DeckId);
+      const p1Deck = this.resolveDeckRecipe(parsed.p1DeckId);
+      const p2Deck = this.resolveDeckRecipe(parsed.p2DeckId);
       const deferOpeningChoice = Boolean(parsed.deferOpeningChoice);
       const bluffMode = {
         p1: Boolean(parsed.bluffMode?.p1),
@@ -637,6 +731,9 @@ export class ClientMatchController implements MatchController {
         activeTutorialCompleted: false,
         activeCampaignEncounterId: null,
         lastCampaignRewardLabel: null,
+        activeMirrorChallengeId: null,
+        activeMirrorChallengeSolved: false,
+        activeRoguelikeNodeId: null,
         lastMatchRewards: null,
         aiCallout: null,
         selectedPlayerDeckId: p1Deck.id,
@@ -1817,7 +1914,32 @@ export class ClientMatchController implements MatchController {
       }
     }
 
+    let activeMirrorChallengeSolved = this.snapshot.activeMirrorChallengeSolved;
     let lastMatchRewards = this.snapshot.lastMatchRewards;
+    if (this.snapshot.activeMirrorChallengeId && !activeMirrorChallengeSolved) {
+      const challenge = getMirrorChallengeById(this.snapshot.activeMirrorChallengeId);
+      if (challenge?.checkSolved(humanView)) {
+        markMirrorChallengeSolved(challenge.id);
+        activeMirrorChallengeSolved = true;
+        if (!lastMatchRewards) {
+          const reward = awardMatchRewards('WIN');
+          lastMatchRewards = {
+            xpGained: reward.xpGained,
+            aureasGained: reward.aureasGained
+          };
+        }
+      }
+    }
+    if (
+      this.snapshot.activeRoguelikeNodeId &&
+      this.matchState.winner !== null &&
+      !lastMatchRewards
+    ) {
+      recordRoguelikeDuelResult(
+        this.snapshot.activeRoguelikeNodeId,
+        this.matchState.winner === 'p1'
+      );
+    }
     if (this.matchState.winner !== null && !lastMatchRewards) {
       const outcome =
         this.matchState.winner === 'p1'
@@ -1844,6 +1966,7 @@ export class ClientMatchController implements MatchController {
       aiThinking,
       bluffEnabled: this.matchState.bluffMode.p1,
       activeTutorialCompleted,
+      activeMirrorChallengeSolved,
       lastCampaignRewardLabel,
       lastMatchRewards,
       log: log.slice(-60),

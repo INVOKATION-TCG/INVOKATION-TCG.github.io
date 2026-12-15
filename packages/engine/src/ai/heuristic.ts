@@ -922,10 +922,18 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
       }
     }
 
+    const selfAlphas: CardInstance[] = [];
+    for (const col of view.self.columns) {
+      if (col.cards.length > 0) {
+        const inst = view.visibleCards[col.cards[col.cards.length - 1]!];
+        if (inst) selfAlphas.push(inst);
+      }
+    }
+
     if (
       !view.self.cannotAttackRestOfTurn &&
       !isAttackBlockedByHarnessingChanceForView(view, oppAlphas) &&
-      oppAlphas.length > 0
+      (oppAlphas.length > 0 || selfAlphas.length >= 2)
     ) {
       const fiatMultiUsed = view.self.columns.some((col) => {
         if (col.cards.length === 0) return false;
@@ -970,6 +978,17 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
               targetInstanceId: target.instanceId
             },
             label: `Attack ${getCardDefinition(target.definitionCode).name}`
+          });
+        }
+        for (const target of selfAlphas) {
+          if (target.instanceId === attackerId || target.cannotBeAttackedThisTurn) continue;
+          moves.push({
+            move: {
+              type: 'DECLARE_ATTACK',
+              attackerInstanceId: attackerId,
+              targetInstanceId: target.instanceId
+            },
+            label: `Attack own ${getCardDefinition(target.definitionCode).name}`
           });
         }
         if (attacker.mustAttackThisTurn && attacker.attackedCountThisTurn === 0 && pushedAttackForUnit) {
@@ -1227,7 +1246,7 @@ export function chooseAIMove(view: PlayerView): Move {
     const winningAttacks = legal.filter((d) => {
       if (d.move.type !== 'DECLARE_ATTACK') return false;
       const defInst = view.visibleCards[d.move.targetInstanceId];
-      if (defInst?.cannotBeAttackedThisTurn) return false;
+      if (!defInst || defInst.commanderId === view.viewerId || defInst.cannotBeAttackedThisTurn) return false;
       if (defInst && !defInst.skillsNegatedUntilTurnEnd && getCardDefinition(defInst.definitionCode).code === 'GLHEIT0011') {
         return false; // Don't futilely slam into unnegated Dweller of the Depths
       }

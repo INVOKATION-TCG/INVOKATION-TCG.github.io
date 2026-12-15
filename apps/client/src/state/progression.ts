@@ -247,21 +247,34 @@ export function isPackUnlocked(
   return false;
 }
 
-export function awardMatchRewards(outcome: 'WIN' | 'LOSS' | 'DRAW'): {
+export function grantProgressionRewards(
+  xpGained: number,
+  aureasGained: number
+): {
   xpGained: number;
   aureasGained: number;
   progression: PlayerProgression;
 } {
   const current = loadProgression();
-  const xpGained = outcome === 'WIN' ? MATCH_WIN_XP : MATCH_PARTICIPATION_XP;
-  const aureasGained = outcome === 'WIN' ? MATCH_WIN_AUREAS : MATCH_PARTICIPATION_AUREAS;
+  const safeXp = Math.max(0, Math.floor(xpGained));
+  const safeAureas = Math.max(0, Math.floor(aureasGained));
   const next: PlayerProgression = {
     ...current,
-    xp: current.xp + xpGained,
-    aureas: current.aureas + aureasGained
+    xp: current.xp + safeXp,
+    aureas: current.aureas + safeAureas
   };
   saveProgression(next);
-  return { xpGained, aureasGained, progression: next };
+  return { xpGained: safeXp, aureasGained: safeAureas, progression: next };
+}
+
+export function awardMatchRewards(outcome: 'WIN' | 'LOSS' | 'DRAW'): {
+  xpGained: number;
+  aureasGained: number;
+  progression: PlayerProgression;
+} {
+  const xpGained = outcome === 'WIN' ? MATCH_WIN_XP : MATCH_PARTICIPATION_XP;
+  const aureasGained = outcome === 'WIN' ? MATCH_WIN_AUREAS : MATCH_PARTICIPATION_AUREAS;
+  return grantProgressionRewards(xpGained, aureasGained);
 }
 
 function nextSeeded(state: number): { value: number; state: number } {

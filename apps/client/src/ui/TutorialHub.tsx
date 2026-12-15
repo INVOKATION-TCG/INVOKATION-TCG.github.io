@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { getAvatarAssetUrl, getStageAssetUrl } from '../arena/assets.js';
 import { soundManager } from '../audio/sound-manager.js';
 import { getAvatarById } from '../config/avatars.js';
@@ -10,9 +10,20 @@ import {
   STATION_5_ENCOUNTERS,
   type CampaignEncounter
 } from '../config/campaign-stations.js';
+import {
+  MIRROR_CHALLENGES,
+  type MirrorChallengeId
+} from '../config/mirror-challenges.js';
+import type { RoguelikeNodeType } from '../config/roguelike-run.js';
 import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
 import { getMessages } from '../i18n/index.js';
 import { loadCampaignProgress } from '../state/campaign-progress.js';
+import { loadSolvedMirrorChallenges } from '../state/mirror-progress.js';
+import {
+  getAvailableNextNodeIds,
+  loadRoguelikeRun,
+  startNewRoguelikeRun
+} from '../state/roguelike-progress.js';
 import { loadCompletedTutorials } from '../state/tutorial-progress.js';
 import { GOLDEN_ANGLE_DEG, loadProgression } from '../state/progression.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
@@ -24,13 +35,19 @@ interface TutorialHubProps {
   onOpenMarket: () => void;
 }
 
-type StoryStationTab = 0 | 1 | 2 | 3 | 4 | 5;
+type StoryStationTab = 0 | 1 | 2 | 3 | 4 | 5 | 'MIRROR' | 'ROGUELIKE';
 
 export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket }: TutorialHubProps) {
   const t = getMessages(snapshot.locale);
   const completedTutorials = loadCompletedTutorials();
   const campaignProgress = loadCampaignProgress();
+  const solvedMirrors = loadSolvedMirrorChallenges();
   const progression = loadProgression();
+  const [, setRoguelikeRev] = useState(0);
+  const roguelikeRun = loadRoguelikeRun();
+  const roguelikeAvailableSet = new Set(getAvailableNextNodeIds(roguelikeRun));
+  const roguelikeCompletedSet = new Set(roguelikeRun.completedNodeIds);
+  const replayFileInputRef = useRef<HTMLInputElement | null>(null);
   const [activeStation, setActiveStation] = useState<StoryStationTab>(() =>
     completedTutorials.size >= TUTORIAL_SCENARIOS.length ? 1 : 0
   );
@@ -46,7 +63,10 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
 
   const completedCampaignSet = new Set(campaignProgress.completedEncounters);
 
-  const encountersByStation: Record<Exclude<StoryStationTab, 0>, readonly CampaignEncounter[]> = {
+  const encountersByStation: Record<
+    Exclude<StoryStationTab, 0 | 'MIRROR' | 'ROGUELIKE'>,
+    readonly CampaignEncounter[]
+  > = {
     1: STATION_1_ENCOUNTERS,
     2: STATION_2_ENCOUNTERS,
     3: STATION_3_ENCOUNTERS,
@@ -55,7 +75,9 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
   };
 
   const stationEncounters: readonly CampaignEncounter[] =
-    activeStation === 0 ? [] : encountersByStation[activeStation];
+    activeStation === 0 || activeStation === 'MIRROR' || activeStation === 'ROGUELIKE'
+      ? []
+      : encountersByStation[activeStation];
 
   const headerAvatarMap = {
     0: 'tree_guardian',
@@ -63,7 +85,9 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
     2: 'takeshi',
     3: 'lara',
     4: 'demian',
-    5: 'tree_guardian'
+    5: 'tree_guardian',
+    MIRROR: 'demian',
+    ROGUELIKE: 'lara'
   } as const;
   const headerAvatar = getAvatarById(headerAvatarMap[activeStation]);
   const lara = getAvatarById('lara');
@@ -71,35 +95,60 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
   const stationTitle =
     activeStation === 0
       ? t.tutorialStationTitle
-      : activeStation === 1
-        ? t.campaignStation1Title
-        : activeStation === 2
-          ? t.campaignStation2Title
-          : activeStation === 3
-            ? t.campaignStation3Title
-            : activeStation === 4
-              ? t.campaignStation4Title
-              : t.campaignStation5Title;
+      : activeStation === 'MIRROR'
+        ? t.mirrorHubTitle
+        : activeStation === 'ROGUELIKE'
+          ? t.roguelikeHubTitle
+          : activeStation === 1
+            ? t.campaignStation1Title
+            : activeStation === 2
+              ? t.campaignStation2Title
+              : activeStation === 3
+                ? t.campaignStation3Title
+                : activeStation === 4
+                  ? t.campaignStation4Title
+                  : t.campaignStation5Title;
 
   const stationSubtitle =
     activeStation === 0
       ? t.tutorialStationSubtitle
-      : activeStation === 1
-        ? t.campaignStation1Subtitle
-        : activeStation === 2
-          ? t.campaignStation2Subtitle
-          : activeStation === 3
-            ? t.campaignStation3Subtitle
-            : activeStation === 4
-              ? t.campaignStation4Subtitle
-              : t.campaignStation5Subtitle;
+      : activeStation === 'MIRROR'
+        ? t.mirrorHubSubtitle
+        : activeStation === 'ROGUELIKE'
+          ? t.roguelikeHubSubtitle
+          : activeStation === 1
+            ? t.campaignStation1Subtitle
+            : activeStation === 2
+              ? t.campaignStation2Subtitle
+              : activeStation === 3
+                ? t.campaignStation3Subtitle
+                : activeStation === 4
+                  ? t.campaignStation4Subtitle
+                  : t.campaignStation5Subtitle;
 
   const doneCount =
     activeStation === 0
       ? completedTutorials.size
-      : stationEncounters.filter((enc) => completedCampaignSet.has(enc.id)).length;
+      : activeStation === 'MIRROR'
+        ? solvedMirrors.size
+        : activeStation === 'ROGUELIKE'
+          ? roguelikeRun.completedNodeIds.length
+          : stationEncounters.filter((enc) => completedCampaignSet.has(enc.id)).length;
   const totalCount =
-    activeStation === 0 ? TUTORIAL_SCENARIOS.length : stationEncounters.length;
+    activeStation === 0
+      ? TUTORIAL_SCENARIOS.length
+      : activeStation === 'MIRROR'
+        ? MIRROR_CHALLENGES.length
+        : activeStation === 'ROGUELIKE'
+          ? roguelikeRun.nodes.length
+          : stationEncounters.length;
+
+  const nodeTypeLabels: Record<RoguelikeNodeType, string> = {
+    DUEL: t.roguelikeNodeDuel,
+    ELITE: t.roguelikeNodeElite,
+    SANCTUARY: t.roguelikeNodeSanctuary,
+    BOSS: t.roguelikeNodeBoss
+  };
 
   const tabs: Array<{ id: StoryStationTab; label: string }> = [
     { id: 0, label: t.storyTabStation0 },
@@ -107,7 +156,9 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
     { id: 2, label: t.storyTabStation2 },
     { id: 3, label: t.storyTabStation3 },
     { id: 4, label: t.storyTabStation4 },
-    { id: 5, label: t.storyTabStation5 }
+    { id: 5, label: t.storyTabStation5 },
+    { id: 'MIRROR', label: t.storyTabMirror },
+    { id: 'ROGUELIKE', label: t.storyTabRoguelike }
   ];
 
   return (
@@ -221,6 +272,174 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
               );
             })}
           </div>
+        ) : activeStation === 'MIRROR' ? (
+          <div class="tutorial-cards-grid">
+            {MIRROR_CHALLENGES.map((challenge) => {
+              const isDone = solvedMirrors.has(challenge.id);
+              return (
+                <article
+                  key={challenge.id}
+                  class={`tutorial-card ${isDone ? 'is-completed' : ''}`}
+                >
+                  <div class="tutorial-card-top">
+                    <span class="tutorial-step-badge">M{challenge.stepNumber}</span>
+                    {isDone && (
+                      <span class="tutorial-done-badge">✓ {t.tutorialCompletedBadge}</span>
+                    )}
+                  </div>
+
+                  <h2>{challenge.title[snapshot.locale]}</h2>
+                  <p class="tutorial-card-summary">{challenge.summary[snapshot.locale]}</p>
+                  <p class="tutorial-card-objective">{challenge.objective[snapshot.locale]}</p>
+
+                  <div class="tutorial-card-footer">
+                    <button
+                      type="button"
+                      class={isDone ? 'ghost-btn' : 'primary-btn'}
+                      onClick={() => controller.startMirrorChallenge(challenge.id as MirrorChallengeId)}
+                    >
+                      {isDone ? t.tutorialReplayBtn : t.mirrorPlayBtn}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : activeStation === 'ROGUELIKE' ? (
+          <section class="roguelike-board" aria-label={t.roguelikeHubTitle}>
+            <div class="roguelike-toolbar">
+              <div class="roguelike-stats">
+                <span class={`roguelike-status-pill is-${roguelikeRun.status.toLowerCase()}`}>
+                  {roguelikeRun.status === 'WON'
+                    ? t.roguelikeStatusWon
+                    : roguelikeRun.status === 'LOST'
+                      ? t.roguelikeStatusLost
+                      : t.roguelikeStatusActive}
+                </span>
+                <span class="tutorial-progress-pill">
+                  {t.roguelikeWinsLabel}: {roguelikeRun.wins} · {t.roguelikeBestLabel}:{' '}
+                  {roguelikeRun.bestWins}
+                </span>
+              </div>
+
+              <div class="roguelike-toolbar-actions">
+                <input
+                  ref={replayFileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = '';
+                    if (!file) return;
+                    try {
+                      const raw = await file.text();
+                      const res = controller.importMatchReplay(raw);
+                      if (!res.ok) {
+                        window.alert(`${t.importReplayError}${res.error ? `: ${res.error}` : ''}`);
+                      }
+                    } catch (err) {
+                      window.alert(
+                        `${t.importReplayError}: ${err instanceof Error ? err.message : String(err)}`
+                      );
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  class="ghost-btn"
+                  onClick={() => replayFileInputRef.current?.click()}
+                >
+                  {t.roguelikeLoadReplayBtn}
+                </button>
+                <button
+                  type="button"
+                  class="primary-btn"
+                  onClick={() => {
+                    startNewRoguelikeRun();
+                    setRoguelikeRev((rev) => rev + 1);
+                  }}
+                >
+                  {t.roguelikeNewRunBtn}
+                </button>
+              </div>
+            </div>
+
+            <div class="roguelike-tiers">
+              {[1, 2, 3, 4, 5, 6].map((tierNum) => {
+                const tierNodes = roguelikeRun.nodes.filter((n) => n.tier === tierNum);
+                return (
+                  <div key={tierNum} class="roguelike-tier-row">
+                    <span class="roguelike-tier-label">
+                      {t.roguelikeTierLabel} {tierNum}
+                    </span>
+                    <div class="roguelike-tier-nodes">
+                      {tierNodes.map((node) => {
+                        const isDone = roguelikeCompletedSet.has(node.id);
+                        const isAvailable = roguelikeAvailableSet.has(node.id);
+                        const oppAvatar = node.opponentAvatarId
+                          ? getAvatarById(node.opponentAvatarId)
+                          : null;
+                        return (
+                          <article
+                            key={node.id}
+                            class={`tutorial-card roguelike-node-card is-path-${node.path.toLowerCase()} ${
+                              isDone ? 'is-completed' : isAvailable ? 'is-available' : 'is-locked'
+                            }`}
+                          >
+                            <div class="tutorial-card-top">
+                              <div class="campaign-opponent-badge">
+                                {oppAvatar && (
+                                  <img
+                                    src={getAvatarAssetUrl(oppAvatar.squareFile)}
+                                    alt={oppAvatar.name[snapshot.locale]}
+                                    class="campaign-opponent-thumb"
+                                  />
+                                )}
+                                <span class="tutorial-step-badge">
+                                  {t.mapPaths[node.path].title} · {nodeTypeLabels[node.type]}
+                                </span>
+                              </div>
+                              {isDone && (
+                                <span class="tutorial-done-badge">✓ {t.tutorialCompletedBadge}</span>
+                              )}
+                            </div>
+
+                            <h2>{node.title[snapshot.locale]}</h2>
+                            <p class="tutorial-card-summary">{node.description[snapshot.locale]}</p>
+                            <p class="campaign-reward-pill">
+                              +{node.rewardAureas} {t.gardenAureasLabel} · +{node.rewardXp}{' '}
+                              {t.gardenXpLabel}
+                            </p>
+
+                            <div class="tutorial-card-footer">
+                              <button
+                                type="button"
+                                class={isAvailable ? 'primary-btn' : 'ghost-btn'}
+                                disabled={!isAvailable}
+                                onClick={() => {
+                                  controller.startRoguelikeNode(node.id);
+                                  setRoguelikeRev((rev) => rev + 1);
+                                }}
+                              >
+                                {isDone
+                                  ? `✓ ${t.tutorialCompletedBadge}`
+                                  : isAvailable
+                                    ? node.type === 'SANCTUARY'
+                                      ? t.roguelikeSanctuaryBtn
+                                      : t.roguelikeStartNodeBtn
+                                    : t.roguelikeLockedNodeLabel}
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         ) : (
           <div class="tutorial-cards-grid">
             {stationEncounters.map((encounter) => {

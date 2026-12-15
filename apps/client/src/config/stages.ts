@@ -1,4 +1,5 @@
 import { getCampaignEncounterById } from './campaign-stations.js';
+import { loadRoguelikeRun } from '../state/roguelike-progress.js';
 
 export type ArenaStageId =
   | 'station0_sanctuary'
@@ -125,10 +126,21 @@ const DECK_TO_STAGE_ID: Record<string, ArenaStageId> = {
 export function getArenaStageForMatch(
   aiDeckId: string,
   activeTutorialId?: string | null,
-  activeCampaignEncounterId?: string | null
+  activeCampaignEncounterId?: string | null,
+  activeMirrorChallengeId?: string | null,
+  activeRoguelikeNodeId?: string | null
 ): ArenaStageProfile {
+  if (activeMirrorChallengeId) {
+    return ARENA_STAGES.station4_mirror;
+  }
   if (activeTutorialId) {
     return ARENA_STAGES.station0_sanctuary;
+  }
+  if (activeRoguelikeNodeId) {
+    const node = loadRoguelikeRun().nodes.find((entry) => entry.id === activeRoguelikeNodeId);
+    if (node) {
+      return ARENA_STAGES[node.stageId];
+    }
   }
   if (activeCampaignEncounterId) {
     const encounter = getCampaignEncounterById(activeCampaignEncounterId);

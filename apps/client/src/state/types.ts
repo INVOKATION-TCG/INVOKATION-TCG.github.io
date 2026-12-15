@@ -8,6 +8,7 @@ import type {
   PlayerView,
   PowerSlotIndex
 } from '@invokation/engine';
+import type { MirrorChallengeId } from '../config/mirror-challenges.js';
 import type { DialogueScene } from '../config/story-dialogues.js';
 import type { TutorialScenarioId } from '../config/tutorial-scenarios.js';
 import type { LocaleCode } from '../i18n/index.js';
@@ -141,6 +142,9 @@ export interface ClientSnapshot {
   activeTutorialCompleted: boolean;
   activeCampaignEncounterId: string | null;
   lastCampaignRewardLabel: string | null;
+  activeMirrorChallengeId: MirrorChallengeId | null;
+  activeMirrorChallengeSolved: boolean;
+  activeRoguelikeNodeId: string | null;
   lastMatchRewards: { xpGained: number; aureasGained: number } | null;
   log: UiLogEntry[];
   errorMessage: string | null;
@@ -178,6 +182,8 @@ export interface MatchController {
   skipDialogue(): void;
   startTutorialScenario(scenarioId: TutorialScenarioId): void;
   startCampaignEncounter(encounterId: string, seed?: number): void;
+  startMirrorChallenge(challengeId: MirrorChallengeId): void;
+  startRoguelikeNode(nodeId: string, seed?: number): void;
   startMatch(seed?: number): void;
   chooseFirstPlayer(firstPlayer: PlayerId): void;
   resumeMatch(): void;

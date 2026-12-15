@@ -452,7 +452,9 @@ export class ArenaScene {
     const stage = getArenaStageForMatch(
       snapshot.selectedAiDeckId,
       snapshot.activeTutorialId,
-      snapshot.activeCampaignEncounterId
+      snapshot.activeCampaignEncounterId,
+      snapshot.activeMirrorChallengeId,
+      snapshot.activeRoguelikeNodeId
     );
     const arenaBgTex =
       stage.assetGroup === 'stage'

@@ -4,6 +4,10 @@ import { getAvatarAssetUrl } from '../arena/assets.js';
 import { soundManager } from '../audio/sound-manager.js';
 import { getAiAvatarForDeck, getAvatarById } from '../config/avatars.js';
 import { getAiSpeechQuip } from '../config/ai-speech.js';
+import {
+  getMirrorChallengeById,
+  getNextMirrorChallengeId
+} from '../config/mirror-challenges.js';
 import { getNextTutorialScenarioId, getTutorialScenarioById } from '../config/tutorial-scenarios.js';
 import {
   LOCALE_LABELS,
@@ -222,12 +226,18 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const activeTutorial = snapshot.activeTutorialId
     ? getTutorialScenarioById(snapshot.activeTutorialId)
     : null;
+  const activeMirror = snapshot.activeMirrorChallengeId
+    ? getMirrorChallengeById(snapshot.activeMirrorChallengeId)
+    : null;
   const aiAvatar = activeTutorial
     ? getAvatarById('tree_guardian')
-    : getAiAvatarForDeck(snapshot.selectedAiDeckId);
+    : activeMirror
+      ? getAvatarById('demian')
+      : getAiAvatarForDeck(snapshot.selectedAiDeckId);
   const nextTutorialId = activeTutorial
     ? getNextTutorialScenarioId(activeTutorial.id)
     : null;
+  const nextMirrorId = activeMirror ? getNextMirrorChallengeId(activeMirror.id) : null;
 
   return (
     <>
@@ -811,6 +821,74 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                   onClick={() => controller.returnToMenu()}
                 >
                   {t.tutorialBackToHub}
+                </button>
+              </div>
+            </div>
+          )}
+        </aside>
+      )}
+
+      {activeMirror && !snapshot.activeDialogue && (
+        <aside
+          class={`tutorial-coach-bar is-mirror ${snapshot.activeMirrorChallengeSolved ? 'is-complete' : ''}`}
+          aria-label={t.mirrorCoachLabel}
+        >
+          <div class="tutorial-coach-header">
+            <img
+              src={getAvatarAssetUrl(aiAvatar.squareFile)}
+              alt={aiAvatar.name[snapshot.locale]}
+              class="tutorial-coach-avatar"
+            />
+            <div class="tutorial-coach-titles">
+              <small>
+                {t.mirrorCoachLabel} · 0{activeMirror.stepNumber}
+              </small>
+              <strong>{activeMirror.title[snapshot.locale]}</strong>
+            </div>
+            <button
+              type="button"
+              class="ghost-btn tutorial-hint-btn"
+              onClick={() => controller.startMirrorChallenge(activeMirror.id)}
+            >
+              {t.mirrorResetBtn}
+            </button>
+            <button
+              type="button"
+              class="ghost-btn tutorial-hint-btn"
+              onClick={() => setTutorialHintOpen((prev) => !prev)}
+            >
+              {t.tutorialHintToggle}
+            </button>
+          </div>
+
+          <p class="tutorial-coach-objective">{activeMirror.objective[snapshot.locale]}</p>
+
+          {tutorialHintOpen && (
+            <p class="tutorial-coach-hint">{activeMirror.hint[snapshot.locale]}</p>
+          )}
+
+          {snapshot.activeMirrorChallengeSolved && (
+            <div class="tutorial-coach-complete">
+              <span class="tutorial-done-badge">✓ {t.mirrorSolvedTitle}</span>
+              <div class="tutorial-coach-complete-actions">
+                {nextMirrorId && (
+                  <button
+                    type="button"
+                    class="primary-btn"
+                    onClick={() => {
+                      setTutorialHintOpen(false);
+                      controller.startMirrorChallenge(nextMirrorId);
+                    }}
+                  >
+                    {t.mirrorNextBtn} →
+                  </button>
+                )}
+                <button
+                  type="button"
+                  class="ghost-btn"
+                  onClick={() => controller.returnToMenu()}
+                >
+                  {t.backToMenu}
                 </button>
               </div>
             </div>
