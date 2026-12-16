@@ -224,6 +224,57 @@ export function decodeDeckCode(
   return { ok: true, entries: normalizeDeckEntries(entries) };
 }
 
+export interface DeckFilePayload {
+  format: 'invokation-deck-v1';
+  name: string;
+  cards: CustomDeckEntry[];
+}
+
+export function exportDeckFileJson(name: string, entries: readonly CustomDeckEntry[]): string {
+  const payload: DeckFilePayload = {
+    format: 'invokation-deck-v1',
+    name: name.trim() || 'Custom Deck',
+    cards: normalizeDeckEntries(entries)
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+export function importDeckFileJson(
+  rawText: string
+): { ok: true; name: string; entries: CustomDeckEntry[] } | { ok: false; error: string } {
+  const trimmed = rawText.trim();
+  if (trimmed.startsWith(DECK_CODE_PREFIX)) {
+    const decoded = decodeDeckCode(trimmed);
+    return decoded.ok
+      ? { ok: true, name: 'Imported Deck', entries: decoded.entries }
+      : decoded;
+  }
+  try {
+    const parsed = JSON.parse(trimmed) as Partial<DeckFilePayload>;
+    if (!parsed || parsed.format !== 'invokation-deck-v1' || !Array.isArray(parsed.cards)) {
+      return { ok: false, error: 'Unsupported or malformed deck file' };
+    }
+    const cardByCode = buildCardLookup();
+    const entries: CustomDeckEntry[] = [];
+    for (const item of parsed.cards) {
+      if (!item || typeof item.code !== 'string' || typeof item.quantity !== 'number') {
+        return { ok: false, error: 'Invalid card entry in deck file' };
+      }
+      if (!cardByCode.has(item.code)) {
+        return { ok: false, error: `Unknown card code: ${item.code}` };
+      }
+      entries.push({ code: item.code, quantity: Math.floor(item.quantity) });
+    }
+    return {
+      ok: true,
+      name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'Imported Deck',
+      entries: normalizeDeckEntries(entries)
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Invalid deck JSON' };
+  }
+}
+
 export function loadCustomDecks(): CustomDeck[] {
   const storage = getStorage();
   if (!storage) return [];

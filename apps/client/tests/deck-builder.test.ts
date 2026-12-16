@@ -4,6 +4,8 @@ import {
   decodeDeckCode,
   deleteCustomDeck,
   encodeDeckCode,
+  exportDeckFileJson,
+  importDeckFileJson,
   loadCustomDecks,
   saveCustomDeck,
   toDeckRecipe,
@@ -96,6 +98,17 @@ describe('Deck Builder validation, codec & persistence (#11)', () => {
 
     expect(decodeDeckCode('BAD_FORMAT').ok).toBe(false);
     expect(decodeDeckCode('INV1:FAKECODE99x2').ok).toBe(false);
+
+    const fileJson = exportDeckFileJson('Mages Test', sample);
+    const imported = importDeckFileJson(fileJson);
+    expect(imported.ok).toBe(true);
+    if (imported.ok) {
+      expect(imported.name).toBe('Mages Test');
+      expect(imported.entries.reduce((s, e) => s + e.quantity, 0)).toBe(
+        sample.reduce((s, e) => s + e.quantity, 0)
+      );
+    }
+    expect(importDeckFileJson('{bad').ok).toBe(false);
   });
 
   it('persists custom decks in localStorage and lets ClientMatchController launch a match with one', () => {

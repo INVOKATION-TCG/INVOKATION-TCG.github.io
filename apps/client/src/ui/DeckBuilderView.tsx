@@ -7,16 +7,16 @@ import {
   type CardInstance,
   type PlayerView
 } from '@invokation/engine';
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
 import { getLocalizedCard, getMessages } from '../i18n/index.js';
 import {
   MAX_COPIES_PER_NAME,
   MAX_DECK_SIZE,
   MIN_DECK_SIZE,
-  decodeDeckCode,
   deleteCustomDeck,
-  encodeDeckCode,
+  exportDeckFileJson,
+  importDeckFileJson,
   loadCustomDecks,
   saveCustomDeck,
   validateDeck,
@@ -101,6 +101,7 @@ export function DeckBuilderView({
   const [searchQuery, setSearchQuery] = useState('');
   const [previewCode, setPreviewCode] = useState<string>(() => catalogCards[0]?.code ?? '');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const deckFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const validation = useMemo(
     () =>
@@ -236,30 +237,39 @@ export function DeckBuilderView({
     handleNewDeck();
   };
 
-  const handleExportCode = async () => {
-    const code = encodeDeckCode(entries);
+  const handleExportFile = () => {
+    const json = exportDeckFileJson(deckName, entries);
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(code);
-        setStatusNotice(t.deckBuilderCodeCopied);
-        return;
-      }
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const slug = (deckName.trim() || 'custom-deck').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      a.href = url;
+      a.download = `invokation-deck-${slug}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatusNotice(t.deckBuilderCodeCopied);
     } catch {
-      // Fallback below
+      void navigator.clipboard?.writeText?.(json).catch(() => {});
+      setStatusNotice(t.deckBuilderCodeCopied);
     }
-    window.prompt(t.deckBuilderExportCode, code);
   };
 
-  const handleImportCode = () => {
-    const raw = window.prompt(t.deckBuilderImportPrompt, '');
-    if (raw === null || raw.trim() === '') return;
-    const res = decodeDeckCode(raw);
-    if (!res.ok) {
-      setStatusNotice(res.error);
-      return;
+  const handleImportFile = async (file: File) => {
+    try {
+      const raw = await file.text();
+      const res = importDeckFileJson(raw);
+      if (!res.ok) {
+        setStatusNotice(res.error);
+        return;
+      }
+      setEditingDeckId(`custom-${Date.now()}`);
+      setDeckName(res.name);
+      setEntries(res.entries);
+      setStatusNotice(null);
+    } catch (err) {
+      setStatusNotice(err instanceof Error ? err.message : String(err));
     }
-    setEntries(res.entries);
-    setStatusNotice(null);
   };
 
   const previewCtx = previewCode ? createPreviewContext(previewCode) : null;
@@ -300,10 +310,25 @@ export function DeckBuilderView({
             <button type="button" class="ghost-btn" onClick={handleNewDeck}>
               {t.deckBuilderNewDeck}
             </button>
-            <button type="button" class="ghost-btn" onClick={handleImportCode}>
+            <input
+              ref={deckFileInputRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = '';
+                if (file) void handleImportFile(file);
+              }}
+            />
+            <button
+              type="button"
+              class="ghost-btn"
+              onClick={() => deckFileInputRef.current?.click()}
+            >
               {t.deckBuilderImportCode}
             </button>
-            <button type="button" class="ghost-btn" onClick={() => void handleExportCode()}>
+            <button type="button" class="ghost-btn" onClick={handleExportFile}>
               {t.deckBuilderExportCode}
             </button>
             <button type="button" class="ghost-btn" onClick={onBackToTitle}>
