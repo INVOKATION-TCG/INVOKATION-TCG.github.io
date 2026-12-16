@@ -3807,8 +3807,9 @@ dialog.game-dialog.is-deck-gallery {
 
 /* Deck Builder (#11) */
 .deck-builder-card {
-  inline-size: min(1240px, 96dvw);
-  max-block-size: 92dvh;
+  inline-size: min(1320px, 98dvw);
+  block-size: calc(100dvh - 1.5rem);
+  max-block-size: calc(100dvh - 1.5rem);
   overflow: hidden;
 }
 
@@ -3877,6 +3878,7 @@ dialog.game-dialog.is-deck-gallery {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) minmax(300px, 0.95fr);
   gap: 1rem;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
 }
@@ -3910,9 +3912,10 @@ dialog.game-dialog.is-deck-gallery {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.55rem;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   padding-right: 0.25rem;
-  max-block-size: 56dvh;
 }
 
 .deck-builder-card-tile {
@@ -3968,8 +3971,24 @@ dialog.game-dialog.is-deck-gallery {
   flex-direction: column;
   gap: 0.55rem;
   min-height: 0;
+  overflow: hidden;
+}
+
+.deck-builder-sidebar .deck-builder-list {
+  flex: 1 1 auto;
+  min-height: 96px;
+  max-block-size: none;
   overflow-y: auto;
-  max-block-size: 68dvh;
+}
+
+.deck-builder-sidebar .deck-card-preview {
+  flex: 0 0 auto;
+  max-block-size: 46dvh;
+}
+
+.deck-builder-sidebar .deck-preview-card-frame {
+  max-block-size: 38dvh;
+  margin-inline: auto;
 }
 
 .deck-builder-preview {
