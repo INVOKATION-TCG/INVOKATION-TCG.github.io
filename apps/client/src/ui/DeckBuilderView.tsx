@@ -102,6 +102,7 @@ export function DeckBuilderView({
   const [previewCode, setPreviewCode] = useState<string>(() => catalogCards[0]?.code ?? '');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
+  const [validationTipOpen, setValidationTipOpen] = useState(false);
   const deckFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const validation = useMemo(
@@ -499,41 +500,54 @@ export function DeckBuilderView({
                 <strong class="deck-builder-count">
                   {validation.totalCards} / {MIN_DECK_SIZE}–{MAX_DECK_SIZE}
                 </strong>
-                <span
-                  class={`deck-validation-pill ${validation.valid ? 'is-valid' : 'is-invalid'}`}
+                <div
+                  class="deck-validation-anchor"
+                  onMouseEnter={() => {
+                    if (!validation.valid) setValidationTipOpen(true);
+                  }}
+                  onMouseLeave={() => setValidationTipOpen(false)}
                 >
-                  {validation.valid ? t.deckBuilderValidBadge : t.deckBuilderInvalidBadge}
-                </span>
+                  <button
+                    type="button"
+                    class={`deck-validation-pill ${validation.valid ? 'is-valid' : 'is-invalid'}`}
+                    onClick={() => {
+                      if (!validation.valid) setValidationTipOpen((v) => !v);
+                    }}
+                  >
+                    {validation.valid ? t.deckBuilderValidBadge : t.deckBuilderInvalidBadge}
+                  </button>
+                  {!validation.valid &&
+                    validationTipOpen &&
+                    (validation.errors.length > 0 || validation.warnings.length > 0) && (
+                      <ul class="deck-validation-list is-tooltip" role="tooltip">
+                        {validation.errors.map((err, i) => (
+                          <li key={`err-${i}`} class="is-error">
+                            ✕{' '}
+                            {err.code === 'TOO_FEW_CARDS'
+                              ? t.deckBuilderErrTooFew(err.detail ?? '')
+                              : err.code === 'TOO_MANY_CARDS'
+                                ? t.deckBuilderErrTooMany(err.detail ?? '')
+                                : err.code === 'TOO_MANY_COPIES'
+                                  ? t.deckBuilderErrTooManyCopies(err.detail ?? '')
+                                  : err.code === 'NOT_OWNED'
+                                    ? t.deckBuilderErrNotOwned(err.detail ?? '')
+                                    : err.detail ?? err.code}
+                          </li>
+                        ))}
+                        {validation.warnings.map((warn, i) => (
+                          <li key={`warn-${i}`} class="is-warning">
+                            ⚠{' '}
+                            {warn.code === 'MISSING_LEVELS'
+                              ? t.deckBuilderWarnMissingLevels(warn.detail ?? '')
+                              : warn.code === 'LOW_LV1'
+                                ? t.deckBuilderWarnLowLv1(warn.detail ?? '0')
+                                : t.deckBuilderWarnNoAligners}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                </div>
               </div>
-
-              {(validation.errors.length > 0 || validation.warnings.length > 0) && (
-                <ul class="deck-validation-list">
-                  {validation.errors.map((err, i) => (
-                    <li key={`err-${i}`} class="is-error">
-                      ✕{' '}
-                      {err.code === 'TOO_FEW_CARDS'
-                        ? t.deckBuilderErrTooFew(err.detail ?? '')
-                        : err.code === 'TOO_MANY_CARDS'
-                          ? t.deckBuilderErrTooMany(err.detail ?? '')
-                          : err.code === 'TOO_MANY_COPIES'
-                            ? t.deckBuilderErrTooManyCopies(err.detail ?? '')
-                            : err.code === 'NOT_OWNED'
-                              ? t.deckBuilderErrNotOwned(err.detail ?? '')
-                              : err.detail ?? err.code}
-                    </li>
-                  ))}
-                  {validation.warnings.map((warn, i) => (
-                    <li key={`warn-${i}`} class="is-warning">
-                      ⚠{' '}
-                      {warn.code === 'MISSING_LEVELS'
-                        ? t.deckBuilderWarnMissingLevels(warn.detail ?? '')
-                        : warn.code === 'LOW_LV1'
-                          ? t.deckBuilderWarnLowLv1(warn.detail ?? '0')
-                          : t.deckBuilderWarnNoAligners}
-                    </li>
-                  ))}
-                </ul>
-              )}
 
               {statusNotice && <p class="deck-builder-notice">{statusNotice}</p>}
             </div>

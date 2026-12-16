@@ -1857,7 +1857,7 @@ dialog.game-dialog.is-deck-gallery {
   flex-direction: column;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.7rem;
+  padding: 0;
   border-radius: 12px;
   border: 1px solid rgba(212, 164, 66, 0.36);
   background: rgba(16, 13, 9, 0.94);
@@ -1898,7 +1898,7 @@ dialog.game-dialog.is-deck-gallery {
 
   .deck-card-preview {
     order: -1;
-    padding: 0.55rem;
+    padding: 0;
   }
 
   .deck-preview-card-frame {
@@ -3922,7 +3922,7 @@ dialog.game-dialog.is-deck-gallery {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding: 0.45rem;
+  padding: 0;
   border-radius: 10px;
   border: 1px solid var(--panel-border);
   background: rgba(18, 15, 11, 0.86);
@@ -4798,4 +4798,27 @@ dialog.game-dialog.is-deck-gallery {
 .reward-chip.is-gate {
   border-color: rgba(167, 243, 208, 0.45);
   color: #d1fae5;
+}
+
+.deck-validation-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.deck-validation-pill.is-invalid {
+  cursor: pointer;
+}
+
+.deck-validation-list.is-tooltip {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 30;
+  min-inline-size: 240px;
+  max-inline-size: 320px;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  background: rgba(16, 13, 9, 0.96);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
 }
