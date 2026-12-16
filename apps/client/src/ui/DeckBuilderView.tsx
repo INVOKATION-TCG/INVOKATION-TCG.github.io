@@ -101,6 +101,7 @@ export function DeckBuilderView({
   const [searchQuery, setSearchQuery] = useState('');
   const [previewCode, setPreviewCode] = useState<string>(() => catalogCards[0]?.code ?? '');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
   const deckFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const validation = useMemo(
@@ -151,6 +152,7 @@ export function DeckBuilderView({
   const adjustCard = (code: string, delta: number) => {
     setStatusNotice(null);
     setPreviewCode(code);
+    setIsDirty(true);
     setEntries((prev) => {
       const def = getCardDefinition(code);
       const normName = def.name.trim().toLowerCase();
@@ -197,6 +199,7 @@ export function DeckBuilderView({
     setDeckName(`${recipe.name} Custom`);
     setEntries(recipe.cards.map((c) => ({ code: c.code, quantity: c.quantity })));
     setStatusNotice(null);
+    setIsDirty(true);
   };
 
   const handleLoadSaved = (deckId: string) => {
@@ -206,6 +209,7 @@ export function DeckBuilderView({
     setDeckName(deck.name);
     setEntries(deck.cards.map((c) => ({ ...c })));
     setStatusNotice(null);
+    setIsDirty(false);
   };
 
   const handleNewDeck = () => {
@@ -213,19 +217,32 @@ export function DeckBuilderView({
     setDeckName('New Custom Deck');
     setEntries([]);
     setStatusNotice(null);
+    setIsDirty(true);
   };
 
   const handleSave = () => {
     if (!validation.valid) return;
+    const prompted = window.prompt(t.deckBuilderNameLabel, deckName);
+    if (prompted === null) return;
+    const finalName = prompted.trim() || deckName;
+    setDeckName(finalName);
     const nextList = saveCustomDeck({
       id: editingDeckId,
-      name: deckName,
+      name: finalName,
       cards: entries,
       updatedAt: Date.now()
     });
     setSavedDecks(nextList);
+    setIsDirty(false);
     controller.setDeckSelection(editingDeckId, snapshot.selectedAiDeckId);
     setStatusNotice(t.deckBuilderSavedNotice);
+  };
+
+  const handleBackToTitle = () => {
+    if (isDirty && !window.confirm(t.deckBuilderUnsavedConfirm)) {
+      return;
+    }
+    onBackToTitle();
   };
 
   const handleDelete = () => {
@@ -267,6 +284,7 @@ export function DeckBuilderView({
       setDeckName(res.name);
       setEntries(res.entries);
       setStatusNotice(null);
+      setIsDirty(true);
     } catch (err) {
       setStatusNotice(err instanceof Error ? err.message : String(err));
     }
@@ -301,45 +319,90 @@ export function DeckBuilderView({
   return (
     <main class="menu-shell deck-builder-shell">
       <section class="menu-card deck-builder-card">
-        <header class="deck-builder-top">
-          <div>
-            <p class="eyebrow">{t.deckBuilderMapIncluded}</p>
-            <h1>{t.deckBuilderTitle}</h1>
-            <p class="subtitle">{t.deckBuilderSubtitle}</p>
-          </div>
-          <div class="deck-builder-top-actions">
-            <button type="button" class="ghost-btn" onClick={handleNewDeck}>
-              {t.deckBuilderNewDeck}
-            </button>
-            <input
-              ref={deckFileInputRef}
-              type="file"
-              accept=".json,application/json"
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const file = e.currentTarget.files?.[0];
-                e.currentTarget.value = '';
-                if (file) void handleImportFile(file);
-              }}
-            />
-            <button
-              type="button"
-              class="ghost-btn"
-              onClick={() => deckFileInputRef.current?.click()}
+        <header class="deck-builder-top-actions">
+          <button type="button" class="ghost-btn" onClick={handleBackToTitle}>
+            ← {t.backToTitle}
+          </button>
+          <button type="button" class="ghost-btn" onClick={handleNewDeck}>
+            {t.deckBuilderNewDeck}
+          </button>
+          <input
+            ref={deckFileInputRef}
+            type="file"
+            accept=".json,application/json"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = '';
+              if (file) void handleImportFile(file);
+            }}
+          />
+          <button
+            type="button"
+            class="ghost-btn"
+            onClick={() => deckFileInputRef.current?.click()}
+          >
+            {t.deckBuilderImportCode}
+          </button>
+          <button type="button" class="ghost-btn" onClick={handleExportFile}>
+            {t.deckBuilderExportCode}
+          </button>
+
+          <select
+            aria-label={t.deckBuilderPresetPlaceholder}
+            value=""
+            onChange={(e) => {
+              handleLoadPreset(e.currentTarget.value);
+              e.currentTarget.value = '';
+            }}
+          >
+            <option value="">{t.deckBuilderPresetPlaceholder}</option>
+            {officialPresets.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+
+          {savedDecks.length > 0 && (
+            <select
+              aria-label={t.deckBuilderSavedLabel}
+              value={savedDecks.some((d) => d.id === editingDeckId) ? editingDeckId : ''}
+              onChange={(e) => handleLoadSaved(e.currentTarget.value)}
             >
-              {t.deckBuilderImportCode}
+              <option value="">{t.deckBuilderSavedLabel}…</option>
+              {savedDecks.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {savedDecks.some((d) => d.id === editingDeckId) && (
+            <button type="button" class="danger-btn" onClick={handleDelete}>
+              {t.deckBuilderDeleteDeck}
             </button>
-            <button type="button" class="ghost-btn" onClick={handleExportFile}>
-              {t.deckBuilderExportCode}
-            </button>
-            <button type="button" class="ghost-btn" onClick={onBackToTitle}>
-              ← {t.backToTitle}
-            </button>
-          </div>
+          )}
+
+          <button
+            type="button"
+            class="primary-btn deck-builder-save-top-btn"
+            disabled={!validation.valid}
+            onClick={handleSave}
+          >
+            {t.deckBuilderSaveDeck}
+          </button>
         </header>
 
         <div class="deck-builder-layout">
           <section class="deck-builder-catalog">
+            <div class="deck-builder-title-block">
+              <p class="eyebrow">{t.deckBuilderMapIncluded}</p>
+              <h1>{t.deckBuilderTitle}</h1>
+              <p class="subtitle">{t.deckBuilderSubtitle}</p>
+            </div>
+
             <div class="deck-builder-filters">
               <input
                 type="search"
@@ -432,73 +495,7 @@ export function DeckBuilderView({
           </section>
 
           <aside class="deck-builder-sidebar">
-            {previewCtx && previewDef && previewLoc && (
-              <aside class="deck-card-preview" aria-label={previewLoc.name}>
-                <div class="deck-preview-card-frame">
-                  <CardFace
-                    instance={previewCtx.instance}
-                    view={previewCtx.view}
-                    locale={snapshot.locale}
-                  />
-                </div>
-                <div class="deck-preview-details">
-                  <strong>{previewLoc.name}</strong>
-                  <span class="deck-preview-stats">
-                    {previewDef.category}
-                    {previewDef.level !== null ? ` · Lv${previewDef.level}` : ''}
-                    {previewDef.force !== null ? ` · ${previewDef.force}F` : ''}
-                    {previewDef.heroType ? ` · ${previewDef.heroType}` : ''}
-                    {previewDef.civilization ? ` · ${previewDef.civilization}` : ''}
-                    {previewDef.isPermanent ? ' · Permanent' : ''}
-                  </span>
-                </div>
-              </aside>
-            )}
-
             <div class="deck-builder-deck-controls">
-              <label class="deck-builder-field">
-                <span>{t.deckBuilderNameLabel}</span>
-                <input
-                  type="text"
-                  value={deckName}
-                  maxLength={40}
-                  onInput={(e) => setDeckName(e.currentTarget.value)}
-                />
-              </label>
-
-              <div class="deck-builder-selects">
-                <select
-                  aria-label={t.deckBuilderPresetPlaceholder}
-                  value=""
-                  onChange={(e) => {
-                    handleLoadPreset(e.currentTarget.value);
-                    e.currentTarget.value = '';
-                  }}
-                >
-                  <option value="">{t.deckBuilderPresetPlaceholder}</option>
-                  {officialPresets.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-
-                {savedDecks.length > 0 && (
-                  <select
-                    aria-label={t.deckBuilderSavedLabel}
-                    value={savedDecks.some((d) => d.id === editingDeckId) ? editingDeckId : ''}
-                    onChange={(e) => handleLoadSaved(e.currentTarget.value)}
-                  >
-                    <option value="">{t.deckBuilderSavedLabel}…</option>
-                    {savedDecks.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
               <div class="deck-builder-status-row">
                 <strong class="deck-builder-count">
                   {validation.totalCards} / {MIN_DECK_SIZE}–{MAX_DECK_SIZE}
@@ -570,21 +567,28 @@ export function DeckBuilderView({
               })}
             </ul>
 
-            <div class="deck-builder-save-row">
-              {savedDecks.some((d) => d.id === editingDeckId) && (
-                <button type="button" class="danger-btn" onClick={handleDelete}>
-                  {t.deckBuilderDeleteDeck}
-                </button>
-              )}
-              <button
-                type="button"
-                class="primary-btn"
-                disabled={!validation.valid}
-                onClick={handleSave}
-              >
-                {t.deckBuilderSaveDeck}
-              </button>
-            </div>
+            {previewCtx && previewDef && previewLoc && (
+              <aside class="deck-card-preview" aria-label={previewLoc.name}>
+                <div class="deck-preview-card-frame">
+                  <CardFace
+                    instance={previewCtx.instance}
+                    view={previewCtx.view}
+                    locale={snapshot.locale}
+                  />
+                </div>
+                <div class="deck-preview-details">
+                  <strong>{previewLoc.name}</strong>
+                  <span class="deck-preview-stats">
+                    {previewDef.category}
+                    {previewDef.level !== null ? ` · Lv${previewDef.level}` : ''}
+                    {previewDef.force !== null ? ` · ${previewDef.force}F` : ''}
+                    {previewDef.heroType ? ` · ${previewDef.heroType}` : ''}
+                    {previewDef.civilization ? ` · ${previewDef.civilization}` : ''}
+                    {previewDef.isPermanent ? ' · Permanent' : ''}
+                  </span>
+                </div>
+              </aside>
+            )}
           </aside>
         </div>
       </section>

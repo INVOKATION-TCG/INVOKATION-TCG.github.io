@@ -86,6 +86,7 @@ export interface LocaleMessages {
   deckBuilderImportPrompt: string;
   deckBuilderCodeCopied: string;
   deckBuilderSavedNotice: string;
+  deckBuilderUnsavedConfirm: string;
   deckBuilderMapIncluded: string;
   deckBuilderValidBadge: string;
   deckBuilderInvalidBadge: string;

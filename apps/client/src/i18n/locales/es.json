@@ -242,6 +242,7 @@
   "deckBuilderImportPrompt": "Selecciona un archivo JSON de mazo",
   "deckBuilderCodeCopied": "¡Archivo de mazo exportado!",
   "deckBuilderSavedNotice": "¡Mazo guardado y seleccionado para Duelo Rápido!",
+  "deckBuilderUnsavedConfirm": "Tienes cambios sin guardar en el mazo actual. ¿Salir y perder los cambios?",
   "deckBuilderMapIncluded": "Mapa del Héroe incluido automáticamente",
   "deckBuilderValidBadge": "Mazo Válido",
   "deckBuilderInvalidBadge": "Requiere Ajustes",

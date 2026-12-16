@@ -242,6 +242,7 @@
   "deckBuilderImportPrompt": "Select an exported deck JSON file",
   "deckBuilderCodeCopied": "Deck file exported!",
   "deckBuilderSavedNotice": "Deck saved and selected for Quick Match!",
+  "deckBuilderUnsavedConfirm": "You have unsaved changes in the current deck. Leave without saving?",
   "deckBuilderMapIncluded": "Hero's Map included automatically",
   "deckBuilderValidBadge": "Legal Deck",
   "deckBuilderInvalidBadge": "Needs Fixes",

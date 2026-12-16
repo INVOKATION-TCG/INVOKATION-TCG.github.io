@@ -242,6 +242,7 @@
   "deckBuilderImportPrompt": "Seleziona un file JSON del mazzo",
   "deckBuilderCodeCopied": "File mazzo esportato!",
   "deckBuilderSavedNotice": "Mazzo salvato e selezionato per Partita Rapida!",
+  "deckBuilderUnsavedConfirm": "Hai modifiche non salvate nel mazzo attuale. Uscire senza salvare?",
   "deckBuilderMapIncluded": "Mappa dell'Eroe inclusa automaticamente",
   "deckBuilderValidBadge": "Mazzo Valido",
   "deckBuilderInvalidBadge": "Da Correggere",

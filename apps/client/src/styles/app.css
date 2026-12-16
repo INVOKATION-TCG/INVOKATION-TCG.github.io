@@ -3845,12 +3845,37 @@ dialog.game-dialog.is-deck-gallery {
 .deck-builder-top-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.45rem;
+}
+
+.deck-builder-top-actions select {
+  padding: 0.42rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: rgba(14, 12, 9, 0.9);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.deck-builder-save-top-btn {
+  margin-left: auto;
+}
+
+.deck-builder-title-block h1 {
+  margin: 0.1rem 0 0.15rem;
+  font-size: 1.35rem;
+}
+
+.deck-builder-title-block .eyebrow,
+.deck-builder-title-block .subtitle {
+  margin: 0;
 }
 
 .deck-builder-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 0.95fr);
   gap: 1rem;
   min-height: 0;
   overflow: hidden;
@@ -3883,11 +3908,11 @@ dialog.game-dialog.is-deck-gallery {
 
 .deck-builder-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.55rem;
   overflow-y: auto;
   padding-right: 0.25rem;
-  max-block-size: 62dvh;
+  max-block-size: 56dvh;
 }
 
 .deck-builder-card-tile {
