@@ -232,7 +232,8 @@ export class SoundManager {
         return;
       }
 
-      if (!prevTrack || crossfadeMs <= 0) {
+      const nextSound = api.find(nextTrack) as { isLoaded?: boolean } | undefined;
+      if (!prevTrack || crossfadeMs <= 0 || nextSound?.isLoaded === false) {
         this.stopAllMusicExcept(api, nextTrack);
         this.playTrackImmediate(api, nextTrack);
         return;
