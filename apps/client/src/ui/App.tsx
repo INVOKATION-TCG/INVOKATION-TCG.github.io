@@ -94,6 +94,8 @@ export function App({ controller }: AppProps) {
             snapshot={snapshot}
             controller={controller}
             onBackToTitle={() => setMenuView('TITLE')}
+            onOpenMarket={() => setMenuView('MARKET')}
+            onOpenStory={() => setMenuView('TUTORIAL')}
           />
         ) : menuView === 'MARKET' ? (
           <MerchantsMarketView

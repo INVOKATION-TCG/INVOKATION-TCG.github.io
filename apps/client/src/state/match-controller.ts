@@ -41,7 +41,12 @@ import {
   resolveSanctuaryNode
 } from './roguelike-progress.js';
 import { markTutorialCompleted } from './tutorial-progress.js';
-import { loadUserPreferences, saveUserPreferences, type AiPacingSpeed } from './user-preferences.js';
+import {
+  loadUserPreferences,
+  saveUserPreferences,
+  type AiPacingSpeed,
+  type AppPlayMode
+} from './user-preferences.js';
 import type {
   ActiveDialogueState,
   AiActionCallout,
@@ -95,6 +100,9 @@ export class ClientMatchController implements MatchController {
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location?.search ?? '').get('dev') === '1';
     const prefs = loadUserPreferences(this.getAllValidDeckIds());
+    const resolvedPlayMode: AppPlayMode | null = devParam ? 'DEV' : prefs.playMode;
+    const devRevealAiHand =
+      resolvedPlayMode === 'DEV' ? devParam || prefs.devRevealAiHand : false;
     setActiveLocale(prefs.locale);
     this.snapshot = {
       screen: 'MENU',
@@ -114,6 +122,7 @@ export class ClientMatchController implements MatchController {
       selection: { kind: 'IDLE' },
       aiThinking: false,
       aiPacing: prefs.aiPacing,
+      playMode: resolvedPlayMode,
       locale: prefs.locale,
       aiCallout: null,
       bluffEnabled: prefs.bluffEnabled,
@@ -134,7 +143,7 @@ export class ClientMatchController implements MatchController {
       log: [],
       errorMessage: null,
       pendingExplosion: null,
-      devRevealAiHand: devParam || prefs.devRevealAiHand,
+      devRevealAiHand,
       devAiHandIds: [],
       devAiCards: {}
     };
@@ -625,7 +634,23 @@ export class ClientMatchController implements MatchController {
     });
   }
 
+  setPlayMode(mode: AppPlayMode): void {
+    const devRevealAiHand = mode === 'DEV';
+    saveUserPreferences({ playMode: mode, devRevealAiHand }, this.getAllValidDeckIds());
+    const devMirror = this.computeDevAiMirror(this.matchState, devRevealAiHand);
+    this.emit({
+      playMode: mode,
+      devRevealAiHand,
+      ...devMirror,
+      selection:
+        !devRevealAiHand && this.snapshot.selection.kind === 'DEV_AI_HAND'
+          ? { kind: 'IDLE' }
+          : this.snapshot.selection
+    });
+  }
+
   toggleDevRevealAiHand(): void {
+    if (this.snapshot.playMode !== 'DEV') return;
     const nextReveal = !this.snapshot.devRevealAiHand;
     saveUserPreferences({ devRevealAiHand: nextReveal });
     const devMirror = this.computeDevAiMirror(this.matchState, nextReveal);
@@ -640,7 +665,9 @@ export class ClientMatchController implements MatchController {
   }
 
   openDevAiHandModal(): void {
-    if (!this.snapshot.devRevealAiHand || !this.snapshot.humanView) return;
+    if (this.snapshot.playMode !== 'DEV' || !this.snapshot.devRevealAiHand || !this.snapshot.humanView) {
+      return;
+    }
     this.emit({
       inspectedCardId: null,
       revealedOpponentCard: null,
@@ -1887,11 +1914,15 @@ export class ClientMatchController implements MatchController {
       revealedOpponentCard = this.matchState.cards[targetId] ?? null;
     }
 
+    const isDevSandbox = this.snapshot.playMode === 'DEV';
+
     let activeTutorialCompleted = this.snapshot.activeTutorialCompleted;
     if (this.snapshot.activeTutorialId && !activeTutorialCompleted) {
       const scenario = getTutorialScenarioById(this.snapshot.activeTutorialId);
       if (scenario?.checkCompleted(humanView)) {
-        markTutorialCompleted(scenario.id);
+        if (!isDevSandbox) {
+          markTutorialCompleted(scenario.id);
+        }
         activeTutorialCompleted = true;
       }
     }
@@ -1905,10 +1936,12 @@ export class ClientMatchController implements MatchController {
     ) {
       const enc = getCampaignEncounterById(this.snapshot.activeCampaignEncounterId);
       if (enc) {
-        recordCampaignVictory(enc.id, {
-          avatarId: enc.rewardAvatarId,
-          packId: enc.rewardPackId
-        });
+        if (!isDevSandbox) {
+          recordCampaignVictory(enc.id, {
+            avatarId: enc.rewardAvatarId,
+            packId: enc.rewardPackId
+          });
+        }
         lastCampaignRewardLabel = enc.rewardLabel[this.snapshot.locale];
         postVictoryDialogueId = enc.postDialogueId;
       }
@@ -1919,14 +1952,20 @@ export class ClientMatchController implements MatchController {
     if (this.snapshot.activeMirrorChallengeId && !activeMirrorChallengeSolved) {
       const challenge = getMirrorChallengeById(this.snapshot.activeMirrorChallengeId);
       if (challenge?.checkSolved(humanView)) {
-        markMirrorChallengeSolved(challenge.id);
+        if (!isDevSandbox) {
+          markMirrorChallengeSolved(challenge.id);
+        }
         activeMirrorChallengeSolved = true;
         if (!lastMatchRewards) {
-          const reward = awardMatchRewards('WIN');
-          lastMatchRewards = {
-            xpGained: reward.xpGained,
-            aureasGained: reward.aureasGained
-          };
+          if (isDevSandbox) {
+            lastMatchRewards = { xpGained: 0, aureasGained: 0 };
+          } else {
+            const reward = awardMatchRewards('WIN');
+            lastMatchRewards = {
+              xpGained: reward.xpGained,
+              aureasGained: reward.aureasGained
+            };
+          }
         }
       }
     }
@@ -1935,23 +1974,32 @@ export class ClientMatchController implements MatchController {
       this.matchState.winner !== null &&
       !lastMatchRewards
     ) {
-      recordRoguelikeDuelResult(
-        this.snapshot.activeRoguelikeNodeId,
-        this.matchState.winner === 'p1'
-      );
+      if (!isDevSandbox) {
+        recordRoguelikeDuelResult(
+          this.snapshot.activeRoguelikeNodeId,
+          this.matchState.winner === 'p1'
+        );
+      }
     }
     if (this.matchState.winner !== null && !lastMatchRewards) {
-      const outcome =
-        this.matchState.winner === 'p1'
-          ? 'WIN'
-          : this.matchState.winner === 'p2'
-            ? 'LOSS'
-            : 'DRAW';
-      const reward = awardMatchRewards(outcome);
-      lastMatchRewards = {
-        xpGained: reward.xpGained,
-        aureasGained: reward.aureasGained
-      };
+      if (isDevSandbox) {
+        lastMatchRewards = { xpGained: 0, aureasGained: 0 };
+      } else {
+        const outcome =
+          this.matchState.winner === 'p1'
+            ? 'WIN'
+            : this.matchState.winner === 'p2'
+              ? 'LOSS'
+              : 'DRAW';
+        const activeEnc = this.snapshot.activeCampaignEncounterId
+          ? getCampaignEncounterById(this.snapshot.activeCampaignEncounterId)
+          : null;
+        const reward = awardMatchRewards(outcome, activeEnc?.stationNumber ?? null);
+        lastMatchRewards = {
+          xpGained: reward.xpGained,
+          aureasGained: reward.aureasGained
+        };
+      }
     }
 
     this.emit({

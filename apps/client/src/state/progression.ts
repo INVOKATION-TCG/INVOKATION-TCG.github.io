@@ -18,6 +18,7 @@ export interface PlayerProgression {
   aureas: number;
   essence: number;
   packsOpened: number;
+  freeStarterPackClaimed: boolean;
   collection: Record<string, number>;
 }
 
@@ -176,6 +177,7 @@ export function loadProgression(): PlayerProgression {
     aureas: STARTER_AUREAS,
     essence: 0,
     packsOpened: 0,
+    freeStarterPackClaimed: false,
     collection: buildStarterCollection()
   };
 
@@ -208,6 +210,7 @@ export function loadProgression(): PlayerProgression {
         typeof parsed.packsOpened === 'number' && Number.isFinite(parsed.packsOpened) && parsed.packsOpened >= 0
           ? Math.floor(parsed.packsOpened)
           : 0,
+      freeStarterPackClaimed: Boolean(parsed.freeStarterPackClaimed),
       collection: Object.keys(collection).length > 0 ? collection : buildStarterCollection()
     };
   } catch {
@@ -267,13 +270,35 @@ export function grantProgressionRewards(
   return { xpGained: safeXp, aureasGained: safeAureas, progression: next };
 }
 
-export function awardMatchRewards(outcome: 'WIN' | 'LOSS' | 'DRAW'): {
+const STATION_WIN_REWARDS: Record<1 | 2 | 3 | 4 | 5, { xp: number; aureas: number }> = {
+  1: { xp: 120, aureas: 30 },
+  2: { xp: 150, aureas: 40 },
+  3: { xp: 180, aureas: 50 },
+  4: { xp: 200, aureas: 55 },
+  5: { xp: 220, aureas: 60 }
+};
+
+export function getStationWinRewards(stationNumber?: 1 | 2 | 3 | 4 | 5 | null): {
+  xp: number;
+  aureas: number;
+} {
+  if (stationNumber && STATION_WIN_REWARDS[stationNumber]) {
+    return STATION_WIN_REWARDS[stationNumber];
+  }
+  return { xp: MATCH_WIN_XP, aureas: MATCH_WIN_AUREAS };
+}
+
+export function awardMatchRewards(
+  outcome: 'WIN' | 'LOSS' | 'DRAW',
+  stationNumber?: 1 | 2 | 3 | 4 | 5 | null
+): {
   xpGained: number;
   aureasGained: number;
   progression: PlayerProgression;
 } {
-  const xpGained = outcome === 'WIN' ? MATCH_WIN_XP : MATCH_PARTICIPATION_XP;
-  const aureasGained = outcome === 'WIN' ? MATCH_WIN_AUREAS : MATCH_PARTICIPATION_AUREAS;
+  const winRewards = getStationWinRewards(stationNumber);
+  const xpGained = outcome === 'WIN' ? winRewards.xp : MATCH_PARTICIPATION_XP;
+  const aureasGained = outcome === 'WIN' ? winRewards.aureas : MATCH_PARTICIPATION_AUREAS;
   return grantProgressionRewards(xpGained, aureasGained);
 }
 
@@ -282,25 +307,14 @@ function nextSeeded(state: number): { value: number; state: number } {
   return { value: next / 0x100000000, state: next };
 }
 
-export function openSealedPack(
-  packId: string,
-  completedEncounters: readonly string[],
+function executePackPull(
+  deckId: string,
+  current: PlayerProgression,
+  aureasCost: number,
+  markStarterClaimed: boolean,
   seed?: number
-): OpenPackResult | OpenPackError {
-  const pack = MARKET_PACKS.find((p) => p.id === packId);
-  if (!pack) {
-    return { ok: false, error: 'UNKNOWN_PACK' };
-  }
-
-  const current = loadProgression();
-  if (!isPackUnlocked(pack, current.xp, completedEncounters)) {
-    return { ok: false, error: 'PACK_LOCKED' };
-  }
-  if (current.aureas < PACK_COST_AUREAS) {
-    return { ok: false, error: 'INSUFFICIENT_AUREAS' };
-  }
-
-  const recipe = getDeckRecipe(pack.deckId);
+): OpenPackResult {
+  const recipe = getDeckRecipe(deckId);
   const pool: string[] = [];
   for (const entry of recipe.cards) {
     try {
@@ -353,13 +367,45 @@ export function openSealedPack(
   // XP is never deducted when spending Aureas
   const next: PlayerProgression = {
     xp: current.xp,
-    aureas: current.aureas - PACK_COST_AUREAS,
+    aureas: Math.max(0, current.aureas - aureasCost),
     essence: nextEssence,
     packsOpened: current.packsOpened + 1,
+    freeStarterPackClaimed: current.freeStarterPackClaimed || markStarterClaimed,
     collection: nextCollection
   };
   saveProgression(next);
   return { ok: true, pulls, progression: next };
+}
+
+export function claimFreeStarterPack(
+  seed?: number
+): OpenPackResult | { ok: false; error: 'ALREADY_CLAIMED' } {
+  const current = loadProgression();
+  if (current.freeStarterPackClaimed) {
+    return { ok: false, error: 'ALREADY_CLAIMED' };
+  }
+  return executePackPull('mages-wisdom', current, 0, true, seed);
+}
+
+export function openSealedPack(
+  packId: string,
+  completedEncounters: readonly string[],
+  seed?: number
+): OpenPackResult | OpenPackError {
+  const pack = MARKET_PACKS.find((p) => p.id === packId);
+  if (!pack) {
+    return { ok: false, error: 'UNKNOWN_PACK' };
+  }
+
+  const current = loadProgression();
+  if (!isPackUnlocked(pack, current.xp, completedEncounters)) {
+    return { ok: false, error: 'PACK_LOCKED' };
+  }
+  if (current.aureas < PACK_COST_AUREAS) {
+    return { ok: false, error: 'INSUFFICIENT_AUREAS' };
+  }
+
+  return executePackPull(pack.deckId, current, PACK_COST_AUREAS, false, seed);
 }
 
 export function craftCard(

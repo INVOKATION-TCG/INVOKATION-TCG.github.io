@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { MAIN_SCREEN_FILENAME, getAvatarAssetUrl, getStageAssetUrl } from '../arena/assets.js';
 import { AVATAR_CATALOG, getAvatarById } from '../config/avatars.js';
 import { getMessages } from '../i18n/index.js';
+import { loadCampaignProgress } from '../state/campaign-progress.js';
+import { isAvatarUnlocked } from '../state/unlocks.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 
 interface AvatarPickerModalProps {
@@ -38,6 +40,9 @@ export function AvatarPickerModal({
   }, [open]);
 
   const previewAvatar = getAvatarById(previewId);
+  const isDev = snapshot.playMode === 'DEV';
+  const unlockedAvatars = loadCampaignProgress().unlockedAvatars;
+  const previewUnlocked = isAvatarUnlocked(previewAvatar.id, { isDev, unlockedAvatars });
 
   return (
     <dialog
@@ -75,6 +80,7 @@ export function AvatarPickerModal({
             {AVATAR_CATALOG.map((av) => {
               const isSelected = av.id === previewAvatar.id;
               const isEquipped = av.id === snapshot.selectedPlayerAvatarId;
+              const unlocked = isAvatarUnlocked(av.id, { isDev, unlockedAvatars });
               const localizedName = av.name[snapshot.locale];
               return (
                 <button
@@ -84,8 +90,8 @@ export function AvatarPickerModal({
                   aria-selected={isSelected}
                   class={`avatar-medallion-btn ${isSelected ? 'is-selected' : ''} ${
                     isEquipped ? 'is-equipped' : ''
-                  }`}
-                  title={localizedName}
+                  } ${!unlocked ? 'is-locked' : ''}`}
+                  title={unlocked ? localizedName : `🔒 ${localizedName}`}
                   onClick={() => setPreviewId(av.id)}
                 >
                   <span class="avatar-medallion-ring">
@@ -95,6 +101,11 @@ export function AvatarPickerModal({
                       class="avatar-medallion-img"
                     />
                   </span>
+                  {!unlocked && (
+                    <span class="avatar-lock-badge" aria-hidden="true">
+                      🔒
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -111,16 +122,19 @@ export function AvatarPickerModal({
               <div class="avatar-bio-box">
                 <h2>{previewAvatar.name[snapshot.locale]}</h2>
                 <p>{previewAvatar.bio[snapshot.locale]}</p>
+                {!previewUnlocked && <small class="avatar-locked-hint">🔒 {t.avatarLockedHint}</small>}
               </div>
               <button
                 type="button"
                 class="primary-btn avatar-set-default-btn"
+                disabled={!previewUnlocked}
                 onClick={() => {
+                  if (!previewUnlocked) return;
                   controller.setPlayerAvatar(previewAvatar.id);
                   onClose();
                 }}
               >
-                {t.setDefaultAvatar}
+                {previewUnlocked ? t.setDefaultAvatar : `🔒 ${t.marketLockedBadge}`}
               </button>
             </div>
           </aside>

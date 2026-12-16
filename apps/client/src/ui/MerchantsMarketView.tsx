@@ -5,12 +5,15 @@ import {
   type PlayerView
 } from '@invokation/engine';
 import { useMemo, useState } from 'preact/hooks';
+import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
 import { getMessages } from '../i18n/index.js';
 import { loadCampaignProgress } from '../state/campaign-progress.js';
 import {
+  AMAZON_GATE_XP,
   CRAFT_CARD_ESSENCE_COST,
   MARKET_PACKS,
   PACK_COST_AUREAS,
+  claimFreeStarterPack,
   craftCard,
   isPackUnlocked,
   loadProgression,
@@ -18,6 +21,7 @@ import {
   type PackPullEntry,
   type PlayerProgression
 } from '../state/progression.js';
+import { loadCompletedTutorials } from '../state/tutorial-progress.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
 
@@ -75,6 +79,16 @@ export function MerchantsMarketView({
   }, [craftSearch]);
 
   const totalOwned = Object.values(progression.collection).reduce((sum, q) => sum + q, 0);
+  const isDev = snapshot.playMode === 'DEV';
+  const station0Done = loadCompletedTutorials().size >= TUTORIAL_SCENARIOS.length;
+  const canClaimFreePack = !progression.freeStarterPackClaimed && (isDev || station0Done);
+
+  const handleClaimFreePack = () => {
+    const result = claimFreeStarterPack();
+    if (!result.ok) return;
+    setProgression(result.progression);
+    setLastPulls(result.pulls);
+  };
 
   const handleOpenPack = (packId: string) => {
     const result = openSealedPack(packId, campaign.completedEncounters);
@@ -111,11 +125,24 @@ export function MerchantsMarketView({
             <span class="reward-chip is-essence">
               {progression.essence} {t.gardenEssenceLabel}
             </span>
+            <span class="reward-chip is-gate">
+              {t.marketChampionProgress}: {Math.min(progression.xp, AMAZON_GATE_XP)}/{AMAZON_GATE_XP}{' '}
+              {t.gardenXpLabel}
+            </span>
             <button type="button" class="ghost-btn" onClick={onBackToTitle}>
               ← {t.backToTitle}
             </button>
           </div>
         </header>
+
+        {canClaimFreePack && (
+          <section class="market-free-starter-banner">
+            <strong>🎁 {t.marketFreePackTitle}</strong>
+            <button type="button" class="primary-btn" onClick={handleClaimFreePack}>
+              {t.marketFreePackBtn}
+            </button>
+          </section>
+        )}
 
         {lastPulls && (
           <section class="market-pulls-banner" aria-label={t.marketPackPullTitle}>

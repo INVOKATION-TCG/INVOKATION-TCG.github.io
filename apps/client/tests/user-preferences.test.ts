@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SoundManager } from '../src/audio/sound-manager.js';
 import { ClientMatchController } from '../src/state/match-controller.js';
+import { clearMirrorChallenges, loadSolvedMirrorChallenges } from '../src/state/mirror-progress.js';
 import {
   DEFAULT_USER_PREFERENCES,
   USER_PREFERENCES_STORAGE_KEY,
+  isDevModeActive,
   loadUserPreferences
 } from '../src/state/user-preferences.js';
 
@@ -49,7 +51,7 @@ describe('UserPreferences persistence', () => {
 
     firstController.toggleAccessibilityMode();
     firstController.toggleBluffMode();
-    firstController.toggleDevRevealAiHand();
+    firstController.setPlayMode('DEV');
     firstController.setAiPacing('SLOW');
     firstController.setLocale('es');
     firstController.setDeckSelection('mages-wisdom', 'gladiators-heart');
@@ -62,6 +64,7 @@ describe('UserPreferences persistence', () => {
 
     expect(snap.accessibilityEnabled).toBe(false);
     expect(snap.bluffEnabled).toBe(false);
+    expect(snap.playMode).toBe('DEV');
     expect(snap.devRevealAiHand).toBe(true);
     expect(snap.aiPacing).toBe('SLOW');
     expect(snap.locale).toBe('es');
@@ -69,6 +72,13 @@ describe('UserPreferences persistence', () => {
     expect(snap.selectedAiDeckId).toBe('gladiators-heart');
     expect(restoredAudio.getMusicVolume()).toBe(0.4);
     expect(restoredAudio.getSfxVolume()).toBe(0.55);
+
+    restoredController.setPlayMode('PLAYER');
+    expect(restoredController.getSnapshot().playMode).toBe('PLAYER');
+    expect(restoredController.getSnapshot().devRevealAiHand).toBe(false);
+    restoredController.toggleDevRevealAiHand();
+    expect(restoredController.getSnapshot().devRevealAiHand).toBe(false);
+    expect(isDevModeActive()).toBe(false);
 
     firstController.dispose();
     restoredController.dispose();
@@ -118,6 +128,7 @@ describe('UserPreferences persistence', () => {
     );
 
     expect(loadUserPreferences(['gladiators-heart', 'mages-wisdom'])).toEqual({
+      playMode: null,
       accessibilityEnabled: true,
       bluffEnabled: true,
       devRevealAiHand: false,
@@ -153,7 +164,28 @@ describe('UserPreferences persistence', () => {
     vi.stubGlobal('window', { localStorage, location: { search: '?dev=1' } });
 
     const controller = new ClientMatchController({ aiDelayMs: 0 });
+    expect(controller.getSnapshot().playMode).toBe('DEV');
     expect(controller.getSnapshot().devRevealAiHand).toBe(true);
+    expect(isDevModeActive()).toBe(true);
+    controller.dispose();
+  });
+
+  it('does not pollute player Mirror/Progression storage when running in DEV mode', () => {
+    const localStorage = createMemoryStorage();
+    vi.stubGlobal('window', { localStorage, location: { search: '' } });
+    clearMirrorChallenges();
+
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setPlayMode('DEV');
+    controller.startMirrorChallenge('mirror_1_discontinuous');
+    const repairMove = controller.getSnapshot().humanLegalMoves.find((d) => d.move.type === 'REPAIR_COLUMN');
+    controller.dispatchExplicitMove(repairMove!.move);
+    const invokeLv8 = controller.getSnapshot().humanLegalMoves.find((d) => d.move.type === 'INVOKE_HERO');
+    controller.dispatchExplicitMove(invokeLv8!.move);
+
+    expect(controller.getSnapshot().activeMirrorChallengeSolved).toBe(true);
+    expect(controller.getSnapshot().lastMatchRewards).toEqual({ xpGained: 0, aureasGained: 0 });
+    expect(loadSolvedMirrorChallenges().has('mirror_1_discontinuous')).toBe(false);
     controller.dispose();
   });
 });

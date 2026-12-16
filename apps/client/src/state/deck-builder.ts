@@ -28,6 +28,7 @@ export type DeckValidationErrorCode =
   | 'TOO_FEW_CARDS'
   | 'TOO_MANY_CARDS'
   | 'TOO_MANY_COPIES'
+  | 'NOT_OWNED'
   | 'UNKNOWN_CARD';
 
 export type DeckValidationWarningCode =
@@ -73,10 +74,18 @@ export function normalizeDeckEntries(entries: readonly CustomDeckEntry[]): Custo
   return Array.from(byCode.entries()).map(([code, quantity]) => ({ code, quantity }));
 }
 
-export function validateDeck(entries: readonly CustomDeckEntry[]): DeckValidationResult {
+export interface ValidateDeckOptions {
+  ownedCollection?: Readonly<Record<string, number>>;
+}
+
+export function validateDeck(
+  entries: readonly CustomDeckEntry[],
+  options?: ValidateDeckOptions
+): DeckValidationResult {
   const cardByCode = buildCardLookup();
   const errors: DeckValidationIssue<DeckValidationErrorCode>[] = [];
   const warnings: DeckValidationIssue<DeckValidationWarningCode>[] = [];
+  const ownedCollection = options?.ownedCollection;
 
   let totalCards = 0;
   let alignerCount = 0;
@@ -104,6 +113,16 @@ export function validateDeck(entries: readonly CustomDeckEntry[]): DeckValidatio
     }
 
     totalCards += entry.quantity;
+
+    if (ownedCollection !== undefined) {
+      const owned = Math.max(0, Math.floor(ownedCollection[entry.code] ?? 0));
+      if (entry.quantity > owned) {
+        errors.push({
+          code: 'NOT_OWNED',
+          detail: `${def.name} (${entry.quantity}/${owned})`
+        });
+      }
+    }
 
     const normName = def.name.trim().toLowerCase();
     const prev = countsByName.get(normName);

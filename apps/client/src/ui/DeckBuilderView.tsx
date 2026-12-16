@@ -8,6 +8,7 @@ import {
   type PlayerView
 } from '@invokation/engine';
 import { useMemo, useState } from 'preact/hooks';
+import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
 import { getLocalizedCard, getMessages } from '../i18n/index.js';
 import {
   MAX_COPIES_PER_NAME,
@@ -22,6 +23,8 @@ import {
   type CustomDeck,
   type CustomDeckEntry
 } from '../state/deck-builder.js';
+import { loadProgression } from '../state/progression.js';
+import { loadCompletedTutorials } from '../state/tutorial-progress.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
 
@@ -29,6 +32,8 @@ interface DeckBuilderViewProps {
   snapshot: ClientSnapshot;
   controller: MatchController;
   onBackToTitle: () => void;
+  onOpenMarket?: () => void;
+  onOpenStory?: () => void;
 }
 
 type CategoryFilter = 'ALL' | 'HERO' | 'POWER_UP' | 'ALIGNER';
@@ -58,9 +63,14 @@ function createPreviewContext(code: string): { instance: CardInstance; view: Pla
 export function DeckBuilderView({
   snapshot,
   controller,
-  onBackToTitle
+  onBackToTitle,
+  onOpenMarket,
+  onOpenStory
 }: DeckBuilderViewProps) {
   const t = getMessages(snapshot.locale);
+  const isDev = snapshot.playMode === 'DEV';
+  const progression = loadProgression();
+  const station0Completed = loadCompletedTutorials().size >= TUTORIAL_SCENARIOS.length;
   const officialPresets = useMemo(() => getAllDeckRecipes(), []);
   const catalogCards = useMemo(
     () =>
@@ -85,14 +95,21 @@ export function DeckBuilderView({
   const [entries, setEntries] = useState<CustomDeckEntry[]>(() => {
     const initial = loadCustomDecks()[0];
     if (initial) return initial.cards;
-    return getDeckRecipe('gladiators-heart').cards.map((c) => ({ ...c }));
+    return getDeckRecipe('mages-wisdom').cards.map((c) => ({ ...c }));
   });
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [previewCode, setPreviewCode] = useState<string>(() => catalogCards[0]?.code ?? '');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
-  const validation = useMemo(() => validateDeck(entries), [entries]);
+  const validation = useMemo(
+    () =>
+      validateDeck(
+        entries,
+        isDev ? undefined : { ownedCollection: progression.collection }
+      ),
+    [entries, isDev, progression.collection]
+  );
 
   const countByName = useMemo(() => {
     const map = new Map<string, number>();
@@ -151,6 +168,11 @@ export function DeckBuilderView({
       }
       const next = prev.map((e) => ({ ...e }));
       const idx = next.findIndex((e) => e.code === code);
+      const currentCodeQty = idx >= 0 ? next[idx]!.quantity : 0;
+      const owned = progression.collection[code] ?? 0;
+      if (delta > 0 && !isDev && currentCodeQty + delta > owned) {
+        return prev;
+      }
       if (idx < 0 && delta > 0) {
         next.push({ code, quantity: 1 });
         return next;
@@ -209,7 +231,7 @@ export function DeckBuilderView({
     const remaining = deleteCustomDeck(editingDeckId);
     setSavedDecks(remaining);
     if (snapshot.selectedPlayerDeckId === editingDeckId) {
-      controller.setDeckSelection('gladiators-heart', snapshot.selectedAiDeckId);
+      controller.setDeckSelection(isDev ? 'gladiators-heart' : 'mages-wisdom', snapshot.selectedAiDeckId);
     }
     handleNewDeck();
   };
@@ -242,6 +264,28 @@ export function DeckBuilderView({
 
   const previewCtx = previewCode ? createPreviewContext(previewCode) : null;
   const previewLoc = previewCode ? getLocalizedCard(previewCode, snapshot.locale) : null;
+
+  if (!isDev && !station0Completed) {
+    return (
+      <main class="menu-shell deck-builder-shell">
+        <section class="menu-card deck-builder-locked-card">
+          <p class="eyebrow">{t.storyTabStation0}</p>
+          <h1>{t.deckBuilderLockedTitle}</h1>
+          <p class="subtitle">{t.deckBuilderLockedDesc}</p>
+          <div class="deck-builder-top-actions">
+            {onOpenStory && (
+              <button type="button" class="primary-btn" onClick={onOpenStory}>
+                {t.modeStory}
+              </button>
+            )}
+            <button type="button" class="ghost-btn" onClick={onBackToTitle}>
+              ← {t.backToTitle}
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main class="menu-shell deck-builder-shell">
@@ -296,13 +340,16 @@ export function DeckBuilderView({
               {filteredCatalog.map((card) => {
                 const loc = getLocalizedCard(card.code, snapshot.locale);
                 const qty = qtyByCode.get(card.code) ?? 0;
+                const owned = isDev ? MAX_COPIES_PER_NAME : progression.collection[card.code] ?? 0;
                 const nameTotal = countByName.get(card.name.trim().toLowerCase()) ?? 0;
-                const atLimit = nameTotal >= MAX_COPIES_PER_NAME;
+                const atLimit = nameTotal >= MAX_COPIES_PER_NAME || (!isDev && qty >= owned);
                 const ctx = createPreviewContext(card.code);
                 return (
                   <div
                     key={card.code}
-                    class={`deck-builder-card-tile ${previewCode === card.code ? 'is-focused' : ''}`}
+                    class={`deck-builder-card-tile ${previewCode === card.code ? 'is-focused' : ''} ${
+                      !isDev && owned === 0 ? 'is-unowned' : ''
+                    }`}
                     onMouseEnter={() => setPreviewCode(card.code)}
                     onClick={() => setPreviewCode(card.code)}
                   >
@@ -318,31 +365,51 @@ export function DeckBuilderView({
                         {card.civilization ?? card.category}
                         {card.level !== null ? ` · Lv${card.level}` : ''}
                       </small>
+                      {!isDev && (
+                        <span class={`deck-owned-badge ${owned === 0 ? 'is-empty' : ''}`}>
+                          {t.deckBuilderOwnedLabel}: {owned}/{MAX_COPIES_PER_NAME}
+                        </span>
+                      )}
                     </div>
                     <div class="deck-builder-tile-controls">
-                      <button
-                        type="button"
-                        class="ghost-btn"
-                        disabled={qty <= 0}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          adjustCard(card.code, -1);
-                        }}
-                      >
-                        −
-                      </button>
-                      <span>{qty}</span>
-                      <button
-                        type="button"
-                        class="primary-btn"
-                        disabled={atLimit}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          adjustCard(card.code, 1);
-                        }}
-                      >
-                        +
-                      </button>
+                      {!isDev && owned === 0 && onOpenMarket ? (
+                        <button
+                          type="button"
+                          class="ghost-btn deck-market-shortcut"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenMarket();
+                          }}
+                        >
+                          {t.deckBuilderGetInMarket}
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            class="ghost-btn"
+                            disabled={qty <= 0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              adjustCard(card.code, -1);
+                            }}
+                          >
+                            −
+                          </button>
+                          <span>{qty}</span>
+                          <button
+                            type="button"
+                            class="primary-btn"
+                            disabled={atLimit}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              adjustCard(card.code, 1);
+                            }}
+                          >
+                            +
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
@@ -432,7 +499,9 @@ export function DeckBuilderView({
                           ? t.deckBuilderErrTooMany(err.detail ?? '')
                           : err.code === 'TOO_MANY_COPIES'
                             ? t.deckBuilderErrTooManyCopies(err.detail ?? '')
-                            : err.detail ?? err.code}
+                            : err.code === 'NOT_OWNED'
+                              ? t.deckBuilderErrNotOwned(err.detail ?? '')
+                              : err.detail ?? err.code}
                     </li>
                   ))}
                   {validation.warnings.map((warn, i) => (
@@ -455,6 +524,8 @@ export function DeckBuilderView({
               {entries.map((entry) => {
                 const loc = getLocalizedCard(entry.code, snapshot.locale);
                 const def = getCardDefinition(entry.code);
+                const owned = isDev ? MAX_COPIES_PER_NAME : progression.collection[entry.code] ?? 0;
+                const nameTotal = countByName.get(def.name.trim().toLowerCase()) ?? 0;
                 return (
                   <li key={entry.code} onMouseEnter={() => setPreviewCode(entry.code)}>
                     <span class="deck-list-qty">{entry.quantity}×</span>
@@ -464,7 +535,11 @@ export function DeckBuilderView({
                       <button type="button" onClick={() => adjustCard(entry.code, -1)}>
                         −
                       </button>
-                      <button type="button" onClick={() => adjustCard(entry.code, 1)}>
+                      <button
+                        type="button"
+                        disabled={nameTotal >= MAX_COPIES_PER_NAME || (!isDev && entry.quantity >= owned)}
+                        onClick={() => adjustCard(entry.code, 1)}
+                      >
                         +
                       </button>
                     </div>

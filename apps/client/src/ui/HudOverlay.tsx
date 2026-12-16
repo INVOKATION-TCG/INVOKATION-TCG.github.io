@@ -259,6 +259,10 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
             <span class="phase-tag">{t.phases[view.phase]}</span>
           </div>
 
+          {snapshot.playMode === 'DEV' && (
+            <span class="dev-sandbox-badge">{t.playModeBadgeDev}</span>
+          )}
+
           <div class={`hud-pill priority-pill ${view.priority.holder === 'p1' ? 'is-human' : 'is-ai'}`}>
             {snapshot.aiThinking
               ? t.aiThinking
@@ -466,31 +470,35 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
               </div>
             </div>
 
-            <label class="settings-switch-row">
-              <span class="settings-switch-copy">
-                <strong>{t.devAiHand}</strong>
-                <small>{t.devAiHandHint}</small>
-              </span>
-              <input
-                type="checkbox"
-                {...({ switch: '' } as Record<string, unknown>)}
-                class="ui-switch"
-                checked={snapshot.devRevealAiHand}
-                onChange={() => controller.toggleDevRevealAiHand()}
-              />
-            </label>
+            {snapshot.playMode === 'DEV' && (
+              <>
+                <label class="settings-switch-row">
+                  <span class="settings-switch-copy">
+                    <strong>{t.devAiHand}</strong>
+                    <small>{t.devAiHandHint}</small>
+                  </span>
+                  <input
+                    type="checkbox"
+                    {...({ switch: '' } as Record<string, unknown>)}
+                    class="ui-switch"
+                    checked={snapshot.devRevealAiHand}
+                    onChange={() => controller.toggleDevRevealAiHand()}
+                  />
+                </label>
 
-            {snapshot.devRevealAiHand && (
-              <button
-                type="button"
-                class="ghost-btn settings-action-btn"
-                onClick={() => {
-                  hideSettingsPopover();
-                  controller.openDevAiHandModal();
-                }}
-              >
-                Inspect AI Cards ({snapshot.devAiHandIds.length})
-              </button>
+                {snapshot.devRevealAiHand && (
+                  <button
+                    type="button"
+                    class="ghost-btn settings-action-btn"
+                    onClick={() => {
+                      hideSettingsPopover();
+                      controller.openDevAiHandModal();
+                    }}
+                  >
+                    Inspect AI Cards ({snapshot.devAiHandIds.length})
+                  </button>
+                )}
+              </>
             )}
 
             <button

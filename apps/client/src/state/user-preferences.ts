@@ -2,8 +2,10 @@ import { ALL_AVATAR_IDS, DEFAULT_PLAYER_AVATAR_ID } from '../config/avatars.js';
 import { isValidLocale, type LocaleCode } from '../i18n/index.js';
 
 export type AiPacingSpeed = 'FAST' | 'NORMAL' | 'SLOW';
+export type AppPlayMode = 'PLAYER' | 'DEV';
 
 export interface UserPreferences {
+  playMode: AppPlayMode | null;
   accessibilityEnabled: boolean;
   bluffEnabled: boolean;
   devRevealAiHand: boolean;
@@ -20,6 +22,7 @@ export interface UserPreferences {
 export const USER_PREFERENCES_STORAGE_KEY = 'invokation.userPreferences.v1';
 
 export const DEFAULT_USER_PREFERENCES: Readonly<UserPreferences> = {
+  playMode: null,
   accessibilityEnabled: true,
   bluffEnabled: true,
   devRevealAiHand: false,
@@ -42,6 +45,21 @@ function sanitizeAiPacing(value: unknown, fallback: AiPacingSpeed): AiPacingSpee
     return value;
   }
   return fallback;
+}
+
+function sanitizePlayMode(value: unknown, fallback: AppPlayMode | null): AppPlayMode | null {
+  if (value === 'PLAYER' || value === 'DEV') {
+    return value;
+  }
+  return fallback;
+}
+
+export function isDevModeActive(): boolean {
+  if (typeof window !== 'undefined') {
+    const devParam = new URLSearchParams(window.location?.search ?? '').get('dev') === '1';
+    if (devParam) return true;
+  }
+  return loadUserPreferences().playMode === 'DEV';
 }
 
 const LEGACY_MUSIC_VOLUME_KEY = 'invokation.audio.musicVolume';
@@ -114,6 +132,7 @@ export function loadUserPreferences(validDeckIds?: readonly string[]): UserPrefe
   }
 
   return {
+    playMode: sanitizePlayMode(parsed.playMode, DEFAULT_USER_PREFERENCES.playMode),
     accessibilityEnabled:
       typeof parsed.accessibilityEnabled === 'boolean'
         ? parsed.accessibilityEnabled
@@ -163,6 +182,10 @@ export function saveUserPreferences(
 ): UserPreferences {
   const current = loadUserPreferences(validDeckIds);
   const next: UserPreferences = {
+    playMode:
+      patch.playMode !== undefined
+        ? sanitizePlayMode(patch.playMode, current.playMode)
+        : current.playMode,
     accessibilityEnabled:
       typeof patch.accessibilityEnabled === 'boolean'
         ? patch.accessibilityEnabled

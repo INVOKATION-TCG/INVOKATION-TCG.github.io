@@ -123,4 +123,26 @@ describe('Deck Builder validation, codec & persistence (#11)', () => {
     deleteCustomDeck('custom-hero-test');
     expect(loadCustomDecks()).toHaveLength(0);
   });
+
+  it('enforces ownedCollection copy limits in Player mode while allowing bypass when omitted (DEV mode) (#61)', () => {
+    const mages = getDeckRecipe('mages-wisdom').cards.map((c) => ({ ...c }));
+    const amazon = getDeckRecipe('amazonica-force').cards.map((c) => ({ ...c }));
+
+    const starterOwned: Record<string, number> = {};
+    for (const c of mages) {
+      starterOwned[c.code] = (starterOwned[c.code] ?? 0) + c.quantity;
+    }
+
+    expect(validateDeck(mages, { ownedCollection: starterOwned }).valid).toBe(true);
+
+    const lockedResult = validateDeck(amazon, { ownedCollection: starterOwned });
+    expect(lockedResult.valid).toBe(false);
+    expect(lockedResult.errors.some((e) => e.code === 'NOT_OWNED')).toBe(true);
+
+    const excessStarter = [...mages, { code: mages[0]!.code, quantity: 1 }];
+    const excessResult = validateDeck(excessStarter, { ownedCollection: starterOwned });
+    expect(excessResult.errors.some((e) => e.code === 'NOT_OWNED')).toBe(true);
+
+    expect(validateDeck(amazon).valid).toBe(true);
+  });
 });

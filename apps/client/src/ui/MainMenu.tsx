@@ -8,7 +8,7 @@ import { getAvatarById } from '../config/avatars.js';
 import { LOCALE_LABELS, SUPPORTED_LOCALES, getMessages } from '../i18n/index.js';
 import { exitNativeApp, isNativeApp } from '../native/capacitor-bridge.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
-import type { AiPacingSpeed } from '../state/user-preferences.js';
+import type { AiPacingSpeed, AppPlayMode } from '../state/user-preferences.js';
 import { AvatarPickerModal } from './AvatarPickerModal.js';
 
 interface MainMenuProps {
@@ -21,11 +21,13 @@ interface MainMenuProps {
 }
 
 const PACING_OPTIONS: readonly AiPacingSpeed[] = ['FAST', 'NORMAL', 'SLOW'];
+const PLAY_MODES: readonly AppPlayMode[] = ['PLAYER', 'DEV'];
 
 export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory, onOpenDeckBuilder, onOpenMarket }: MainMenuProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
+  const playModeDialogRef = useRef<HTMLDialogElement>(null);
   const t = getMessages(snapshot.locale);
   const currentAvatar = getAvatarById(snapshot.selectedPlayerAvatarId);
 
@@ -38,6 +40,16 @@ export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory, 
       el.close();
     }
   }, [settingsOpen]);
+
+  useEffect(() => {
+    const el = playModeDialogRef.current;
+    if (!el) return;
+    if (snapshot.playMode === null && !el.open) {
+      el.showModal();
+    } else if (snapshot.playMode !== null && el.open) {
+      el.close();
+    }
+  }, [snapshot.playMode]);
 
   return (
     <main class="title-screen">
@@ -65,6 +77,9 @@ export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory, 
         </button>
 
         <div class="title-top-actions">
+          {snapshot.playMode === 'DEV' && (
+            <span class="dev-sandbox-badge">{t.playModeBadgeDev}</span>
+          )}
           <div class="menu-locale-switch" role="group" aria-label={t.languageLabel}>
           {SUPPORTED_LOCALES.map((loc) => (
             <button
@@ -226,6 +241,56 @@ export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory, 
                 ))}
               </div>
             </div>
+
+            <div class="title-setting-row">
+              <div>
+                <strong>{t.playModeLabel}</strong>
+                <small>{t.playModeHint}</small>
+              </div>
+              <div class="menu-locale-switch" role="group" aria-label={t.playModeLabel}>
+                {PLAY_MODES.map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    class={`ai-pacing-btn ${snapshot.playMode === mode ? 'is-active' : ''}`}
+                    aria-pressed={snapshot.playMode === mode}
+                    onClick={() => controller.setPlayMode(mode)}
+                  >
+                    {mode === 'DEV' ? t.playModeDev : t.playModePlayer}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog
+        ref={playModeDialogRef}
+        class="game-dialog play-mode-picker-dialog"
+        aria-labelledby="play-mode-picker-heading"
+        onCancel={(e) => e.preventDefault()}
+      >
+        <div class="dialog-content">
+          <h1 id="play-mode-picker-heading">{t.playModePickerTitle}</h1>
+          <p class="subtitle">{t.playModePickerSubtitle}</p>
+          <div class="play-mode-cards">
+            <button
+              type="button"
+              class="play-mode-card is-player"
+              onClick={() => controller.setPlayMode('PLAYER')}
+            >
+              <strong>{t.playModePlayer}</strong>
+              <span>{t.playModePlayerDesc}</span>
+            </button>
+            <button
+              type="button"
+              class="play-mode-card is-dev"
+              onClick={() => controller.setPlayMode('DEV')}
+            >
+              <strong>{t.playModeDev}</strong>
+              <span>{t.playModeDevDesc}</span>
+            </button>
           </div>
         </div>
       </dialog>

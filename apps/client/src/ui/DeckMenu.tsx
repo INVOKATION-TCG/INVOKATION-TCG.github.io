@@ -17,7 +17,10 @@ import {
   getMessages
 } from '../i18n/index.js';
 import { exitNativeApp, isNativeApp } from '../native/capacitor-bridge.js';
+import { loadCampaignProgress } from '../state/campaign-progress.js';
 import { loadCustomDecks, toDeckRecipe, validateDeck } from '../state/deck-builder.js';
+import { loadProgression } from '../state/progression.js';
+import { getUnlockedAiDeckIds, getUnlockedPlayerDeckIds } from '../state/unlocks.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import { CardFace } from './CardFace.js';
 
@@ -26,15 +29,6 @@ interface DeckMenuProps {
   controller: MatchController;
   onBackToTitle?: () => void;
 }
-
-const PLAYABLE_DECK_IDS = [
-  'gladiators-heart',
-  'mages-wisdom',
-  'amazonica-force',
-  'demian-crimson-pact',
-  'kefla-atlantean-tide',
-  'takeshi-neo-blade'
-];
 
 const SWIPE_THRESHOLD_PX = 36;
 const TAP_SLOP_PX = 10;
@@ -256,14 +250,57 @@ export function DeckMenu({ snapshot, controller, onBackToTitle }: DeckMenuProps)
   const dialogRef = useRef<HTMLDialogElement>(null);
   const byId = new Map(getAllDeckRecipes().map((d) => [d.id, d]));
   const t = getMessages(snapshot.locale);
-  const recipes = PLAYABLE_DECK_IDS.map((id) => byId.get(id)).filter(
-    (d): d is NonNullable<typeof d> => d !== undefined
-  );
+  const isDev = snapshot.playMode === 'DEV';
+  const campaignProgress = loadCampaignProgress();
+  const progression = loadProgression();
+  const unlockedPlayerIds = getUnlockedPlayerDeckIds({
+    isDev,
+    completedEncounters: campaignProgress.completedEncounters,
+    xp: progression.xp
+  });
+  const unlockedAiIds = getUnlockedAiDeckIds({
+    isDev,
+    completedEncounters: campaignProgress.completedEncounters
+  });
+  const playerOfficialRecipes = unlockedPlayerIds
+    .map((id) => byId.get(id))
+    .filter((d): d is NonNullable<typeof d> => d !== undefined);
+  const aiRecipes = unlockedAiIds
+    .map((id) => byId.get(id))
+    .filter((d): d is NonNullable<typeof d> => d !== undefined);
   const customRecipes = loadCustomDecks()
-    .filter((d) => validateDeck(d.cards).valid)
+    .filter(
+      (d) =>
+        validateDeck(
+          d.cards,
+          isDev ? undefined : { ownedCollection: progression.collection }
+        ).valid
+    )
     .map(toDeckRecipe);
-  const playerRecipes = [...recipes, ...customRecipes];
-  const allRecipesById = new Map(playerRecipes.map((d) => [d.id, d]));
+  const playerRecipes = [...playerOfficialRecipes, ...customRecipes];
+  const allRecipesById = new Map([...playerRecipes, ...aiRecipes].map((d) => [d.id, d]));
+
+  const effectivePlayerDeckId = playerRecipes.some((d) => d.id === snapshot.selectedPlayerDeckId)
+    ? snapshot.selectedPlayerDeckId
+    : playerRecipes[0]?.id ?? snapshot.selectedPlayerDeckId;
+  const effectiveAiDeckId = aiRecipes.some((d) => d.id === snapshot.selectedAiDeckId)
+    ? snapshot.selectedAiDeckId
+    : aiRecipes[0]?.id ?? snapshot.selectedAiDeckId;
+
+  useEffect(() => {
+    if (
+      effectivePlayerDeckId !== snapshot.selectedPlayerDeckId ||
+      effectiveAiDeckId !== snapshot.selectedAiDeckId
+    ) {
+      controller.setDeckSelection(effectivePlayerDeckId, effectiveAiDeckId);
+    }
+  }, [
+    effectivePlayerDeckId,
+    effectiveAiDeckId,
+    snapshot.selectedPlayerDeckId,
+    snapshot.selectedAiDeckId,
+    controller
+  ]);
   const inspectedDeck = inspectDeckId
     ? (allRecipesById.get(inspectDeckId) ?? getDeckRecipe(inspectDeckId))
     : null;
@@ -337,10 +374,10 @@ export function DeckMenu({ snapshot, controller, onBackToTitle }: DeckMenuProps)
             sideLabel={t.chooseDeck}
             sideRole="player"
             recipes={playerRecipes}
-            selectedDeckId={snapshot.selectedPlayerDeckId}
+            selectedDeckId={effectivePlayerDeckId}
             viewCardsLabel={t.viewDeckCards}
             onSelectDeck={(deckId) =>
-              controller.setDeckSelection(deckId, snapshot.selectedAiDeckId)
+              controller.setDeckSelection(deckId, effectiveAiDeckId)
             }
             onInspectDeck={(deckId) => setInspectDeckId(deckId)}
           />
@@ -352,11 +389,11 @@ export function DeckMenu({ snapshot, controller, onBackToTitle }: DeckMenuProps)
           <DeckCarouselPanel
             sideLabel={t.aiDeckLabel}
             sideRole="ai"
-            recipes={recipes}
-            selectedDeckId={snapshot.selectedAiDeckId}
+            recipes={aiRecipes}
+            selectedDeckId={effectiveAiDeckId}
             viewCardsLabel={t.viewDeckCards}
             onSelectDeck={(deckId) =>
-              controller.setDeckSelection(snapshot.selectedPlayerDeckId, deckId)
+              controller.setDeckSelection(effectivePlayerDeckId, deckId)
             }
             onInspectDeck={(deckId) => setInspectDeckId(deckId)}
           />

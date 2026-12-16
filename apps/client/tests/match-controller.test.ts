@@ -473,13 +473,16 @@ describe('ClientMatchController', () => {
     }
     expect(foundOppTurnPriority).toBe(true);
 
-    // US6: Dev AI Hand defaults to false with empty arrays; toggling true reveals devAiHandIds while humanView stays sanitized
+    // US6: Dev AI Hand defaults to false and is gated behind DEV mode
     let snap = controller.getSnapshot();
     expect(snap.devRevealAiHand).toBe(false);
     expect(snap.devAiHandIds).toHaveLength(0);
     expect('hand' in snap.humanView!.opponent).toBe(false);
 
     controller.toggleDevRevealAiHand();
+    expect(controller.getSnapshot().devRevealAiHand).toBe(false);
+
+    controller.setPlayMode('DEV');
     snap = controller.getSnapshot();
     expect(snap.devRevealAiHand).toBe(true);
     expect(snap.devAiHandIds.length).toBe(snap.humanView!.opponent.handCount);

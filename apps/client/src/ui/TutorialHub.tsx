@@ -25,7 +25,8 @@ import {
   startNewRoguelikeRun
 } from '../state/roguelike-progress.js';
 import { loadCompletedTutorials } from '../state/tutorial-progress.js';
-import { GOLDEN_ANGLE_DEG, loadProgression } from '../state/progression.js';
+import { GOLDEN_ANGLE_DEG, PACK_COST_AUREAS, loadProgression } from '../state/progression.js';
+import { isStationUnlocked } from '../state/unlocks.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 
 interface TutorialHubProps {
@@ -150,16 +151,29 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
     BOSS: t.roguelikeNodeBoss
   };
 
-  const tabs: Array<{ id: StoryStationTab; label: string }> = [
-    { id: 0, label: t.storyTabStation0 },
-    { id: 1, label: t.storyTabStation1 },
-    { id: 2, label: t.storyTabStation2 },
-    { id: 3, label: t.storyTabStation3 },
-    { id: 4, label: t.storyTabStation4 },
-    { id: 5, label: t.storyTabStation5 },
-    { id: 'MIRROR', label: t.storyTabMirror },
-    { id: 'ROGUELIKE', label: t.storyTabRoguelike }
+  const isDev = snapshot.playMode === 'DEV';
+  const unlockCtx = {
+    isDev,
+    completedTutorialCount: completedTutorials.size,
+    completedEncounters: campaignProgress.completedEncounters
+  };
+  const tabs: Array<{ id: StoryStationTab; label: string; unlocked: boolean }> = [
+    { id: 0, label: t.storyTabStation0, unlocked: isStationUnlocked(0, unlockCtx) },
+    { id: 1, label: t.storyTabStation1, unlocked: isStationUnlocked(1, unlockCtx) },
+    { id: 2, label: t.storyTabStation2, unlocked: isStationUnlocked(2, unlockCtx) },
+    { id: 3, label: t.storyTabStation3, unlocked: isStationUnlocked(3, unlockCtx) },
+    { id: 4, label: t.storyTabStation4, unlocked: isStationUnlocked(4, unlockCtx) },
+    { id: 5, label: t.storyTabStation5, unlocked: isStationUnlocked(5, unlockCtx) },
+    { id: 'MIRROR', label: t.storyTabMirror, unlocked: isStationUnlocked('MIRROR', unlockCtx) },
+    { id: 'ROGUELIKE', label: t.storyTabRoguelike, unlocked: isStationUnlocked('ROGUELIKE', unlockCtx) }
   ];
+
+  useEffect(() => {
+    const activeTab = tabs.find((entry) => entry.id === activeStation);
+    if (activeTab && !activeTab.unlocked) {
+      setActiveStation(0);
+    }
+  }, [activeStation, isDev, completedTutorials.size, campaignProgress.completedEncounters.length]);
 
   return (
     <main class="menu-shell tutorial-hub-shell">
@@ -200,6 +214,10 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
               <span class="reward-chip is-aureas">
                 {progression.aureas} {t.gardenAureasLabel}
               </span>
+              <span class="reward-chip is-gate">
+                {t.gardenNextPackProgress}: {Math.min(progression.aureas, PACK_COST_AUREAS)}/
+                {PACK_COST_AUREAS}
+              </span>
               <button type="button" class="primary-btn" onClick={onOpenMarket}>
                 {t.gardenOpenMarketBtn}
               </button>
@@ -214,10 +232,14 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
               type="button"
               role="tab"
               aria-selected={activeStation === tab.id}
-              class={`story-station-tab ${activeStation === tab.id ? 'is-active' : ''}`}
-              onClick={() => setActiveStation(tab.id)}
+              disabled={!tab.unlocked}
+              title={!tab.unlocked ? t.storyTabLockedHint : undefined}
+              class={`story-station-tab ${activeStation === tab.id ? 'is-active' : ''} ${
+                !tab.unlocked ? 'is-locked' : ''
+              }`}
+              onClick={() => tab.unlocked && setActiveStation(tab.id)}
             >
-              {tab.label}
+              {!tab.unlocked ? `🔒 ${tab.label}` : tab.label}
             </button>
           ))}
         </div>

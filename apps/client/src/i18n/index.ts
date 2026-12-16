@@ -29,6 +29,8 @@ export interface LocaleMessages {
   backToTitle: string;
   selectAvatar: string;
   setDefaultAvatar: string;
+  avatarLockedHint: string;
+  storyTabLockedHint: string;
   profileLabel: string;
   chooseDeck: string;
   aiDeckLabel: string;
@@ -90,6 +92,11 @@ export interface LocaleMessages {
   deckBuilderErrTooFew: (detail: string) => string;
   deckBuilderErrTooMany: (detail: string) => string;
   deckBuilderErrTooManyCopies: (detail: string) => string;
+  deckBuilderErrNotOwned: (detail: string) => string;
+  deckBuilderOwnedLabel: string;
+  deckBuilderGetInMarket: string;
+  deckBuilderLockedTitle: string;
+  deckBuilderLockedDesc: string;
   deckBuilderWarnMissingLevels: (detail: string) => string;
   deckBuilderWarnLowLv1: (detail: string) => string;
   deckBuilderWarnNoAligners: string;
@@ -135,6 +142,10 @@ export interface LocaleMessages {
   marketCraftTitle: string;
   marketCraftBtn: string;
   marketCollectionCount: string;
+  marketFreePackTitle: string;
+  marketFreePackBtn: string;
+  marketChampionProgress: string;
+  gardenNextPackProgress: string;
   storyTabMirror: string;
   mirrorHubTitle: string;
   mirrorHubSubtitle: string;
@@ -161,6 +172,15 @@ export interface LocaleMessages {
   roguelikeNodeElite: string;
   roguelikeNodeSanctuary: string;
   roguelikeNodeBoss: string;
+  playModeLabel: string;
+  playModeHint: string;
+  playModePlayer: string;
+  playModeDev: string;
+  playModeBadgeDev: string;
+  playModePickerTitle: string;
+  playModePickerSubtitle: string;
+  playModePlayerDesc: string;
+  playModeDevDesc: string;
   musicVolumeLabel: string;
   sfxVolumeLabel: string;
   holdToAdvanceHint: string;
@@ -317,6 +337,8 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
       interpolate(raw.deckBuilderErrTooMany ?? enJson.deckBuilderErrTooMany, { detail }),
     deckBuilderErrTooManyCopies: (detail: string) =>
       interpolate(raw.deckBuilderErrTooManyCopies ?? enJson.deckBuilderErrTooManyCopies, { detail }),
+    deckBuilderErrNotOwned: (detail: string) =>
+      interpolate(raw.deckBuilderErrNotOwned ?? enJson.deckBuilderErrNotOwned, { detail }),
     deckBuilderWarnMissingLevels: (detail: string) =>
       interpolate(raw.deckBuilderWarnMissingLevels ?? enJson.deckBuilderWarnMissingLevels, { detail }),
     deckBuilderWarnLowLv1: (detail: string) =>

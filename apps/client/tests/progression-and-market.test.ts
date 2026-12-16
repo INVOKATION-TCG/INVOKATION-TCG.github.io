@@ -7,6 +7,7 @@ import {
   PACK_COST_AUREAS,
   STARTER_AUREAS,
   awardMatchRewards,
+  claimFreeStarterPack,
   clearProgression,
   craftCard,
   isPackUnlocked,
@@ -106,5 +107,29 @@ describe('Tree Garden Hub, XP/Aureas & Merchants Market (#12, #13)', () => {
     if (crafted.ok) {
       expect(crafted.progression.collection['DEMICR0002']).toBe(1);
     }
+  });
+
+  it('grants one-time free 3-card starter pack without spending Aureas and scales Station victory rewards (#62)', () => {
+    const localStorage = createMemoryStorage();
+    vi.stubGlobal('window', { localStorage });
+    clearProgression();
+
+    const before = loadProgression();
+    expect(before.freeStarterPackClaimed).toBe(false);
+
+    const claim = claimFreeStarterPack(77);
+    expect(claim.ok).toBe(true);
+    if (claim.ok) {
+      expect(claim.pulls).toHaveLength(3);
+      expect(claim.progression.aureas).toBe(STARTER_AUREAS);
+      expect(claim.progression.freeStarterPackClaimed).toBe(true);
+    }
+    expect(claimFreeStarterPack(77)).toEqual({ ok: false, error: 'ALREADY_CLAIMED' });
+
+    expect(awardMatchRewards('WIN', 1)).toMatchObject({ xpGained: 120, aureasGained: 30 });
+    expect(awardMatchRewards('WIN', 2)).toMatchObject({ xpGained: 150, aureasGained: 40 });
+    expect(awardMatchRewards('WIN', 3)).toMatchObject({ xpGained: 180, aureasGained: 50 });
+    expect(awardMatchRewards('WIN', 4)).toMatchObject({ xpGained: 200, aureasGained: 55 });
+    expect(awardMatchRewards('WIN', 5)).toMatchObject({ xpGained: 220, aureasGained: 60 });
   });
 });

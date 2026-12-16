@@ -12,7 +12,7 @@ import type { MirrorChallengeId } from '../config/mirror-challenges.js';
 import type { DialogueScene } from '../config/story-dialogues.js';
 import type { TutorialScenarioId } from '../config/tutorial-scenarios.js';
 import type { LocaleCode } from '../i18n/index.js';
-import type { AiPacingSpeed } from './user-preferences.js';
+import type { AiPacingSpeed, AppPlayMode } from './user-preferences.js';
 
 export interface ActiveDialogueState {
   scene: DialogueScene;
@@ -129,6 +129,7 @@ export interface ClientSnapshot {
   selection: InteractionSelectionState;
   aiThinking: boolean;
   aiPacing: AiPacingSpeed;
+  playMode: AppPlayMode | null;
   locale: LocaleCode;
   aiCallout: AiActionCallout | null;
   bluffEnabled: boolean;
@@ -192,6 +193,7 @@ export interface MatchController {
   toggleBluffMode(): void;
   toggleAccessibilityMode(): void;
   setAiPacing(pacing: AiPacingSpeed): void;
+  setPlayMode(mode: AppPlayMode): void;
   setLocale(locale: LocaleCode): void;
   inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
   hoverCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
