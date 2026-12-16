@@ -363,7 +363,6 @@ export function DeckBuilderView({
 
             <div class="deck-builder-grid">
               {filteredCatalog.map((card) => {
-                const loc = getLocalizedCard(card.code, snapshot.locale);
                 const qty = qtyByCode.get(card.code) ?? 0;
                 const owned = isDev ? MAX_COPIES_PER_NAME : progression.collection[card.code] ?? 0;
                 const nameTotal = countByName.get(card.name.trim().toLowerCase()) ?? 0;
@@ -381,21 +380,10 @@ export function DeckBuilderView({
                     <CardFace
                       instance={ctx.instance}
                       view={ctx.view}
+                      compact
                       locale={snapshot.locale}
                       className="deck-builder-thumb-face"
                     />
-                    <div class="deck-builder-tile-meta">
-                      <strong>{loc.name}</strong>
-                      <small>
-                        {card.civilization ?? card.category}
-                        {card.level !== null ? ` · Lv${card.level}` : ''}
-                      </small>
-                      {!isDev && (
-                        <span class={`deck-owned-badge ${owned === 0 ? 'is-empty' : ''}`}>
-                          {t.deckBuilderOwnedLabel}: {owned}/{MAX_COPIES_PER_NAME}
-                        </span>
-                      )}
-                    </div>
                     <div class="deck-builder-tile-controls">
                       {!isDev && owned === 0 && onOpenMarket ? (
                         <button
