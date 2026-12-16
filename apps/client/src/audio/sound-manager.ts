@@ -94,9 +94,6 @@ export function getMusicStageForLevel(highestColumnLevel: number): MusicStage {
 export const DEFAULT_MUSIC_VOLUME = DEFAULT_USER_PREFERENCES.musicVolume;
 export const DEFAULT_SFX_VOLUME = DEFAULT_USER_PREFERENCES.sfxVolume;
 
-const DEFAULT_CROSSFADE_MS = 500;
-const CROSSFADE_STEP_MS = 40;
-
 export class SoundManager {
   private soundApi: PixiSoundInstance | null = null;
   private loadingPromise: Promise<PixiSoundInstance | null> | null = null;
@@ -216,7 +213,7 @@ export class SoundManager {
     if (!contextChanged && this.activeBgmId === nextTrack) return;
 
     const prevTrack = this.activeBgmId;
-    const crossfadeMs = Math.max(0, options?.crossfadeMs ?? DEFAULT_CROSSFADE_MS);
+    void options;
 
     void this.ensureLoaded().then((api) => {
       if (!api || !this.bgmRequested || this.musicVolume <= 0 || this.musicContext !== context) {
