@@ -561,19 +561,6 @@ export function DeckMenu({ snapshot, controller, onBackToTitle }: DeckMenuProps)
                       locale={snapshot.locale}
                     />
                   </div>
-                  <div class="deck-preview-details">
-                    <strong>{activePreviewLoc.name}</strong>
-                    <span class="deck-preview-stats">
-                      {activePreviewDef.category}
-                      {activePreviewDef.level !== null ? ` · Lv${activePreviewDef.level}` : ''}
-                      {activePreviewDef.force !== null ? ` · ${activePreviewDef.force}F` : ''}
-                      {activePreviewDef.heroType ? ` · ${activePreviewDef.heroType}` : ''}
-                      {activePreviewDef.civilization
-                        ? ` · ${activePreviewDef.civilization}`
-                        : ''}
-                      {activePreviewDef.isPermanent ? ' · Permanent' : ''}
-                    </span>
-                  </div>
                 </aside>
               )}
             </div>
