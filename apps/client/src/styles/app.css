@@ -1859,8 +1859,8 @@ dialog.game-dialog.is-deck-gallery {
   gap: 0.55rem;
   padding: 0;
   border-radius: 12px;
-  border: 1px solid rgba(212, 164, 66, 0.36);
-  background: rgba(16, 13, 9, 0.94);
+  border: none;
+  background: transparent;
 }
 
 .deck-preview-card-frame {
@@ -3897,6 +3897,26 @@ dialog.game-dialog.is-deck-gallery {
   align-items: center;
 }
 
+.deck-builder-filters .ai-pacing-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.deck-builder-filters .ai-pacing-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.6rem;
+}
+
+.deck-filter-cat-icon {
+  inline-size: 18px;
+  block-size: 18px;
+  object-fit: contain;
+  display: block;
+}
+
 .deck-builder-search {
   flex: 1 1 200px;
   padding: 0.45rem 0.7rem;
@@ -3970,6 +3990,7 @@ dialog.game-dialog.is-deck-gallery {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  height: 100%;
   min-height: 0;
   overflow: hidden;
 }
@@ -3981,13 +4002,57 @@ dialog.game-dialog.is-deck-gallery {
   overflow-y: auto;
 }
 
-.deck-builder-sidebar .deck-card-preview {
+.deck-builder-top-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 0.95fr);
+  gap: 1rem;
   flex: 0 0 auto;
-  max-block-size: 46dvh;
+  align-items: stretch;
 }
 
-.deck-builder-sidebar .deck-preview-card-frame {
-  max-block-size: 38dvh;
+.deck-builder-catalog-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.deck-builder-list-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 0;
+  max-block-size: 23dvh;
+}
+
+.deck-builder-list-panel .deck-builder-list {
+  flex: 1 1 auto;
+  min-height: 80px;
+  max-block-size: none;
+  overflow-y: auto;
+}
+
+.deck-builder-bottom-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 0.95fr);
+  gap: 1rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  align-items: stretch;
+}
+
+.deck-builder-bottom-band .deck-card-preview {
+  height: 100%;
+  min-height: 0;
+  justify-content: center;
+}
+
+.deck-builder-bottom-band .deck-preview-card-frame {
+  block-size: 100%;
+  inline-size: auto;
+  aspect-ratio: 1343 / 1875;
+  max-inline-size: 100%;
   margin-inline: auto;
 }
 

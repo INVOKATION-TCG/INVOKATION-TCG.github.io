@@ -9,6 +9,7 @@ import {
 } from '@invokation/engine';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
+import { getCardArtworkUrl } from '../arena/assets.js';
 import { getLocalizedCard, getMessages } from '../i18n/index.js';
 import {
   MAX_COPIES_PER_NAME,
@@ -395,8 +396,8 @@ export function DeckBuilderView({
           </button>
         </header>
 
-        <div class="deck-builder-layout">
-          <section class="deck-builder-catalog">
+        <div class="deck-builder-top-band">
+          <div class="deck-builder-catalog-head">
             <div class="deck-builder-title-block">
               <p class="eyebrow">{t.deckBuilderMapIncluded}</p>
               <h1>{t.deckBuilderTitle}</h1>
@@ -412,89 +413,42 @@ export function DeckBuilderView({
                 onInput={(e) => setSearchQuery(e.currentTarget.value)}
               />
               <div class="ai-pacing-group" role="group">
-                {(['ALL', 'HERO', 'POWER_UP', 'ALIGNER'] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    class={`ai-pacing-btn ${categoryFilter === cat ? 'is-active' : ''}`}
-                    onClick={() => setCategoryFilter(cat)}
-                  >
-                    {cat === 'ALL' ? 'All' : cat === 'POWER_UP' ? 'Power' : cat}
-                  </button>
-                ))}
+                {(['ALL', 'HERO', 'POWER_UP', 'ALIGNER'] as const).map((cat) => {
+                  const iconFile =
+                    cat === 'HERO'
+                      ? 'cat-hero.webp'
+                      : cat === 'POWER_UP'
+                        ? 'cat-powerup.webp'
+                        : cat === 'ALIGNER'
+                          ? 'cat-aligner.webp'
+                          : null;
+                  const label = cat === 'ALL' ? 'All' : cat === 'POWER_UP' ? 'Power' : cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      class={`ai-pacing-btn ${categoryFilter === cat ? 'is-active' : ''}`}
+                      onClick={() => setCategoryFilter(cat)}
+                      title={label}
+                      aria-label={label}
+                    >
+                      {iconFile ? (
+                        <img
+                          src={getCardArtworkUrl(iconFile)}
+                          alt={label}
+                          class="deck-filter-cat-icon"
+                        />
+                      ) : (
+                        'All'
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
+          </div>
 
-            <div class="deck-builder-grid">
-              {filteredCatalog.map((card) => {
-                const qty = qtyByCode.get(card.code) ?? 0;
-                const owned = isDev ? MAX_COPIES_PER_NAME : progression.collection[card.code] ?? 0;
-                const nameTotal = countByName.get(card.name.trim().toLowerCase()) ?? 0;
-                const atLimit = nameTotal >= MAX_COPIES_PER_NAME || (!isDev && qty >= owned);
-                const ctx = createPreviewContext(card.code);
-                return (
-                  <div
-                    key={card.code}
-                    class={`deck-builder-card-tile ${previewCode === card.code ? 'is-focused' : ''} ${
-                      !isDev && owned === 0 ? 'is-unowned' : ''
-                    }`}
-                    onMouseEnter={() => setPreviewCode(card.code)}
-                    onClick={() => setPreviewCode(card.code)}
-                  >
-                    <CardFace
-                      instance={ctx.instance}
-                      view={ctx.view}
-                      compact
-                      locale={snapshot.locale}
-                      className="deck-builder-thumb-face"
-                    />
-                    <div class="deck-builder-tile-controls">
-                      {!isDev && owned === 0 && onOpenMarket ? (
-                        <button
-                          type="button"
-                          class="ghost-btn deck-market-shortcut"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenMarket();
-                          }}
-                        >
-                          {t.deckBuilderGetInMarket}
-                        </button>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            class="ghost-btn"
-                            disabled={qty <= 0}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              adjustCard(card.code, -1);
-                            }}
-                          >
-                            −
-                          </button>
-                          <span>{qty}</span>
-                          <button
-                            type="button"
-                            class="primary-btn"
-                            disabled={atLimit}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              adjustCard(card.code, 1);
-                            }}
-                          >
-                            +
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          <aside class="deck-builder-sidebar">
+          <div class="deck-builder-list-panel">
             <div class="deck-builder-deck-controls">
               <div class="deck-builder-status-row">
                 <strong class="deck-builder-count">
@@ -579,19 +533,89 @@ export function DeckBuilderView({
                 );
               })}
             </ul>
+          </div>
+        </div>
 
-            {previewCtx && previewLoc && (
-              <aside class="deck-card-preview" aria-label={previewLoc.name}>
-                <div class="deck-preview-card-frame">
+        <div class="deck-builder-bottom-band">
+          <div class="deck-builder-grid">
+            {filteredCatalog.map((card) => {
+              const qty = qtyByCode.get(card.code) ?? 0;
+              const owned = isDev ? MAX_COPIES_PER_NAME : progression.collection[card.code] ?? 0;
+              const nameTotal = countByName.get(card.name.trim().toLowerCase()) ?? 0;
+              const atLimit = nameTotal >= MAX_COPIES_PER_NAME || (!isDev && qty >= owned);
+              const ctx = createPreviewContext(card.code);
+              return (
+                <div
+                  key={card.code}
+                  class={`deck-builder-card-tile ${previewCode === card.code ? 'is-focused' : ''} ${
+                    !isDev && owned === 0 ? 'is-unowned' : ''
+                  }`}
+                  onMouseEnter={() => setPreviewCode(card.code)}
+                  onClick={() => setPreviewCode(card.code)}
+                >
                   <CardFace
-                    instance={previewCtx.instance}
-                    view={previewCtx.view}
+                    instance={ctx.instance}
+                    view={ctx.view}
+                    compact
                     locale={snapshot.locale}
+                    className="deck-builder-thumb-face"
                   />
+                  <div class="deck-builder-tile-controls">
+                    {!isDev && owned === 0 && onOpenMarket ? (
+                      <button
+                        type="button"
+                        class="ghost-btn deck-market-shortcut"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenMarket();
+                        }}
+                      >
+                        {t.deckBuilderGetInMarket}
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          class="ghost-btn"
+                          disabled={qty <= 0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            adjustCard(card.code, -1);
+                          }}
+                        >
+                          −
+                        </button>
+                        <span>{qty}</span>
+                        <button
+                          type="button"
+                          class="primary-btn"
+                          disabled={atLimit}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            adjustCard(card.code, 1);
+                          }}
+                        >
+                          +
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </aside>
-            )}
-          </aside>
+              );
+            })}
+          </div>
+
+          {previewCtx && previewLoc && (
+            <aside class="deck-card-preview" aria-label={previewLoc.name}>
+              <div class="deck-preview-card-frame">
+                <CardFace
+                  instance={previewCtx.instance}
+                  view={previewCtx.view}
+                  locale={snapshot.locale}
+                />
+              </div>
+            </aside>
+          )}
         </div>
       </section>
     </main>
