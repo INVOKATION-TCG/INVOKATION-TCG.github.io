@@ -232,53 +232,8 @@ export class SoundManager {
         return;
       }
 
-      const nextSound = api.find(nextTrack) as { isLoaded?: boolean } | undefined;
-      if (!prevTrack || crossfadeMs <= 0 || nextSound?.isLoaded === false) {
-        this.stopAllMusicExcept(api, nextTrack);
-        this.playTrackImmediate(api, nextTrack);
-        return;
-      }
-
-      const prevTargetVol = this.getEffectiveVolume(prevTrack);
-      const nextTargetVol = this.getEffectiveVolume(nextTrack);
-      const totalSteps = Math.max(1, Math.round(crossfadeMs / CROSSFADE_STEP_MS));
-      let step = 0;
-
-      try {
-        this.stopAllMusicExcept(api, prevTrack);
-        if (api.exists(nextTrack)) {
-          api.volume(nextTrack, 0);
-        }
-        api.play(nextTrack, { loop: true, speed: this.getContextSpeed(), volume: 0 });
-        this.activeBgmId = nextTrack;
-      } catch {
-        this.stopAllMusicExcept(api, nextTrack);
-        this.playTrackImmediate(api, nextTrack);
-        return;
-      }
-
-      this.crossfadeTimer = setInterval(() => {
-        if (!this.bgmRequested || this.musicContext !== context) {
-          this.clearCrossfadeTimer();
-          return;
-        }
-        step++;
-        const progress = Math.min(1, step / totalSteps);
-        try {
-          if (api.exists(prevTrack)) {
-            api.volume(prevTrack, prevTargetVol * (1 - progress));
-          }
-          if (api.exists(nextTrack)) {
-            api.volume(nextTrack, nextTargetVol * progress);
-          }
-          if (progress >= 1) {
-            api.stop(prevTrack);
-            this.clearCrossfadeTimer();
-          }
-        } catch {
-          this.clearCrossfadeTimer();
-        }
-      }, CROSSFADE_STEP_MS);
+      this.stopAllMusicExcept(api, nextTrack);
+      this.playTrackImmediate(api, nextTrack);
     });
   }
 

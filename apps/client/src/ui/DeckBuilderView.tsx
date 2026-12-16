@@ -273,6 +273,7 @@ export function DeckBuilderView({
   };
 
   const previewCtx = previewCode ? createPreviewContext(previewCode) : null;
+  const previewDef = previewCode ? getCardDefinition(previewCode) : null;
   const previewLoc = previewCode ? getLocalizedCard(previewCode, snapshot.locale) : null;
 
   if (!isDev && !station0Completed) {
@@ -431,19 +432,27 @@ export function DeckBuilderView({
           </section>
 
           <aside class="deck-builder-sidebar">
-            {previewCtx && previewLoc && (
-              <div class="deck-builder-preview">
-                <CardFace
-                  instance={previewCtx.instance}
-                  view={previewCtx.view}
-                  locale={snapshot.locale}
-                  className="deck-builder-preview-face"
-                />
-                <div class="deck-builder-preview-copy">
-                  <strong>{previewLoc.name}</strong>
-                  <p>{previewLoc.text}</p>
+            {previewCtx && previewDef && previewLoc && (
+              <aside class="deck-card-preview" aria-label={previewLoc.name}>
+                <div class="deck-preview-card-frame">
+                  <CardFace
+                    instance={previewCtx.instance}
+                    view={previewCtx.view}
+                    locale={snapshot.locale}
+                  />
                 </div>
-              </div>
+                <div class="deck-preview-details">
+                  <strong>{previewLoc.name}</strong>
+                  <span class="deck-preview-stats">
+                    {previewDef.category}
+                    {previewDef.level !== null ? ` · Lv${previewDef.level}` : ''}
+                    {previewDef.force !== null ? ` · ${previewDef.force}F` : ''}
+                    {previewDef.heroType ? ` · ${previewDef.heroType}` : ''}
+                    {previewDef.civilization ? ` · ${previewDef.civilization}` : ''}
+                    {previewDef.isPermanent ? ' · Permanent' : ''}
+                  </span>
+                </div>
+              </aside>
             )}
 
             <div class="deck-builder-deck-controls">
