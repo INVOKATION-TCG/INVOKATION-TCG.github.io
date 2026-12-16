@@ -261,6 +261,25 @@ export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory, 
                 ))}
               </div>
             </div>
+
+            <div class="title-setting-row">
+              <div>
+                <strong>{t.resetProgressLabel}</strong>
+                <small>{t.resetProgressHint}</small>
+              </div>
+              <button
+                type="button"
+                class="danger-btn"
+                onClick={() => {
+                  if (window.confirm(t.resetProgressConfirm)) {
+                    setSettingsOpen(false);
+                    controller.resetPlayerProgress();
+                  }
+                }}
+              >
+                {t.resetProgressBtn}
+              </button>
+            </div>
           </div>
         </div>
       </dialog>

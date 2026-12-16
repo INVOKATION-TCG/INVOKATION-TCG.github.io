@@ -183,9 +183,11 @@ export function saveUserPreferences(
   const current = loadUserPreferences(validDeckIds);
   const next: UserPreferences = {
     playMode:
-      patch.playMode !== undefined
-        ? sanitizePlayMode(patch.playMode, current.playMode)
-        : current.playMode,
+      patch.playMode === null
+        ? null
+        : patch.playMode !== undefined
+          ? sanitizePlayMode(patch.playMode, current.playMode)
+          : current.playMode,
     accessibilityEnabled:
       typeof patch.accessibilityEnabled === 'boolean'
         ? patch.accessibilityEnabled

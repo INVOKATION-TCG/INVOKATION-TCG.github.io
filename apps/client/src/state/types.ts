@@ -194,6 +194,7 @@ export interface MatchController {
   toggleAccessibilityMode(): void;
   setAiPacing(pacing: AiPacingSpeed): void;
   setPlayMode(mode: AppPlayMode): void;
+  resetPlayerProgress(): void;
   setLocale(locale: LocaleCode): void;
   inspectCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;
   hoverCard(cardInstanceId: string | null, anchor?: ScreenAnchor | null): void;

@@ -336,5 +336,9 @@
   "playModePickerTitle": "Choose Your Experience",
   "playModePickerSubtitle": "You can switch anytime in Settings. DEV Sandbox never overwrites your Player progression.",
   "playModePlayerDesc": "Start from zero, earn XP & Aureas, open 3-card packs, and unlock stations & rivals gradually.",
-  "playModeDevDesc": "All decks, stations, and the AI Hand Inspector unlocked immediately for testing and balance."
+  "playModeDevDesc": "All decks, stations, and the AI Hand Inspector unlocked immediately for testing and balance.",
+  "resetProgressLabel": "Reset Progress",
+  "resetProgressHint": "Clear XP, Aureas, collection, story stations, and custom decks to start fresh.",
+  "resetProgressBtn": "Reset All",
+  "resetProgressConfirm": "Reset all saved Player progression, collection, and story unlocks?"
 }

@@ -181,6 +181,10 @@ export interface LocaleMessages {
   playModePickerSubtitle: string;
   playModePlayerDesc: string;
   playModeDevDesc: string;
+  resetProgressLabel: string;
+  resetProgressHint: string;
+  resetProgressBtn: string;
+  resetProgressConfirm: string;
   musicVolumeLabel: string;
   sfxVolumeLabel: string;
   holdToAdvanceHint: string;

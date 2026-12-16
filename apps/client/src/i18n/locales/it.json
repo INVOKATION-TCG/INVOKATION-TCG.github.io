@@ -336,5 +336,9 @@
   "playModePickerTitle": "Scegli la Tua Modalità",
   "playModePickerSubtitle": "Puoi cambiare quando vuoi dalle Impostazioni. La modalità DEV non altera i progressi da Giocatore.",
   "playModePlayerDesc": "Parti da zero, guadagna XP e Auree, apri bustine da 3 carte e sblocca stazioni e rivali passo dopo passo.",
-  "playModeDevDesc": "Tutti i mazzi, stazioni e l'ispettore mano IA attivi fin da subito per test e bilanciamento."
+  "playModeDevDesc": "Tutti i mazzi, stazioni e l'ispettore mano IA attivi fin da subito per test e bilanciamento.",
+  "resetProgressLabel": "Azzera Progressi",
+  "resetProgressHint": "Cancella XP, Auree, collezione, storia e mazzi salvati per ripartire da zero.",
+  "resetProgressBtn": "Azzera Tutto",
+  "resetProgressConfirm": "Azzerare tutti i progressi salvati da Giocatore (collezione, storia e mazzi)?"
 }

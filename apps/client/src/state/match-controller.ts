@@ -29,18 +29,19 @@ import { getDialogueSceneById, getPreMatchDialogueForDeck } from '../config/stor
 import { getTutorialScenarioById, type TutorialScenarioId } from '../config/tutorial-scenarios.js';
 import { APP_VERSION } from '../config/version.js';
 import { getLocalizedCard, getMessages, setActiveLocale, type LocaleCode } from '../i18n/index.js';
-import { recordCampaignVictory } from './campaign-progress.js';
-import { hasSeenDialogue, markDialogueSeen } from './dialogue-progress.js';
-import { getCustomDeckById, loadCustomDecks, toDeckRecipe } from './deck-builder.js';
-import { markMirrorChallengeSolved } from './mirror-progress.js';
-import { awardMatchRewards } from './progression.js';
+import { clearCampaignProgress, recordCampaignVictory } from './campaign-progress.js';
+import { clearSeenDialogues, hasSeenDialogue, markDialogueSeen } from './dialogue-progress.js';
+import { CUSTOM_DECKS_STORAGE_KEY, getCustomDeckById, loadCustomDecks, toDeckRecipe } from './deck-builder.js';
+import { clearMirrorChallenges, markMirrorChallengeSolved } from './mirror-progress.js';
+import { awardMatchRewards, clearProgression } from './progression.js';
 import {
+  clearRoguelikeRun,
   getAvailableNextNodeIds,
   loadRoguelikeRun,
   recordRoguelikeDuelResult,
   resolveSanctuaryNode
 } from './roguelike-progress.js';
-import { markTutorialCompleted } from './tutorial-progress.js';
+import { clearTutorialProgress, markTutorialCompleted } from './tutorial-progress.js';
 import {
   loadUserPreferences,
   saveUserPreferences,
@@ -646,6 +647,40 @@ export class ClientMatchController implements MatchController {
         !devRevealAiHand && this.snapshot.selection.kind === 'DEV_AI_HAND'
           ? { kind: 'IDLE' }
           : this.snapshot.selection
+    });
+  }
+
+  resetPlayerProgress(): void {
+    clearProgression();
+    clearCampaignProgress();
+    clearTutorialProgress();
+    clearMirrorChallenges();
+    clearRoguelikeRun();
+    clearSeenDialogues();
+    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      try {
+        window.localStorage.removeItem(CUSTOM_DECKS_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    saveUserPreferences(
+      {
+        playMode: null,
+        devRevealAiHand: false,
+        selectedPlayerDeckId: 'mages-wisdom',
+        selectedAiDeckId: 'gladiators-heart'
+      },
+      this.validDeckIds
+    );
+    this.emit({
+      playMode: null,
+      devRevealAiHand: false,
+      selectedPlayerDeckId: 'mages-wisdom',
+      selectedAiDeckId: 'gladiators-heart',
+      lastMatchRewards: null,
+      devAiHandIds: [],
+      devAiCards: {}
     });
   }
 

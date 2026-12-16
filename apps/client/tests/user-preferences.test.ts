@@ -188,4 +188,19 @@ describe('UserPreferences persistence', () => {
     expect(loadSolvedMirrorChallenges().has('mirror_1_discontinuous')).toBe(false);
     controller.dispose();
   });
+
+  it('resets all player progression and returns playMode to null via resetPlayerProgress()', () => {
+    const localStorage = createMemoryStorage();
+    vi.stubGlobal('window', { localStorage, location: { search: '' } });
+
+    const controller = new ClientMatchController({ aiDelayMs: 0 });
+    controller.setPlayMode('PLAYER');
+    controller.setDeckSelection('amazonica-force', 'demian-crimson-pact');
+    controller.resetPlayerProgress();
+
+    expect(controller.getSnapshot().playMode).toBeNull();
+    expect(controller.getSnapshot().selectedPlayerDeckId).toBe('mages-wisdom');
+    expect(loadUserPreferences().playMode).toBeNull();
+    controller.dispose();
+  });
 });

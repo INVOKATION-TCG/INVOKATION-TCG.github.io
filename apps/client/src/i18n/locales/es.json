@@ -336,5 +336,9 @@
   "playModePickerTitle": "Elige tu Modo de Juego",
   "playModePickerSubtitle": "Puedes cambiarlo cuando quieras en Opciones. El Modo DEV no contamina tu progreso real de Jugador.",
   "playModePlayerDesc": "Empieza desde cero, gana XP y Áureas, abre sobres de 3 cartas y desbloquea estaciones y rivales poco a poco.",
-  "playModeDevDesc": "Todos los mazos, estaciones y el visor de mano de la IA habilitados desde el inicio para testeo y balance."
+  "playModeDevDesc": "Todos los mazos, estaciones y el visor de mano de la IA habilitados desde el inicio para testeo y balance.",
+  "resetProgressLabel": "Reiniciar Progreso",
+  "resetProgressHint": "Borra XP, Áureas, colección, campaña y mazos guardados para empezar de cero.",
+  "resetProgressBtn": "Reiniciar Todo",
+  "resetProgressConfirm": "¿Reiniciar todo el progreso guardado de Jugador (colección, campaña y mazos)?"
 }
