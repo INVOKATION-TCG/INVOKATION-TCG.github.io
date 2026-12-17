@@ -112,7 +112,15 @@ export interface EffectTargets {
 export interface PendingTriggerPrompt {
   id: string;
   playerId: PlayerId;
-  kind: 'DISCARD_FROM_HAND' | 'ADD_FROM_DECK' | 'INVOKE_FROM_DECK' | 'OPTIONAL_DRAW';
+  kind:
+    | 'DISCARD_FROM_HAND'
+    | 'ADD_FROM_DECK'
+    | 'INVOKE_FROM_DECK'
+    | 'OPTIONAL_DRAW'
+    | 'ADD_FROM_ARK'
+    | 'SHUFFLE_FROM_ARK'
+    | 'REORDER_TOP_DECK'
+    | 'OPTIONAL_REROLL';
   sourceCode: string;
   sourceInstanceId?: string;
   optional: boolean;
@@ -124,6 +132,9 @@ export interface PendingTriggerPrompt {
   maxLevelExclusive?: number;
   subjectToDice?: boolean;
   drawCountOnAccept?: number;
+  drawAfterCount?: number;
+  topDeckIds?: string[];
+  topDeckCount?: number;
   triggerMerchantDrawOnDiscard?: boolean;
   shuffleDeckOnFinish?: boolean;
   promptLabel: string;

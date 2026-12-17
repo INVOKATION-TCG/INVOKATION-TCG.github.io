@@ -713,6 +713,17 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
         if (view.self.deck.length >= 1) {
           moves.push({ move: { type: 'RESOLVE_PENDING_PROMPT' }, label: prompt.promptLabel });
         }
+      } else if (prompt.kind === 'OPTIONAL_REROLL') {
+        moves.push({ move: { type: 'RESOLVE_PENDING_PROMPT' }, label: prompt.promptLabel });
+      } else if (prompt.kind === 'REORDER_TOP_DECK') {
+        for (const id of prompt.topDeckIds ?? []) {
+          const inst = view.searchableDeckCards[id] ?? view.visibleCards[id];
+          const labelName = inst ? getCardDefinition(inst.definitionCode).name : id;
+          moves.push({
+            move: { type: 'RESOLVE_PENDING_PROMPT', cardInstanceId: id },
+            label: `${prompt.promptLabel} → ${labelName}`
+          });
+        }
       } else if (prompt.kind === 'DISCARD_FROM_HAND') {
         const sorted = [...view.self.hand].sort(
           (a, b) => evaluateKeepPriority(view, a, true) - evaluateKeepPriority(view, b, true)
@@ -733,6 +744,17 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
           if (prompt.filterGladiatorNonAdarma && (!def.name.includes('Gladiator') || def.code === 'GLHEIT0028')) continue;
           if (prompt.filterAmazonicaHero && (def.category !== 'HERO' || !def.name.includes('Amazonica'))) continue;
           if (prompt.maxLevelExclusive !== undefined && (def.level === null || def.level >= prompt.maxLevelExclusive)) continue;
+          moves.push({
+            move: { type: 'RESOLVE_PENDING_PROMPT', cardInstanceId: id },
+            label: `${prompt.promptLabel} → ${def.name}`
+          });
+        }
+      } else if (prompt.kind === 'ADD_FROM_ARK' || prompt.kind === 'SHUFFLE_FROM_ARK') {
+        for (const id of view.self.ark) {
+          const inst = view.visibleCards[id];
+          if (!inst) continue;
+          const def = getCardDefinition(inst.definitionCode);
+          if (prompt.kind === 'ADD_FROM_ARK' && prompt.filterHeroOnly && def.category !== 'HERO') continue;
           moves.push({
             move: { type: 'RESOLVE_PENDING_PROMPT', cardInstanceId: id },
             label: `${prompt.promptLabel} → ${def.name}`

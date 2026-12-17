@@ -8,7 +8,8 @@ import type {
 } from '../types.js';
 import { pushTop, removeById, shuffleSeeded, topOf } from './collections.js';
 import { canInvokeIntoColumn, placeHeroIntoColumn } from './columns.js';
-import { sendToOwnerArk } from './ownership.js';
+import { rollTurnDice } from './dice.js';
+import { sendToOwnerArk, shuffleIntoOwnerDeck } from './ownership.js';
 import { drawCardsWithDeckOutCheck } from './phases.js';
 
 export function enqueuePendingPrompt(
@@ -182,6 +183,19 @@ export function getPromptCandidateCards(
       return true;
     });
   }
+  if (prompt.kind === 'ADD_FROM_ARK') {
+    return p.ark.filter((id) => {
+      const def = getCardDefinition(state.cards[id]!.definitionCode);
+      if (prompt.filterHeroOnly && def.category !== 'HERO') return false;
+      return true;
+    });
+  }
+  if (prompt.kind === 'SHUFFLE_FROM_ARK') {
+    return p.ark.slice();
+  }
+  if (prompt.kind === 'REORDER_TOP_DECK') {
+    return prompt.topDeckIds ? prompt.topDeckIds.slice() : [];
+  }
   if (prompt.kind === 'INVOKE_FROM_DECK') {
     return p.deck.filter((id) => {
       const def = getCardDefinition(state.cards[id]!.definitionCode);
@@ -278,6 +292,55 @@ export function resolveHeadPendingPrompt(
     return activatePendingPromptWindowIfNeeded(next);
   }
 
+  if (head.kind === 'OPTIONAL_REROLL') {
+    next = rollTurnDice(next);
+    const nextCount = head.remainingCount - 1;
+    const updatedQueue =
+      nextCount > 0
+        ? [{ ...head, remainingCount: nextCount }, ...next.pendingPrompts.slice(1)]
+        : next.pendingPrompts.slice(1);
+    next = { ...next, pendingPrompts: updatedQueue };
+    return activatePendingPromptWindowIfNeeded(next);
+  }
+
+  if (head.kind === 'REORDER_TOP_DECK') {
+    const chosenId = choice.cardInstanceId;
+    const remainingIds = head.topDeckIds ?? [];
+    if (!chosenId || !remainingIds.includes(chosenId)) {
+      throw new Error('Invalid card choice for REORDER_TOP_DECK');
+    }
+    const p = next.players[playerId];
+    const topCount = head.topDeckCount ?? remainingIds.length;
+    const insertAt = Math.max(0, topCount - head.remainingCount);
+    const deckWithout = removeById(p.deck, chosenId);
+    const updatedDeck = [
+      ...deckWithout.slice(0, insertAt),
+      chosenId,
+      ...deckWithout.slice(insertAt)
+    ];
+    next = {
+      ...next,
+      players: {
+        ...next.players,
+        [playerId]: {
+          ...p,
+          deck: updatedDeck
+        }
+      }
+    };
+    const nextRemainingIds = removeById(remainingIds, chosenId);
+    const nextCount = head.remainingCount - 1;
+    const updatedQueue =
+      nextCount > 0 && nextRemainingIds.length > 0
+        ? [
+            { ...head, remainingCount: nextCount, topDeckIds: nextRemainingIds },
+            ...next.pendingPrompts.slice(1)
+          ]
+        : next.pendingPrompts.slice(1);
+    next = { ...next, pendingPrompts: updatedQueue };
+    return activatePendingPromptWindowIfNeeded(next);
+  }
+
   const candidates = getPromptCandidateCards(next, head);
   const chosenId = choice.cardInstanceId;
   if (!chosenId || !candidates.includes(chosenId)) {
@@ -339,6 +402,42 @@ export function resolveHeadPendingPrompt(
           : next.nextTurnFlags
     };
     const nextCount = head.remainingCount - 1;
+    const updatedQueue =
+      nextCount > 0
+        ? [{ ...head, remainingCount: nextCount }, ...next.pendingPrompts.slice(1)]
+        : next.pendingPrompts.slice(1);
+    next = { ...next, pendingPrompts: updatedQueue };
+    return activatePendingPromptWindowIfNeeded(next);
+  }
+
+  if (head.kind === 'ADD_FROM_ARK') {
+    const p = next.players[playerId];
+    next = {
+      ...next,
+      players: {
+        ...next.players,
+        [playerId]: {
+          ...p,
+          ark: removeById(p.ark, chosenId),
+          hand: pushTop(p.hand, chosenId)
+        }
+      }
+    };
+    const nextCount = head.remainingCount - 1;
+    const updatedQueue =
+      nextCount > 0
+        ? [{ ...head, remainingCount: nextCount }, ...next.pendingPrompts.slice(1)]
+        : next.pendingPrompts.slice(1);
+    next = { ...next, pendingPrompts: updatedQueue };
+    return activatePendingPromptWindowIfNeeded(next);
+  }
+
+  if (head.kind === 'SHUFFLE_FROM_ARK') {
+    next = shuffleIntoOwnerDeck(next, [chosenId]);
+    const nextCount = head.remainingCount - 1;
+    if (nextCount <= 0 && head.drawAfterCount && head.drawAfterCount > 0) {
+      next = drawCardsWithDeckOutCheck(next, playerId, head.drawAfterCount);
+    }
     const updatedQueue =
       nextCount > 0
         ? [{ ...head, remainingCount: nextCount }, ...next.pendingPrompts.slice(1)]

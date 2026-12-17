@@ -231,7 +231,7 @@ dialog.game-dialog {
   background: rgba(22, 18, 13, 0.88);
 }
 
-.title-setting-row > div {
+.title-setting-row>div {
   display: flex;
   flex-direction: column;
   gap: 0.12rem;
@@ -252,17 +252,20 @@ dialog.game-dialog {
   .title-screen {
     padding: 0.5rem 0.9rem 0.85rem;
   }
+
   .title-nav-panel {
     inline-size: min(560px, 92dvw);
     grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 0.6rem;
     gap: 0.45rem;
   }
+
   .title-mode-btn {
     min-block-size: 40px;
     padding: 0.35rem 0.55rem;
     font-size: 0.78rem;
   }
+
   .title-mode-btn.is-featured {
     min-block-size: 42px;
     font-size: 0.86rem;
@@ -498,10 +501,12 @@ dialog.game-dialog.is-avatar-picker {
   .avatar-picker-layout {
     grid-template-columns: 1fr;
   }
+
   .avatar-showcase {
     order: -1;
     min-block-size: 210px;
   }
+
   .avatar-medallion-grid {
     max-block-size: 32dvh;
   }
@@ -1767,6 +1772,11 @@ dialog.game-dialog.is-deck-gallery {
   overflow: hidden;
 }
 
+.deck-gallery-dialog {
+  inline-size: min(94vw, 1320px);
+  max-inline-size: min(94vw, 1320px);
+}
+
 .deck-gallery-shell {
   padding: 1rem;
   display: flex;
@@ -1777,9 +1787,9 @@ dialog.game-dialog.is-deck-gallery {
 
 .deck-gallery-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(230px, 32vw, 340px);
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 34vw, 460px);
   gap: 1rem;
-  align-items: start;
+  align-items: stretch;
   min-block-size: 0;
 }
 
@@ -1801,8 +1811,7 @@ dialog.game-dialog.is-deck-gallery {
   gap: 0.3rem;
   padding: 0.32rem;
   border-radius: 9px;
-  border: 1.5px solid var(--panel-border);
-  background: rgba(22, 18, 13, 0.92);
+  background: transparent;
   color: var(--text-main);
   cursor: pointer;
   transition: transform 110ms ease, border-color 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
@@ -1811,9 +1820,6 @@ dialog.game-dialog.is-deck-gallery {
 .deck-thumb-btn:hover,
 .deck-thumb-btn:focus-visible,
 .deck-thumb-btn.is-active {
-  border-color: var(--gold-bright);
-  background: rgba(212, 164, 66, 0.16);
-  box-shadow: 0 0 16px rgba(212, 164, 66, 0.28);
   transform: translateY(-1px);
   outline: none;
 }
@@ -1871,6 +1877,18 @@ dialog.game-dialog.is-deck-gallery {
   box-shadow:
     0 14px 34px rgba(0, 0, 0, 0.8),
     0 0 0 1.5px rgba(212, 164, 66, 0.55);
+}
+
+.deck-gallery-layout .deck-card-preview {
+  block-size: 100%;
+  justify-content: center;
+}
+
+.deck-gallery-layout .deck-preview-card-frame {
+  block-size: 100%;
+  max-block-size: calc(88dvh - 115px);
+  inline-size: auto;
+  max-inline-size: 100%;
 }
 
 .deck-preview-details {

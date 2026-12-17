@@ -1494,29 +1494,17 @@ export const HERO_HANDLERS: CardEffectHandler[] = [
       const topCount = Math.min(5, p.deck.length);
       if (topCount < 2) return next;
       const topCards = p.deck.slice(0, topCount);
-      const declaredCodes = new Set(
-        getAlphaHeroesOf(next, pid)
-          .map((id) => next.cards[id]?.declaredCardCode)
-          .filter((c): c is string => Boolean(c))
-      );
-      const scoreCard = (id: string): number => {
-        const d = getCardDefinition(next.cards[id]!.definitionCode);
-        if (declaredCodes.has(d.code)) return 100;
-        if (d.category === 'HERO' && d.level !== null && d.level <= 3) return 50 - d.level;
-        if (d.category === 'POWER_UP') return 35;
-        return 10;
-      };
-      const reordered = [...topCards].sort((a, b) => scoreCard(b) - scoreCard(a));
-      return {
-        ...next,
-        players: {
-          ...next.players,
-          [pid]: {
-            ...p,
-            deck: [...reordered, ...p.deck.slice(topCount)]
-          }
-        }
-      };
+      return enqueuePendingPrompt(next, {
+        playerId: pid,
+        kind: 'REORDER_TOP_DECK',
+        sourceCode: 'DEMICR0009',
+        sourceInstanceId: entry.sourceInstanceId,
+        optional: false,
+        remainingCount: topCount,
+        topDeckIds: topCards,
+        topDeckCount: topCount,
+        promptLabel: `Astronomer of Dendera: Choose card order for top ${topCount} of your deck`
+      });
     }
   },
   {

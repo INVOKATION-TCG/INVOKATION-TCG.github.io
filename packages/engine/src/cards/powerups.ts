@@ -10,7 +10,7 @@ import {
   placeHeroIntoColumn,
   recomputeAuras
 } from '../core/columns.js';
-import { returnToOwnerHand, sendToOwnerArk, shuffleIntoOwnerDeck } from '../core/ownership.js';
+import { sendToOwnerArk, shuffleIntoOwnerDeck } from '../core/ownership.js';
 import {
   drawCardsWithDeckOutCheck,
   moveCardFromHandToDeckAndShuffle
@@ -1764,11 +1764,15 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
         (id) => getCardDefinition(next.cards[id]!.definitionCode).category === 'HERO'
       );
       if (arkHeroes.length === 0) return next;
-      const picked =
-        entry.targets.targetCardInstanceId && arkHeroes.includes(entry.targets.targetCardInstanceId)
-          ? entry.targets.targetCardInstanceId
-          : arkHeroes[arkHeroes.length - 1]!;
-      return returnToOwnerHand(next, picked, pid);
+      return enqueuePendingPrompt(next, {
+        playerId: pid,
+        kind: 'ADD_FROM_ARK',
+        sourceCode: 'DEMICR0017',
+        optional: false,
+        remainingCount: 1,
+        filterHeroOnly: true,
+        promptLabel: 'Scribe of the Heka: Choose 1 Hero from your Ark to add to your hand'
+      });
     }
   },
   {
@@ -1798,14 +1802,19 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
       const p2Len = next.players.p2.ark.length;
       if (p1Len === p2Len) return next;
       const leader: PlayerId = p1Len > p2Len ? 'p1' : 'p2';
-      const count = Math.floor(Math.abs(p1Len - p2Len) / 2);
-      for (let i = 0; i < count; i++) {
-        const ark = next.players[leader].ark;
-        const pick = ark[ark.length - 1];
-        if (!pick) break;
-        next = returnToOwnerHand(next, pick, leader);
-      }
-      return next;
+      const count = Math.min(
+        Math.floor(Math.abs(p1Len - p2Len) / 2),
+        next.players[leader].ark.length
+      );
+      if (count <= 0) return next;
+      return enqueuePendingPrompt(next, {
+        playerId: leader,
+        kind: 'ADD_FROM_ARK',
+        sourceCode: 'DEMICR0020',
+        optional: false,
+        remainingCount: count,
+        promptLabel: `Judgment of the Feather: Choose ${count} card(s) from your Ark to add to your hand`
+      });
     }
   },
   {
@@ -1830,9 +1839,15 @@ export const POWERUP_HANDLERS: CardEffectHandler[] = [
       let next = discardCardByEffect(state, discardId);
       const ark = next.players[pid].ark;
       if (ark.length < 4) return next;
-      const picks = ark.slice(0, 4);
-      next = shuffleIntoOwnerDeck(next, picks);
-      return drawCardsWithDeckOutCheck(next, pid, 2);
+      return enqueuePendingPrompt(next, {
+        playerId: pid,
+        kind: 'SHUFFLE_FROM_ARK',
+        sourceCode: 'DEMICR0022',
+        optional: false,
+        remainingCount: 4,
+        drawAfterCount: 2,
+        promptLabel: 'Caravan of the Nile: Choose 4 cards from your Ark to shuffle into your deck'
+      });
     }
   },
   {

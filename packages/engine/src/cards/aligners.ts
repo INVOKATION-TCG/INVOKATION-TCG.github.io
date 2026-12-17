@@ -1,8 +1,8 @@
-import { alignDie, canFlipDie, flipDie, rollTurnDice, setDieValue } from '../core/dice.js';
+import { alignDie, canFlipDie, flipDie, setDieValue } from '../core/dice.js';
 import { getCardDefinition } from '../data/catalog.js';
 import { sendToOwnerArk, shuffleIntoOwnerDeck } from '../core/ownership.js';
 import { drawCardsWithDeckOutCheck } from '../core/phases.js';
-import { discardCardByEffect } from '../core/prompts.js';
+import { discardCardByEffect, enqueuePendingPrompt } from '../core/prompts.js';
 import type { EffectTargets, MatchState } from '../types.js';
 import type { CardEffectHandler } from './registry.js';
 
@@ -373,14 +373,14 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
       const ark = state.players[pid].ark;
       if (ark.length === 0) return state;
       let next = shuffleIntoOwnerDeck(state, ark);
-      const isOwnTurn = next.turnPlayer === pid;
-      for (let i = 0; i < 3; i++) {
-        next = rollTurnDice(next);
-        const goodForSelf = next.dice.blueValue >= 4 && next.dice.redValue <= 3;
-        const badForOpp = next.dice.blueValue <= 2 || next.dice.redValue >= 5;
-        if ((isOwnTurn && goodForSelf) || (!isOwnTurn && badForOpp)) break;
-      }
-      return next;
+      return enqueuePendingPrompt(next, {
+        playerId: pid,
+        kind: 'OPTIONAL_REROLL',
+        sourceCode: 'DEMICR0024',
+        optional: true,
+        remainingCount: 3,
+        promptLabel: 'Restoration of Maat: Reroll turn player dice? (up to 3 times)'
+      });
     }
   }
 ];
