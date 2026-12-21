@@ -21,9 +21,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station0_intro',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 0 · The Tree Sanctuary',
+      en: 'Season 0 · The Tree Sanctuary',
       es: 'Estación 0 · Santuario del Árbol',
-      it: 'Stazione 0 · Santuario dell’Albero'
+      it: 'Stagione 0 · Santuario dell’Albero'
     },
     lines: [
       {
@@ -69,9 +69,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station0_tut1',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 0 · Lesson 1: Columns & Victory',
+      en: 'Season 0 · Lesson 1: Columns & Victory',
       es: 'Estación 0 · Lección 1: Columnas y Victoria',
-      it: 'Stazione 0 · Lezione 1: Colonne e Vittoria'
+      it: 'Stagione 0 · Lezione 1: Colonne e Vittoria'
     },
     lines: [
       {
@@ -90,9 +90,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station0_tut2',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 0 · Lesson 2: Dice & Aligners',
+      en: 'Season 0 · Lesson 2: Dice & Aligners',
       es: 'Estación 0 · Lección 2: Dados y Alineadores',
-      it: 'Stazione 0 · Lezione 2: Dadi e Allineatori'
+      it: 'Stagione 0 · Lezione 2: Dadi e Allineatori'
     },
     lines: [
       {
@@ -111,9 +111,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station0_tut3',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 0 · Lesson 3: Power-ups & LIFO',
+      en: 'Season 0 · Lesson 3: Power-ups & LIFO',
       es: 'Estación 0 · Lección 3: Potenciadores y Secuencias',
-      it: 'Stazione 0 · Lezione 3: Potenziamenti e Sequenze'
+      it: 'Stagione 0 · Lezione 3: Potenziamenti e Sequenze'
     },
     lines: [
       {
@@ -132,9 +132,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station0_tut4',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: "Station 0 · Lesson 4: The Hero's Map",
+      en: "Season 0 · Lesson 4: The Hero's Map",
       es: 'Estación 0 · Lección 4: El Mapa del Héroe',
-      it: "Stazione 0 · Lezione 4: La Mappa dell'Eroe"
+      it: "Stagione 0 · Lezione 4: La Mappa dell'Eroe"
     },
     lines: [
       {
@@ -153,9 +153,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station1_carl_pre',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: "Station 1 · Carl's House",
+      en: "Season 1 · Carl's House",
       es: 'Estación 1 · Casa de Carl',
-      it: 'Stazione 1 · Casa di Carl'
+      it: 'Stagione 1 · Casa di Carl'
     },
     lines: [
       {
@@ -183,9 +183,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station1_carl_post',
     timing: 'POST_MATCH',
     stageLabel: {
-      en: "Station 1 · Carl's House",
+      en: "Season 1 · Carl's House",
       es: 'Estación 1 · Casa de Carl',
-      it: 'Stazione 1 · Casa di Carl'
+      it: 'Stagione 1 · Casa di Carl'
     },
     lines: [
       {
@@ -204,9 +204,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station1_renn_pre',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: "Station 1 · Carl's House",
+      en: "Season 1 · Carl's House",
       es: 'Estación 1 · Casa de Carl',
-      it: 'Stazione 1 · Casa di Carl'
+      it: 'Stagione 1 · Casa di Carl'
     },
     lines: [
       {
@@ -225,9 +225,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station1_renn_post',
     timing: 'POST_MATCH',
     stageLabel: {
-      en: "Station 1 · Carl's House",
+      en: "Season 1 · Carl's House",
       es: 'Estación 1 · Casa de Carl',
-      it: 'Stazione 1 · Casa di Carl'
+      it: 'Stagione 1 · Casa di Carl'
     },
     lines: [
       {
@@ -246,9 +246,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station2_takeshi_pre',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 2 · Now or Never! Tournament',
+      en: 'Season 2 · Now or Never! Tournament',
       es: 'Estación 2 · Torneo Now or Never!',
-      it: 'Stazione 2 · Torneo Now or Never!'
+      it: 'Stagione 2 · Torneo Now or Never!'
     },
     lines: [
       {
@@ -267,9 +267,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station2_takeshi_post',
     timing: 'POST_MATCH',
     stageLabel: {
-      en: 'Station 2 · Now or Never! Tournament',
+      en: 'Season 2 · Now or Never! Tournament',
       es: 'Estación 2 · Torneo Now or Never!',
-      it: 'Stazione 2 · Torneo Now or Never!'
+      it: 'Stagione 2 · Torneo Now or Never!'
     },
     lines: [
       {
@@ -288,9 +288,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station2_kefla_pre',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 2 · Now or Never! Tournament',
+      en: 'Season 2 · Now or Never! Tournament',
       es: 'Estación 2 · Torneo Now or Never!',
-      it: 'Stazione 2 · Torneo Now or Never!'
+      it: 'Stagione 2 · Torneo Now or Never!'
     },
     lines: [
       {
@@ -309,9 +309,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station2_kefla_post',
     timing: 'POST_MATCH',
     stageLabel: {
-      en: 'Station 2 · Now or Never! Tournament',
+      en: 'Season 2 · Now or Never! Tournament',
       es: 'Estación 2 · Torneo Now or Never!',
-      it: 'Stazione 2 · Torneo Now or Never!'
+      it: 'Stagione 2 · Torneo Now or Never!'
     },
     lines: [
       {
@@ -330,9 +330,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station3_lara_pre',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 3 · Grand Final',
+      en: 'Season 3 · Grand Final',
       es: 'Estación 3 · Gran Final',
-      it: 'Stazione 3 · Gran Finale'
+      it: 'Stagione 3 · Gran Finale'
     },
     lines: [
       {
@@ -351,9 +351,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station3_lara_post',
     timing: 'POST_MATCH',
     stageLabel: {
-      en: 'Station 3 · Grand Final',
+      en: 'Season 3 · Grand Final',
       es: 'Estación 3 · Gran Final',
-      it: 'Stazione 3 · Gran Finale'
+      it: 'Stagione 3 · Gran Finale'
     },
     lines: [
       {
@@ -372,9 +372,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station4_demian_pre',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 4 · The Mirror',
+      en: 'Season 4 · The Mirror',
       es: 'Estación 4 · El Espejo',
-      it: 'Stazione 4 · Lo Specchio'
+      it: 'Stagione 4 · Lo Specchio'
     },
     lines: [
       {
@@ -393,9 +393,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station4_demian_post',
     timing: 'POST_MATCH',
     stageLabel: {
-      en: 'Station 4 · The Mirror',
+      en: 'Season 4 · The Mirror',
       es: 'Estación 4 · El Espejo',
-      it: 'Stazione 4 · Lo Specchio'
+      it: 'Stagione 4 · Lo Specchio'
     },
     lines: [
       {
@@ -414,9 +414,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station5_epilogue',
     timing: 'POST_MATCH',
     stageLabel: {
-      en: 'Station 5 · The Fifth Season',
+      en: 'Season 5 · The Fifth Season',
       es: 'Estación 5 · Floración del Árbol',
-      it: 'Stazione 5 · Fioritura dell’Albero'
+      it: 'Stagione 5 · Fioritura dell’Albero'
     },
     lines: [
       {
@@ -435,9 +435,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station5_carl_pre',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 5 · When the Tree Blooms',
+      en: 'Season 5 · When the Tree Blooms',
       es: 'Estación 5 · Floración del Árbol',
-      it: 'Stazione 5 · Fioritura dell’Albero'
+      it: 'Stagione 5 · Fioritura dell’Albero'
     },
     lines: [
       {
@@ -456,9 +456,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station5_renn_pre',
     timing: 'PRE_MATCH',
     stageLabel: {
-      en: 'Station 5 · When the Tree Blooms',
+      en: 'Season 5 · When the Tree Blooms',
       es: 'Estación 5 · Floración del Árbol',
-      it: 'Stazione 5 · Fioritura dell’Albero'
+      it: 'Stagione 5 · Fioritura dell’Albero'
     },
     lines: [
       {
@@ -477,9 +477,9 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     id: 'station5_end_lara',
     timing: 'POST_MATCH',
     stageLabel: {
-      en: 'Station 5 · Epilogue',
+      en: 'Season 5 · Epilogue',
       es: 'Estación 5 · Epílogo',
-      it: 'Stazione 5 · Epilogo'
+      it: 'Stagione 5 · Epilogo'
     },
     lines: [
       {
