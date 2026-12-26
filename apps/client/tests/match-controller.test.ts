@@ -716,14 +716,15 @@ describe('ClientMatchController', () => {
         controller.passPriority();
         snap = controller.getSnapshot();
       }
+      if (snap.humanView!.sequence.active || snap.humanView!.priority.kind !== 'NONE') continue;
 
-      // Find a non-permanent Power-up/Aligner in hand with a single direct effect option (e.g. Unicorn's Gift or Two Rivers or Corinth)
+      // Find a non-permanent Power-up/Aligner in hand (excluding sequence-only Veto Power)
       const nonPermPowerMove = snap.humanLegalMoves.find((d) => {
         if (d.move.type !== 'ACTIVATE_POWER_AREA_CARD') return false;
         const inst = snap.humanView!.visibleCards[d.move.cardInstanceId];
         if (!inst) return false;
         const def = getCardDefinition(inst.definitionCode);
-        return !def.isPermanent;
+        return !def.isPermanent && def.code !== 'MAWIEN0030';
       });
       if (!nonPermPowerMove || nonPermPowerMove.move.type !== 'ACTIVATE_POWER_AREA_CARD') continue;
 
@@ -903,9 +904,12 @@ describe('ClientMatchController', () => {
       expect(slowCtrl.getSnapshot().humanView!.phase).toBe('DICE');
       expect(slowCtrl.getSnapshot().aiCallout?.seq).toBe(rollCalloutSeq);
 
-      // Finish SLOW ROLL_DICE wait -> AI advances to INVOCATION
+      // Finish SLOW ROLL_DICE wait -> AI performs its next action (either a DICE-phase card play or INVOCATION)
       vi.advanceTimersByTime(600);
-      expect(slowCtrl.getSnapshot().humanView!.phase).toBe('INVOCATION');
+      const nextSnap = slowCtrl.getSnapshot();
+      expect(
+        nextSnap.humanView!.phase === 'INVOCATION' || nextSnap.aiCallout?.seq !== rollCalloutSeq
+      ).toBe(true);
 
       // Compare FAST (0.55x): first step waits 200*0.55=110ms
       const fastCtrl = new ClientMatchController({ aiDelayMs: 200 });

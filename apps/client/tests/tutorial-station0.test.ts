@@ -76,18 +76,32 @@ describe('Station 0 Tree Guardian Tutorial (#10)', () => {
     expect(snap.activeDialogue).toBeNull();
 
     if (snap.bluffEnabled) controller.toggleBluffMode();
+    snap = controller.getSnapshot();
+    let guard = 0;
+    while (guard < 16 && (snap.aiThinking || snap.humanView!.priority.kind !== 'NONE')) {
+      if (snap.aiThinking) controller.stepAiOnce();
+      else controller.passPriority();
+      snap = controller.getSnapshot();
+      guard++;
+    }
     controller.rollDice();
     snap = controller.getSnapshot();
-    if (snap.humanView!.priority.kind !== 'NONE') {
-      controller.passPriority();
+    guard = 0;
+    while (guard < 16 && (snap.aiThinking || snap.humanView!.priority.kind !== 'NONE')) {
+      if (snap.aiThinking) controller.stepAiOnce();
+      else controller.passPriority();
       snap = controller.getSnapshot();
+      guard++;
     }
     if (snap.humanView!.phase === 'DICE') {
       controller.advancePhase();
       snap = controller.getSnapshot();
-      while (snap.aiThinking) {
-        controller.stepAiOnce();
+      guard = 0;
+      while (guard < 16 && (snap.aiThinking || snap.humanView!.priority.kind !== 'NONE')) {
+        if (snap.aiThinking) controller.stepAiOnce();
+        else controller.passPriority();
         snap = controller.getSnapshot();
+        guard++;
       }
     }
 
