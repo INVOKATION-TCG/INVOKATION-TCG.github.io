@@ -17,11 +17,28 @@ export function createInitialDiceState(): DiceState {
 }
 
 export function rollTurnDice(state: MatchState): MatchState {
-  const [redValue, s1] = rollD6(state.rngState);
-  const [blueValue, s2] = rollD6(s1);
+  let redValue: number;
+  let blueValue: number;
+  let nextRng = state.rngState;
+  let nextScripted = state.scriptedDiceRolls;
+
+  if (state.scriptedDiceRolls && state.scriptedDiceRolls.length > 0) {
+    const [head, ...rest] = state.scriptedDiceRolls;
+    redValue = head!.red;
+    blueValue = head!.blue;
+    nextScripted = rest;
+  } else {
+    const [r, s1] = rollD6(state.rngState);
+    const [b, s2] = rollD6(s1);
+    redValue = r;
+    blueValue = b;
+    nextRng = s2;
+  }
+
   return {
     ...state,
-    rngState: s2,
+    rngState: nextRng,
+    ...(nextScripted !== undefined ? { scriptedDiceRolls: nextScripted } : {}),
     dice: {
       ...state.dice,
       rolledThisTurn: true,

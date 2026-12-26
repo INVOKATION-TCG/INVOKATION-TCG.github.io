@@ -1,4 +1,7 @@
-import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
+import {
+  CORE_TUTORIAL_SCENARIOS,
+  areCoreTutorialsCompleted
+} from '../config/tutorial-scenarios.js';
 import { AMAZON_GATE_XP } from './progression.js';
 
 export type StoryStationKey = 0 | 1 | 2 | 3 | 4 | 5 | 'MIRROR' | 'ROGUELIKE';
@@ -25,6 +28,7 @@ export function isStationUnlocked(
   ctx: {
     isDev: boolean;
     completedTutorialCount: number;
+    completedTutorials?: ReadonlySet<string>;
     completedEncounters: readonly string[];
   }
 ): boolean {
@@ -32,7 +36,10 @@ export function isStationUnlocked(
   if (station === 0) return true;
   const done = new Set(ctx.completedEncounters);
   if (station === 1) {
-    return ctx.completedTutorialCount >= TUTORIAL_SCENARIOS.length;
+    if (ctx.completedTutorials) {
+      return areCoreTutorialsCompleted(ctx.completedTutorials);
+    }
+    return ctx.completedTutorialCount >= CORE_TUTORIAL_SCENARIOS.length;
   }
   if (station === 2) {
     return done.has('s1_carl_practice') && done.has('s1_renn_duel');

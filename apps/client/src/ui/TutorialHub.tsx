@@ -15,7 +15,12 @@ import {
   type MirrorChallengeId
 } from '../config/mirror-challenges.js';
 import type { RoguelikeNodeType } from '../config/roguelike-run.js';
-import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
+import {
+  ADVANCED_TUTORIAL_SCENARIOS,
+  CORE_TUTORIAL_SCENARIOS,
+  TUTORIAL_SCENARIOS,
+  areCoreTutorialsCompleted
+} from '../config/tutorial-scenarios.js';
 import { getMessages } from '../i18n/index.js';
 import { loadCampaignProgress } from '../state/campaign-progress.js';
 import { loadSolvedMirrorChallenges } from '../state/mirror-progress.js';
@@ -50,7 +55,7 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
   const roguelikeCompletedSet = new Set(roguelikeRun.completedNodeIds);
   const replayFileInputRef = useRef<HTMLInputElement | null>(null);
   const [activeStation, setActiveStation] = useState<StoryStationTab>(() =>
-    completedTutorials.size >= TUTORIAL_SCENARIOS.length ? 1 : 0
+    areCoreTutorialsCompleted(completedTutorials) ? 1 : 0
   );
   const [endScreenOpen, setEndScreenOpen] = useState(false);
 
@@ -155,6 +160,7 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
   const unlockCtx = {
     isDev,
     completedTutorialCount: completedTutorials.size,
+    completedTutorials,
     completedEncounters: campaignProgress.completedEncounters
   };
   const tabs: Array<{ id: StoryStationTab; label: string; unlocked: boolean }> = [
@@ -262,37 +268,90 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
         </header>
 
         {activeStation === 0 ? (
-          <div class="tutorial-cards-grid">
-            {TUTORIAL_SCENARIOS.map((scenario) => {
-              const isDone = completedTutorials.has(scenario.id);
-              return (
-                <article
-                  key={scenario.id}
-                  class={`tutorial-card ${isDone ? 'is-completed' : ''}`}
-                >
-                  <div class="tutorial-card-top">
-                    <span class="tutorial-step-badge">0{scenario.stepNumber}</span>
-                    {isDone && (
-                      <span class="tutorial-done-badge">✓ {t.tutorialCompletedBadge}</span>
-                    )}
-                  </div>
-
-                  <h2>{scenario.title[snapshot.locale]}</h2>
-                  <p class="tutorial-card-summary">{scenario.summary[snapshot.locale]}</p>
-                  <p class="tutorial-card-objective">{scenario.objective[snapshot.locale]}</p>
-
-                  <div class="tutorial-card-footer">
-                    <button
-                      type="button"
-                      class={isDone ? 'ghost-btn' : 'primary-btn'}
-                      onClick={() => controller.startTutorialScenario(scenario.id)}
+          <div class="tutorial-tier-sections">
+            <section class="tutorial-tier-block">
+              <div class="tutorial-tier-heading">
+                <h3>{t.tutorialCoreSectionTitle}</h3>
+                <p>{t.tutorialCoreSectionSubtitle}</p>
+              </div>
+              <div class="tutorial-cards-grid">
+                {CORE_TUTORIAL_SCENARIOS.map((scenario) => {
+                  const isDone = completedTutorials.has(scenario.id);
+                  return (
+                    <article
+                      key={scenario.id}
+                      class={`tutorial-card ${isDone ? 'is-completed' : ''}`}
                     >
-                      {isDone ? t.tutorialReplayBtn : t.tutorialPlayBtn}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+                      <div class="tutorial-card-top">
+                        <span class="tutorial-step-badge">
+                          {String(scenario.stepNumber).padStart(2, '0')}
+                        </span>
+                        {isDone && (
+                          <span class="tutorial-done-badge">✓ {t.tutorialCompletedBadge}</span>
+                        )}
+                      </div>
+
+                      <h2>{scenario.title[snapshot.locale]}</h2>
+                      <p class="tutorial-card-summary">{scenario.summary[snapshot.locale]}</p>
+                      <p class="tutorial-card-objective">{scenario.objective[snapshot.locale]}</p>
+
+                      <div class="tutorial-card-footer">
+                        <button
+                          type="button"
+                          class={isDone ? 'ghost-btn' : 'primary-btn'}
+                          onClick={() => controller.startTutorialScenario(scenario.id)}
+                        >
+                          {isDone ? t.tutorialReplayBtn : t.tutorialPlayBtn}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section class="tutorial-tier-block is-advanced">
+              <div class="tutorial-tier-heading">
+                <h3>{t.tutorialAdvSectionTitle}</h3>
+                <p>{t.tutorialAdvSectionSubtitle}</p>
+              </div>
+              <div class="tutorial-cards-grid">
+                {ADVANCED_TUTORIAL_SCENARIOS.map((scenario) => {
+                  const isDone = completedTutorials.has(scenario.id);
+                  return (
+                    <article
+                      key={scenario.id}
+                      class={`tutorial-card is-advanced-tier ${isDone ? 'is-completed' : ''}`}
+                    >
+                      <div class="tutorial-card-top">
+                        <span class="tutorial-step-badge">
+                          {String(scenario.stepNumber).padStart(2, '0')}
+                        </span>
+                        {isDone ? (
+                          <span class="tutorial-done-badge">✓ {t.tutorialCompletedBadge}</span>
+                        ) : (
+                          <span class="tutorial-bonus-badge">{t.tutorialAdvBonusBadge}</span>
+                        )}
+                      </div>
+
+                      <h2>{scenario.title[snapshot.locale]}</h2>
+                      <p class="tutorial-card-summary">{scenario.summary[snapshot.locale]}</p>
+                      <p class="tutorial-card-objective">{scenario.objective[snapshot.locale]}</p>
+
+                      <div class="tutorial-card-footer">
+                        <button
+                          type="button"
+                          class={isDone ? 'ghost-btn' : 'primary-btn'}
+                          onClick={() => controller.startTutorialScenario(scenario.id)}
+                        >
+                          {isDone ? t.tutorialReplayBtn : t.tutorialPlayBtn}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
           </div>
         ) : activeStation === 'MIRROR' ? (
           <div class="tutorial-cards-grid">

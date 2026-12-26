@@ -221,6 +221,7 @@ export interface MatchState {
   cards: Record<string, CardInstance>;
   powerArea: [PowerAreaSlot, PowerAreaSlot];
   dice: DiceState;
+  scriptedDiceRolls?: Array<{ red: number; blue: number }>;
   sequence: SequenceState;
   priority: PriorityWindow;
   pendingPrompts: PendingTriggerPrompt[];
@@ -266,6 +267,7 @@ export interface PlayerView {
   searchableDeckCards: Record<string, CardInstance>;
   powerArea: [PowerAreaSlot, PowerAreaSlot];
   dice: DiceState;
+  scriptedDiceRolls?: Array<{ red: number; blue: number }>;
   sequence: SequenceState;
   priority: PriorityWindow;
   pendingPrompt?: PendingTriggerPrompt | null;

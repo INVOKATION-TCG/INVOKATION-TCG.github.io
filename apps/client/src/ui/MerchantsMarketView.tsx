@@ -6,7 +6,7 @@ import {
   type PlayerView
 } from '@invokation/engine';
 import { useMemo, useState } from 'preact/hooks';
-import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
+import { areCoreTutorialsCompleted } from '../config/tutorial-scenarios.js';
 import { getLocalizedCard, getMessages } from '../i18n/index.js';
 import { loadCampaignProgress } from '../state/campaign-progress.js';
 import {
@@ -109,7 +109,7 @@ export function MerchantsMarketView({
 
   const totalOwned = Object.values(progression.collection).reduce((sum, q) => sum + q, 0);
   const isDev = snapshot.playMode === 'DEV';
-  const station0Done = loadCompletedTutorials().size >= TUTORIAL_SCENARIOS.length;
+  const station0Done = areCoreTutorialsCompleted(loadCompletedTutorials());
   const canClaimFreePack = !progression.freeStarterPackClaimed && (isDev || station0Done);
 
   const handleClaimFreePack = () => {

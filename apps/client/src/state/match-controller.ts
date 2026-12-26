@@ -26,14 +26,18 @@ import {
 import { getCampaignEncounterById } from '../config/campaign-stations.js';
 import { getMirrorChallengeById, type MirrorChallengeId } from '../config/mirror-challenges.js';
 import { getDialogueSceneById, getPreMatchDialogueForDeck } from '../config/story-dialogues.js';
-import { getTutorialScenarioById, type TutorialScenarioId } from '../config/tutorial-scenarios.js';
+import {
+  chooseTutorialCoachMove,
+  getTutorialScenarioById,
+  type TutorialScenarioId
+} from '../config/tutorial-scenarios.js';
 import { APP_VERSION } from '../config/version.js';
 import { getLocalizedCard, getMessages, setActiveLocale, type LocaleCode } from '../i18n/index.js';
 import { clearCampaignProgress, recordCampaignVictory } from './campaign-progress.js';
 import { clearSeenDialogues, hasSeenDialogue, markDialogueSeen } from './dialogue-progress.js';
 import { CUSTOM_DECKS_STORAGE_KEY, getCustomDeckById, loadCustomDecks, toDeckRecipe } from './deck-builder.js';
 import { clearMirrorChallenges, markMirrorChallengeSolved } from './mirror-progress.js';
-import { awardMatchRewards, clearProgression } from './progression.js';
+import { awardMatchRewards, clearProgression, grantProgressionRewards } from './progression.js';
 import {
   clearRoguelikeRun,
   getAvailableNextNodeIds,
@@ -41,7 +45,11 @@ import {
   recordRoguelikeDuelResult,
   resolveSanctuaryNode
 } from './roguelike-progress.js';
-import { clearTutorialProgress, markTutorialCompleted } from './tutorial-progress.js';
+import {
+  clearTutorialProgress,
+  loadCompletedTutorials,
+  markTutorialCompleted
+} from './tutorial-progress.js';
 import {
   loadUserPreferences,
   saveUserPreferences,
@@ -135,6 +143,7 @@ export class ClientMatchController implements MatchController {
       skipSeenDialogues: prefs.skipSeenDialogues,
       activeTutorialId: null,
       activeTutorialCompleted: false,
+      tutorialHintOpen: false,
       activeCampaignEncounterId: null,
       lastCampaignRewardLabel: null,
       activeMirrorChallengeId: null,
@@ -242,7 +251,11 @@ export class ClientMatchController implements MatchController {
     }
   }
 
-  startTutorialScenario(scenarioId: TutorialScenarioId): void {
+  toggleTutorialHint(): void {
+    this.emit({ tutorialHintOpen: !this.snapshot.tutorialHintOpen });
+  }
+
+  startTutorialScenario(scenarioId: TutorialScenarioId, options?: { skipDialogue?: boolean }): void {
     const scenario = getTutorialScenarioById(scenarioId);
     if (!scenario) return;
     this.clearAiTimer();
@@ -255,28 +268,10 @@ export class ClientMatchController implements MatchController {
     this.pausedLog = [];
     this.pendingDropPowerSlot = null;
 
-    const p1Deck = getDeckRecipe(scenario.playerDeckId);
-    const p2Deck = getDeckRecipe(scenario.aiDeckId);
-    const bluffMode = { p1: this.snapshot.bluffEnabled, p2: false };
-    this.replayMeta = {
-      format: 'invokation-replay-v1',
-      appVersion: APP_VERSION,
-      seed: scenario.seed,
-      p1DeckId: p1Deck.id,
-      p2DeckId: p2Deck.id,
-      deferOpeningChoice: false,
-      bluffMode
-    };
+    this.replayMeta = null;
     this.replayMoves = [];
 
-    const state = createMatch({
-      seed: scenario.seed,
-      p1Deck,
-      p2Deck,
-      startingPlayer: 'p1',
-      deferOpeningChoice: false,
-      bluffMode
-    });
+    const state = scenario.buildState();
     this.matchState = state;
     const nextSessionId = ++this.matchSessionSeq;
 
@@ -291,6 +286,7 @@ export class ClientMatchController implements MatchController {
       aiCallout: null,
       activeTutorialId: scenario.id,
       activeTutorialCompleted: false,
+      tutorialHintOpen: false,
       activeCampaignEncounterId: null,
       lastCampaignRewardLabel: null,
       activeMirrorChallengeId: null,
@@ -309,7 +305,7 @@ export class ClientMatchController implements MatchController {
     ]);
     soundManager.startAmbientBgm('HUB');
 
-    if (this.triggerDialogue(scenario.dialogueSceneId)) {
+    if (!options?.skipDialogue && this.triggerDialogue(scenario.dialogueSceneId)) {
       this.pendingPostDialogueStart = () => this.scheduleAiIfNeeded();
       return;
     }
@@ -347,6 +343,7 @@ export class ClientMatchController implements MatchController {
       aiCallout: null,
       activeTutorialId: null,
       activeTutorialCompleted: false,
+      tutorialHintOpen: false,
       activeCampaignEncounterId: null,
       lastCampaignRewardLabel: null,
       activeMirrorChallengeId: challenge.id,
@@ -619,6 +616,7 @@ export class ClientMatchController implements MatchController {
       activeDialogue: null,
       activeTutorialId: null,
       activeTutorialCompleted: false,
+      tutorialHintOpen: false,
       activeCampaignEncounterId: null,
       lastCampaignRewardLabel: null,
       activeMirrorChallengeId: null,
@@ -2008,11 +2006,20 @@ export class ClientMatchController implements MatchController {
     const isDevSandbox = this.snapshot.playMode === 'DEV';
 
     let activeTutorialCompleted = this.snapshot.activeTutorialCompleted;
+    let tutorialRewardGranted: { xpGained: number; aureasGained: number } | null = null;
     if (this.snapshot.activeTutorialId && !activeTutorialCompleted) {
       const scenario = getTutorialScenarioById(this.snapshot.activeTutorialId);
       if (scenario?.checkCompleted(humanView)) {
+        const firstCompletion = !loadCompletedTutorials().has(scenario.id);
         if (!isDevSandbox) {
           markTutorialCompleted(scenario.id);
+          if (firstCompletion && scenario.tier === 'ADVANCED') {
+            const reward = grantProgressionRewards(40, 15);
+            tutorialRewardGranted = {
+              xpGained: reward.xpGained,
+              aureasGained: reward.aureasGained
+            };
+          }
         }
         activeTutorialCompleted = true;
       }
@@ -2039,7 +2046,7 @@ export class ClientMatchController implements MatchController {
     }
 
     let activeMirrorChallengeSolved = this.snapshot.activeMirrorChallengeSolved;
-    let lastMatchRewards = this.snapshot.lastMatchRewards;
+    let lastMatchRewards = this.snapshot.lastMatchRewards ?? tutorialRewardGranted;
     if (this.snapshot.activeMirrorChallengeId && !activeMirrorChallengeSolved) {
       const challenge = getMirrorChallengeById(this.snapshot.activeMirrorChallengeId);
       if (challenge?.checkSolved(humanView)) {
@@ -2105,6 +2112,7 @@ export class ClientMatchController implements MatchController {
       aiThinking,
       bluffEnabled: this.matchState.bluffMode.p1,
       activeTutorialCompleted,
+      tutorialHintOpen: activeTutorialCompleted ? false : this.snapshot.tutorialHintOpen,
       activeMirrorChallengeSolved,
       lastCampaignRewardLabel,
       lastMatchRewards,
@@ -2287,7 +2295,30 @@ export class ClientMatchController implements MatchController {
     const actor = this.getActiveActor(this.matchState);
     if (actor !== 'p2') return;
     const aiView = getPlayerView(this.matchState, 'p2');
-    const move = chooseAIMove(aiView);
+    let move: Move;
+    if (this.snapshot.activeTutorialId) {
+      const coachCandidate = chooseTutorialCoachMove(
+        this.snapshot.activeTutorialId,
+        this.matchState,
+        aiView
+      );
+      const legalP2 = getLegalMoves(this.matchState, 'p2');
+      const isCandidateLegal = legalP2.some((d) => {
+        if (d.move.type !== coachCandidate.type) return false;
+        if ('cardInstanceId' in d.move && 'cardInstanceId' in coachCandidate) {
+          return d.move.cardInstanceId === coachCandidate.cardInstanceId;
+        }
+        return true;
+      });
+      move = isCandidateLegal
+        ? coachCandidate
+        : (legalP2.find((d) => d.move.type === 'PASS_PRIORITY')?.move ??
+            legalP2.find((d) => d.move.type === 'ROLL_DICE')?.move ??
+            legalP2.find((d) => d.move.type === 'ADVANCE_PHASE')?.move ??
+            legalP2[0]?.move ?? { type: 'PASS_PRIORITY' });
+    } else {
+      move = chooseAIMove(aiView);
+    }
     this.applyHumanOrSystemMove('p2', move);
   }
 

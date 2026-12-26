@@ -149,6 +149,153 @@ export const STORY_DIALOGUE_SCENES: Record<string, DialogueScene> = {
     ]
   },
 
+  station0_tut5: {
+    id: 'station0_tut5',
+    timing: 'PRE_MATCH',
+    stageLabel: {
+      en: 'Season 0 · Lesson 5: Battle & Alpha Force',
+      es: 'Temporada 0 · Lección 5: Batalla y Fuerza del Alfa',
+      it: 'Stagione 0 · Lezione 5: Battaglia e Forza Alfa'
+    },
+    lines: [
+      {
+        speakerId: 'tree_guardian',
+        side: 'right',
+        text: {
+          en: 'Only the Alpha Hero at the summit of a Column fights and defends. Empower your warrior before entering Battle so your strike topples the rival summit into the Ark.',
+          es: 'Solo el Héroe Alfa en la cima de una Columna combate y defiende. Refuerza su Fuerza antes de entrar en Batalla para derribar la cima rival hacia el Arca.',
+          it: 'Solo l’Eroe Alfa in cima alla Colonna combatte e difende. Potenzia la sua Forza prima della Battaglia per abbattere la vetta rivale nell’Arca.'
+        }
+      }
+    ]
+  },
+
+  station0_tut6: {
+    id: 'station0_tut6',
+    timing: 'PRE_MATCH',
+    stageLabel: {
+      en: 'Season 0 · Lesson 6: Hero Skills by Zone',
+      es: 'Temporada 0 · Lección 6: Habilidades por Zona',
+      it: 'Stagione 0 · Lezione 6: Abilità per Zona'
+    },
+    lines: [
+      {
+        speakerId: 'tree_guardian',
+        side: 'right',
+        text: {
+          en: 'A Hero’s voice changes with where it stands: Hand, Arena, or Ark. Use utility skills freely, but never burn the last living rung of your climb to Level 8.',
+          es: 'La voz de un Héroe cambia según dónde habita: Mano, Arena o Arca. Usa sus habilidades con sabiduría, sin sacrificar jamás el último eslabón vivo de tu escalera al Nivel 8.',
+          it: 'La voce di un Eroe cambia a seconda di dove si trova: Mano, Arena o Arca. Usa le abilità senza mai sacrificare l’ultimo gradino vivo verso il Livello 8.'
+        }
+      }
+    ]
+  },
+
+  station0_tut7: {
+    id: 'station0_tut7',
+    timing: 'PRE_MATCH',
+    stageLabel: {
+      en: 'Season 0 · Lesson 7: Discontinuous Columns',
+      es: 'Temporada 0 · Lección 7: Columnas Discontinuas',
+      it: 'Stagione 0 · Lezione 7: Colonne Discontinue'
+    },
+    lines: [
+      {
+        speakerId: 'tree_guardian',
+        side: 'right',
+        text: {
+          en: 'A tower missing an inner stone cannot hold its crown. Repair the gap in your Discontinuous Column first, and the path to the Eighth Level opens again.',
+          es: 'Una columna a la que le falta una piedra interna no puede sostener su corona. Repara primero la brecha de tu Columna Discontinua y el ascenso al Nivel 8 volverá a abrirse.',
+          it: 'Una colonna priva di una pietra interna non può reggere la corona. Ripara prima il vuoto della Colonna Discontinua per riaprire l’ascesa al Livello 8.'
+        }
+      }
+    ]
+  },
+
+  station0_tut8: {
+    id: 'station0_tut8',
+    timing: 'PRE_MATCH',
+    stageLabel: {
+      en: 'Season 0 · Lesson 8: Ark Synergies & Heka',
+      es: 'Temporada 0 · Lección 8: Sinergias del Arca y Heka',
+      it: 'Stagione 0 · Lezione 8: Sinergie dell’Arca e Heka'
+    },
+    lines: [
+      {
+        speakerId: 'tree_guardian',
+        side: 'right',
+        text: {
+          en: 'To the Guardians of the Duat, the Ark is not an end — it is a second hand waiting to awaken. Call back what rests in the Ark to continue your ascent.',
+          es: 'Para los Guardianes de la Duat, el Arca no es un final: es una segunda mano aguardando despertar. Convoca lo que reposa en tu Arca para continuar el ascenso.',
+          it: 'Per i Guardiani della Duat, l’Arca non è la fine: è una seconda mano pronta a risvegliarsi. Richiama ciò che riposa nell’Arca per proseguire l’ascesa.'
+        }
+      }
+    ]
+  },
+
+  station0_tut9: {
+    id: 'station0_tut9',
+    timing: 'PRE_MATCH',
+    stageLabel: {
+      en: 'Season 0 · Lesson 9: Divination & Declaration',
+      es: 'Temporada 0 · Lección 9: Adivinación y Declaración',
+      it: 'Stagione 0 · Lezione 9: Divinazione e Dichiarazione'
+    },
+    lines: [
+      {
+        speakerId: 'tree_guardian',
+        side: 'right',
+        text: {
+          en: 'True divination does not guess — it arranges the stars first. Reorder the top of your deck, declare the True Name on top, and draw your prophecy into reality.',
+          es: 'La verdadera adivinación no adivina: primero ordena las estrellas. Reordena el tope de tu mazo, declara el Nombre que colocaste arriba y roba tu profecía.',
+          it: 'La vera divinazione non tira a indovinare: prima ordina le stelle. Riordina la cima del mazzo, dichiara il Nome in vetta e pesca la tua profezia.'
+        }
+      }
+    ]
+  },
+
+  station0_tut10: {
+    id: 'station0_tut10',
+    timing: 'PRE_MATCH',
+    stageLabel: {
+      en: 'Season 0 · Lesson 10: Counters & Temporary Command',
+      es: 'Temporada 0 · Lección 10: Contadores y Comando Temporal',
+      it: 'Stagione 0 · Lezione 10: Segnalini e Comando Temporaneo'
+    },
+    lines: [
+      {
+        speakerId: 'tree_guardian',
+        side: 'right',
+        text: {
+          en: 'Neo tacticians build momentum counter by counter and bend the rival’s own Alpha to their side. Accumulate power and seize temporary command of the enemy vanguard.',
+          es: 'La estrategia Neo acumula impulso contador a contador y doblega al propio Alfa enemigo. Carga tu centinela y toma el comando temporal de la vanguardia rival.',
+          it: 'La strategia Neo accumula slancio segnalino dopo segnalino e piega l’Alfa nemico. Carica la sentinella e prendi il comando temporaneo dell’avanguardia rivale.'
+        }
+      }
+    ]
+  },
+
+  station0_tut11: {
+    id: 'station0_tut11',
+    timing: 'PRE_MATCH',
+    stageLabel: {
+      en: 'Season 0 · Lesson 11: Tactical Patience & All-In',
+      es: 'Temporada 0 · Lección 11: Paciencia Táctica y All-In',
+      it: 'Stagione 0 · Lezione 11: Pazienza Tattica e All-In'
+    },
+    lines: [
+      {
+        speakerId: 'tree_guardian',
+        side: 'right',
+        text: {
+          en: 'In InvoKation you have no Life Points to lose on an empty Arena. Against a towering Level 5 Alpha, wasting wildcards for a fragile Level 1 only feeds defeat — hold your strength, wait for the right turn, and strike All-In!',
+          es: 'En InvoKation no tienes Puntos de Vida que perder con la Arena vacía. Frente a un imponente Alfa Nivel 5, gastar tus comodines para dejar un Nivel 1 débil solo alimenta su golpe: aguanta, guarda recursos y lanza todo en el turno All-In.',
+          it: 'In InvoKation non hai Punti Vita da perdere a campo vuoto. Contro un imponente Alfa Livello 5, sprecare risorse per un fragile Livello 1 nutre solo il nemico: attendi il turno giusto e colpisci All-In!'
+        }
+      }
+    ]
+  },
+
   station1_carl_pre: {
     id: 'station1_carl_pre',
     timing: 'PRE_MATCH',

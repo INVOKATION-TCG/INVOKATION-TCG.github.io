@@ -141,6 +141,7 @@ export interface ClientSnapshot {
   skipSeenDialogues: boolean;
   activeTutorialId: TutorialScenarioId | null;
   activeTutorialCompleted: boolean;
+  tutorialHintOpen: boolean;
   activeCampaignEncounterId: string | null;
   lastCampaignRewardLabel: string | null;
   activeMirrorChallengeId: MirrorChallengeId | null;
@@ -181,7 +182,8 @@ export interface MatchController {
   triggerDialogue(sceneId: string, options?: { force?: boolean }): boolean;
   advanceDialogue(): void;
   skipDialogue(): void;
-  startTutorialScenario(scenarioId: TutorialScenarioId): void;
+  startTutorialScenario(scenarioId: TutorialScenarioId, options?: { skipDialogue?: boolean }): void;
+  toggleTutorialHint(): void;
   startCampaignEncounter(encounterId: string, seed?: number): void;
   startMirrorChallenge(challengeId: MirrorChallengeId): void;
   startRoguelikeNode(nodeId: string, seed?: number): void;

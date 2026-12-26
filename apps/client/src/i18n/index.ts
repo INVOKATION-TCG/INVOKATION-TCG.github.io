@@ -69,6 +69,13 @@ export interface LocaleMessages {
   tutorialCompletedBadge: string;
   tutorialObjectiveLabel: string;
   tutorialHintToggle: string;
+  tutorialRetryBtn: string;
+  tutorialCoreSectionTitle: string;
+  tutorialCoreSectionSubtitle: string;
+  tutorialAdvSectionTitle: string;
+  tutorialAdvSectionSubtitle: string;
+  tutorialAdvBonusBadge: string;
+  tutorialStepProgressLabel: string;
   tutorialCompleteTitle: string;
   tutorialNextLesson: string;
   tutorialBackToHub: string;

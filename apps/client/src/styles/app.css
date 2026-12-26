@@ -3621,6 +3621,52 @@ dialog.game-dialog.is-deck-gallery {
   font-weight: 700;
 }
 
+.tutorial-tier-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.tutorial-tier-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.tutorial-tier-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.tutorial-tier-heading h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  letter-spacing: 0.04em;
+  color: var(--gold-bright);
+}
+
+.tutorial-tier-heading p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.tutorial-card.is-advanced-tier {
+  border-color: rgba(212, 164, 66, 0.36);
+}
+
+.tutorial-bonus-badge {
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+  font-size: 0.69rem;
+  font-weight: 700;
+}
+
 .tutorial-cards-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3762,10 +3808,78 @@ dialog.game-dialog.is-deck-gallery {
   text-overflow: ellipsis;
 }
 
+.tutorial-coach-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
 .tutorial-hint-btn {
   min-block-size: 28px;
   padding: 0.18rem 0.55rem;
   font-size: 0.72rem;
+}
+
+.tutorial-hint-btn.is-active {
+  border-color: rgba(251, 191, 36, 0.85);
+  background: rgba(251, 191, 36, 0.18);
+  color: #fef08a;
+}
+
+.tutorial-coach-bar.is-hint-open {
+  border-color: rgba(251, 191, 36, 0.78);
+}
+
+.tutorial-assist-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.45rem 0.58rem;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.11);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.tutorial-assist-kicker {
+  font-size: 0.64rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #fbbf24;
+}
+
+.tutorial-assist-step {
+  margin: 0;
+  font-size: 0.77rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #fef9c3;
+}
+
+.tutorial-coach-complete-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+@keyframes tutorialSpotlightPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(251, 191, 36, 0.92),
+      0 0 14px rgba(251, 191, 36, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(254, 240, 138, 1),
+      0 0 24px rgba(251, 191, 36, 0.9);
+  }
+}
+
+.is-tutorial-spotlight {
+  animation: tutorialSpotlightPulse 1.25s ease-in-out infinite;
 }
 
 .tutorial-coach-objective {

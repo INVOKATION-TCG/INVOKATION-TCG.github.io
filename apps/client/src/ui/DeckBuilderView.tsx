@@ -9,7 +9,7 @@ import {
   type PlayerView
 } from '@invokation/engine';
 import { useMemo, useRef, useState } from 'preact/hooks';
-import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
+import { areCoreTutorialsCompleted } from '../config/tutorial-scenarios.js';
 import { getCardArtworkUrl } from '../arena/assets.js';
 import { getLocalizedCard, getMessages } from '../i18n/index.js';
 import {
@@ -72,7 +72,7 @@ export function DeckBuilderView({
   const t = getMessages(snapshot.locale);
   const isDev = snapshot.playMode === 'DEV';
   const progression = loadProgression();
-  const station0Completed = loadCompletedTutorials().size >= TUTORIAL_SCENARIOS.length;
+  const station0Completed = areCoreTutorialsCompleted(loadCompletedTutorials());
   const officialPresets = useMemo(() => getAllDeckRecipes(), []);
   const catalogCards = useMemo(
     () =>

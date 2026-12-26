@@ -8,7 +8,11 @@ import {
   getMirrorChallengeById,
   getNextMirrorChallengeId
 } from '../config/mirror-challenges.js';
-import { getNextTutorialScenarioId, getTutorialScenarioById } from '../config/tutorial-scenarios.js';
+import {
+  getNextTutorialScenarioId,
+  getTutorialAssistStep,
+  getTutorialScenarioById
+} from '../config/tutorial-scenarios.js';
 import {
   LOCALE_LABELS,
   SUPPORTED_LOCALES,
@@ -54,7 +58,7 @@ interface StingerState {
 
 export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
   const [logOpen, setLogOpen] = useState(false);
-  const [tutorialHintOpen, setTutorialHintOpen] = useState(false);
+  const [mirrorHintOpen, setMirrorHintOpen] = useState(false);
   const [replayCopied, setReplayCopied] = useState(false);
   const [musicVolume, setMusicVolume] = useState(() => Math.round(soundManager.getMusicVolume() * 100));
   const [sfxVolume, setSfxVolume] = useState(() => Math.round(soundManager.getSfxVolume() * 100));
@@ -238,6 +242,20 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
     ? getNextTutorialScenarioId(activeTutorial.id)
     : null;
   const nextMirrorId = activeMirror ? getNextMirrorChallengeId(activeMirror.id) : null;
+  const tutorialAssist =
+    activeTutorial && !snapshot.activeTutorialCompleted
+      ? getTutorialAssistStep(
+          activeTutorial.id,
+          view,
+          snapshot.humanLegalMoves,
+          snapshot.selection,
+          snapshot.locale
+        )
+      : null;
+  const activeSpotlightKind =
+    snapshot.tutorialHintOpen && tutorialAssist?.spotlight
+      ? tutorialAssist.spotlight.kind
+      : null;
 
   return (
     <>
@@ -569,7 +587,9 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
               >
                 {isNextLegal ? (
                   <HoldToConfirmButton
-                    className="phase-rail-btn"
+                    className={`phase-rail-btn ${
+                      activeSpotlightKind === 'ADVANCE_PHASE' ? 'is-tutorial-spotlight' : ''
+                    }`}
                     holdMs={550}
                     title={`Hold to advance to ${t.phases[phaseId]}`}
                     ariaLabel={`Hold to advance to ${t.phases[phaseId]}`}
@@ -648,18 +668,28 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
       <div class="hud-action-dock">
         {canRoll && (
-          <button type="button" class="primary-btn" onClick={() => controller.rollDice()}>
+          <button
+            type="button"
+            class={`primary-btn ${activeSpotlightKind === 'ROLL_DICE' ? 'is-tutorial-spotlight' : ''}`}
+            onClick={() => controller.rollDice()}
+          >
             {view.dice.rerollPending ? t.rerollDice : t.rollDice}
           </button>
         )}
         {canPass && (
-          <button type="button" class="accent-btn" onClick={() => controller.passPriority()}>
+          <button
+            type="button"
+            class={`accent-btn ${activeSpotlightKind === 'PASS_PRIORITY' ? 'is-tutorial-spotlight' : ''}`}
+            onClick={() => controller.passPriority()}
+          >
             {t.passPriority}
           </button>
         )}
         {canAdvance && (
           <HoldToConfirmButton
-            className="primary-btn dock-hold-btn"
+            className={`primary-btn dock-hold-btn ${
+              activeSpotlightKind === 'ADVANCE_PHASE' ? 'is-tutorial-spotlight' : ''
+            }`}
             holdMs={550}
             ariaLabel={`Hold to advance to ${t.phases[nextPhase]}`}
             onConfirm={() => controller.advancePhase()}
@@ -777,7 +807,9 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
       {activeTutorial && !snapshot.activeDialogue && (
         <aside
-          class={`tutorial-coach-bar ${snapshot.activeTutorialCompleted ? 'is-complete' : ''}`}
+          class={`tutorial-coach-bar ${snapshot.activeTutorialCompleted ? 'is-complete' : ''} ${
+            snapshot.tutorialHintOpen ? 'is-hint-open' : ''
+          }`}
           aria-label={t.tutorialObjectiveLabel}
         >
           <div class="tutorial-coach-header">
@@ -787,38 +819,68 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
               class="tutorial-coach-avatar"
             />
             <div class="tutorial-coach-titles">
-              <small>{t.tutorialObjectiveLabel} · 0{activeTutorial.stepNumber}</small>
+              <small>
+                {t.tutorialObjectiveLabel} · {String(activeTutorial.stepNumber).padStart(2, '0')}
+                {tutorialAssist
+                  ? ` · ${tutorialAssist.stepIndex}/${tutorialAssist.totalSteps}`
+                  : ''}
+              </small>
               <strong>{activeTutorial.title[snapshot.locale]}</strong>
             </div>
-            <button
-              type="button"
-              class="ghost-btn tutorial-hint-btn"
-              onClick={() => setTutorialHintOpen((prev) => !prev)}
-            >
-              {t.tutorialHintToggle}
-            </button>
+            <div class="tutorial-coach-actions">
+              {!snapshot.activeTutorialCompleted && (
+                <button
+                  type="button"
+                  class={`ghost-btn tutorial-hint-btn ${snapshot.tutorialHintOpen ? 'is-active' : ''}`}
+                  aria-pressed={snapshot.tutorialHintOpen}
+                  onClick={() => controller.toggleTutorialHint()}
+                >
+                  {t.tutorialHintToggle}
+                </button>
+              )}
+              <button
+                type="button"
+                class="ghost-btn tutorial-hint-btn"
+                onClick={() =>
+                  controller.startTutorialScenario(activeTutorial.id, { skipDialogue: true })
+                }
+              >
+                {t.tutorialRetryBtn}
+              </button>
+            </div>
           </div>
 
           <p class="tutorial-coach-objective">
             {activeTutorial.objective[snapshot.locale]}
           </p>
 
-          {tutorialHintOpen && (
-            <p class="tutorial-coach-hint">{activeTutorial.hint[snapshot.locale]}</p>
+          {snapshot.tutorialHintOpen && tutorialAssist && !snapshot.activeTutorialCompleted && (
+            <div class="tutorial-assist-callout" role="status" aria-live="polite">
+              <span class="tutorial-assist-kicker">
+                {t.tutorialStepProgressLabel} ({tutorialAssist.stepIndex}/{tutorialAssist.totalSteps})
+              </span>
+              <p class="tutorial-assist-step">{tutorialAssist.instruction}</p>
+              <p class="tutorial-coach-hint">{activeTutorial.hint[snapshot.locale]}</p>
+            </div>
           )}
 
           {snapshot.activeTutorialCompleted && (
             <div class="tutorial-coach-complete">
-              <span class="tutorial-done-badge">✓ {t.tutorialCompleteTitle}</span>
+              <div class="tutorial-coach-complete-badges">
+                <span class="tutorial-done-badge">✓ {t.tutorialCompleteTitle}</span>
+                {snapshot.lastMatchRewards && snapshot.lastMatchRewards.xpGained > 0 && (
+                  <span class="tutorial-bonus-badge">
+                    +{snapshot.lastMatchRewards.xpGained} {t.gardenXpLabel} · +
+                    {snapshot.lastMatchRewards.aureasGained} {t.gardenAureasLabel}
+                  </span>
+                )}
+              </div>
               <div class="tutorial-coach-complete-actions">
                 {nextTutorialId && (
                   <button
                     type="button"
                     class="primary-btn"
-                    onClick={() => {
-                      setTutorialHintOpen(false);
-                      controller.startTutorialScenario(nextTutorialId);
-                    }}
+                    onClick={() => controller.startTutorialScenario(nextTutorialId)}
                   >
                     {t.tutorialNextLesson} →
                   </button>
@@ -863,7 +925,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
             <button
               type="button"
               class="ghost-btn tutorial-hint-btn"
-              onClick={() => setTutorialHintOpen((prev) => !prev)}
+              onClick={() => setMirrorHintOpen((prev) => !prev)}
             >
               {t.tutorialHintToggle}
             </button>
@@ -871,7 +933,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
           <p class="tutorial-coach-objective">{activeMirror.objective[snapshot.locale]}</p>
 
-          {tutorialHintOpen && (
+          {mirrorHintOpen && (
             <p class="tutorial-coach-hint">{activeMirror.hint[snapshot.locale]}</p>
           )}
 
@@ -884,7 +946,7 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                     type="button"
                     class="primary-btn"
                     onClick={() => {
-                      setTutorialHintOpen(false);
+                      setMirrorHintOpen(false);
                       controller.startMirrorChallenge(nextMirrorId);
                     }}
                   >

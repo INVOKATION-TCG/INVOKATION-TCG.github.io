@@ -9,6 +9,7 @@ import {
 import { Container, Graphics, Sprite, Text, type Application, type FederatedPointerEvent } from 'pixi.js';
 import type { ClientSnapshot, MatchController, ScreenAnchor } from '../state/types.js';
 import { soundManager } from '../audio/sound-manager.js';
+import { getTutorialAssistStep } from '../config/tutorial-scenarios.js';
 import { getMessages } from '../i18n/index.js';
 import { getArenaStageForMatch } from '../config/stages.js';
 import { CARD_REVERSE_FILENAME, HERO_MAP_FILENAME, requestCardTexture, requestStageTexture } from './assets.js';
@@ -103,6 +104,7 @@ export class ArenaScene {
   private prevP2DeckCount = 0;
   private p1MapLifelineActive = false;
   private p1MapRadius = 0;
+  private tutorialSpotlightActive = false;
 
   constructor(
     private readonly app: Application,
@@ -166,8 +168,13 @@ export class ArenaScene {
       this.lastRolledSignature = '';
       this.diceAnimActive = false;
       this.p1MapLifelineActive = false;
+      this.tutorialSpotlightActive = false;
       return;
     }
+
+    this.tutorialSpotlightActive = Boolean(
+      snapshot.activeTutorialId && snapshot.tutorialHintOpen && !snapshot.activeTutorialCompleted
+    );
 
     this.syncDealAnimations(snapshot);
 
@@ -793,7 +800,7 @@ export class ArenaScene {
     if (
       (view.priority.kind === 'PRE_ATTACK' && view.priority.pendingAttack) ||
       this.activeExplosion ||
-      (this.p1MapLifelineActive && !this.prefersReducedMotion())
+      ((this.p1MapLifelineActive || this.tutorialSpotlightActive) && !this.prefersReducedMotion())
     ) {
       this.renderCombatFx(view);
     }
@@ -869,6 +876,80 @@ export class ArenaScene {
       ring.circle(mapSlot.x, mapSlot.y, this.p1MapRadius + 4 + pulse * 6);
       ring.stroke({ color: 0xfbbf24, width: 2.8, alpha: 0.72 * (1 - pulse * 0.55) });
       this.fxLayer.addChild(ring);
+    }
+
+    if (
+      this.lastSnapshot?.activeTutorialId &&
+      this.lastSnapshot.tutorialHintOpen &&
+      !this.lastSnapshot.activeTutorialCompleted
+    ) {
+      const assist = getTutorialAssistStep(
+        this.lastSnapshot.activeTutorialId,
+        view,
+        this.lastSnapshot.humanLegalMoves,
+        this.lastSnapshot.selection,
+        this.lastSnapshot.locale
+      );
+      const sp = assist?.spotlight;
+      if (sp) {
+        const pulse = this.prefersReducedMotion() ? 0.35 : 0.5 + 0.5 * Math.sin(now * 0.0065);
+        const pad = 4 + pulse * 5;
+        const alpha = 0.55 + (1 - pulse) * 0.38;
+        const spotG = new Graphics();
+        const drawBoxSpot = (x: number, y: number, w: number, h: number, color = 0xfbbf24) => {
+          spotG.roundRect(x - w / 2 - pad, y - h / 2 - pad, w + pad * 2, h + pad * 2, 12);
+          spotG.stroke({ color, width: 3.2, alpha });
+          spotG.roundRect(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4, 10);
+          spotG.stroke({ color: 0xfef08a, width: 1.6, alpha: 0.88 });
+        };
+
+        if (sp.kind === 'ROLL_DICE') {
+          drawBoxSpot(this.layout.diceArea.x, this.layout.diceArea.y + 3, 210, 66);
+        } else if (sp.kind === 'HERO_MAP') {
+          const mapSlot = this.layout.maps.p1;
+          const r = this.p1MapRadius || Math.round(Math.min(mapSlot.width, mapSlot.height) * 0.56);
+          spotG.circle(mapSlot.x, mapSlot.y, r + pad);
+          spotG.stroke({ color: 0xfbbf24, width: 3.4, alpha });
+          spotG.circle(mapSlot.x, mapSlot.y, r + 2);
+          spotG.stroke({ color: 0xfef08a, width: 1.6, alpha: 0.9 });
+        } else if (sp.kind === 'ARK_PILE') {
+          const arkSlot = this.layout.arks.p1;
+          drawBoxSpot(arkSlot.x, arkSlot.y, arkSlot.width, arkSlot.height);
+        } else if (sp.kind === 'HAND_CARD') {
+          const hand = view.self.hand;
+          const idx = hand.indexOf(sp.cardInstanceId);
+          if (idx >= 0) {
+            const maxSpan = 960;
+            const cardW = this.layout.handCardSize.width;
+            const cardH = this.layout.handCardSize.height;
+            const spacing = hand.length <= 1 ? 0 : Math.min(cardW + 8, maxSpan / (hand.length - 1));
+            const startX = STAGE_WIDTH / 2 - ((hand.length - 1) * spacing) / 2;
+            drawBoxSpot(startX + idx * spacing, this.layout.p1HandY - 4, cardW, cardH);
+          }
+          if (sp.targetColumnIndex !== undefined) {
+            const colSlot = this.layout.columns.p1[sp.targetColumnIndex];
+            drawBoxSpot(colSlot.x, colSlot.y, colSlot.width, colSlot.height, 0x38bdf8);
+          }
+          if (sp.targetPowerSlotIndex !== undefined) {
+            const pSlot = this.layout.powerArea[sp.targetPowerSlotIndex];
+            drawBoxSpot(pSlot.x, pSlot.y, pSlot.width, pSlot.height, 0x38bdf8);
+          }
+        } else if (sp.kind === 'ARENA_CARD') {
+          const pt = this.findHeroColumnPoint(view, sp.cardInstanceId);
+          if (pt) {
+            const colSlot = this.layout.columns.p1[0];
+            drawBoxSpot(pt.x, pt.y, colSlot.width, colSlot.height);
+          }
+          if (sp.targetEnemyId) {
+            const ePt = this.findHeroColumnPoint(view, sp.targetEnemyId);
+            if (ePt) {
+              const colSlot = this.layout.columns.p2[0];
+              drawBoxSpot(ePt.x, ePt.y, colSlot.width, colSlot.height, 0xf97316);
+            }
+          }
+        }
+        this.fxLayer.addChild(spotG);
+      }
     }
 
     if (this.activeExplosion) {

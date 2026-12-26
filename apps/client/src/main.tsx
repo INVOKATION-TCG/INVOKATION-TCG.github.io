@@ -19,6 +19,7 @@ function shouldSkipArenaRender(prev: ClientSnapshot | null, next: ClientSnapshot
     prev.humanLegalMoves === next.humanLegalMoves &&
     prev.inspectedCardId === next.inspectedCardId &&
     prev.inspectedMap === next.inspectedMap &&
+    prev.tutorialHintOpen === next.tutorialHintOpen &&
     prev.aiThinking === next.aiThinking &&
     prev.accessibilityEnabled === next.accessibilityEnabled &&
     prev.devRevealAiHand === next.devRevealAiHand &&
