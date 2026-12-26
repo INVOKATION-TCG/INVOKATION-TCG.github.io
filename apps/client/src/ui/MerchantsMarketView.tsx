@@ -2,11 +2,12 @@ import {
   getAllCardDefinitions,
   getCardDefinition,
   type CardInstance,
+  type Civilization,
   type PlayerView
 } from '@invokation/engine';
 import { useMemo, useState } from 'preact/hooks';
 import { TUTORIAL_SCENARIOS } from '../config/tutorial-scenarios.js';
-import { getMessages } from '../i18n/index.js';
+import { getLocalizedCard, getMessages } from '../i18n/index.js';
 import { loadCampaignProgress } from '../state/campaign-progress.js';
 import {
   AMAZON_GATE_XP,
@@ -61,22 +62,50 @@ export function MerchantsMarketView({
   const [progression, setProgression] = useState<PlayerProgression>(() => loadProgression());
   const [lastPulls, setLastPulls] = useState<PackPullEntry[] | null>(null);
   const [craftSearch, setCraftSearch] = useState('');
+  const [craftCivFilter, setCraftCivFilter] = useState<'ALL' | Civilization>('ALL');
+  const [craftLevelFilter, setCraftLevelFilter] = useState<'ALL' | number>('ALL');
   const campaign = loadCampaignProgress();
+
+  const allCraftablePool = useMemo(
+    () => getAllCardDefinitions().filter((card) => card.category !== 'MAP'),
+    []
+  );
+
+  const availableCivs = useMemo(() => {
+    const set = new Set<Civilization>();
+    for (const card of allCraftablePool) {
+      if (card.civilization) set.add(card.civilization);
+    }
+    return Array.from(set).sort();
+  }, [allCraftablePool]);
+
+  const availableLevels = useMemo(() => {
+    const set = new Set<number>();
+    for (const card of allCraftablePool) {
+      if (card.level !== null) set.add(card.level);
+    }
+    return Array.from(set).sort((a, b) => a - b);
+  }, [allCraftablePool]);
 
   const craftableCards = useMemo(() => {
     const q = craftSearch.trim().toLowerCase();
-    return getAllCardDefinitions()
-      .filter((card) => card.category !== 'MAP')
+    return allCraftablePool
       .filter((card) => {
+        if (craftCivFilter !== 'ALL' && card.civilization !== craftCivFilter) return false;
+        if (craftLevelFilter !== 'ALL' && card.level !== craftLevelFilter) return false;
         if (!q) return true;
+        const loc = getLocalizedCard(card.code, snapshot.locale);
+        const civLabel = card.civilization ? t.civilizations[card.civilization].toLowerCase() : '';
         return (
+          loc.name.toLowerCase().includes(q) ||
           card.name.toLowerCase().includes(q) ||
           (card.civilization ?? '').toLowerCase().includes(q) ||
+          civLabel.includes(q) ||
           card.code.toLowerCase().includes(q)
         );
       })
       .slice(0, 24);
-  }, [craftSearch]);
+  }, [allCraftablePool, craftCivFilter, craftLevelFilter, craftSearch, snapshot.locale, t]);
 
   const totalOwned = Object.values(progression.collection).reduce((sum, q) => sum + q, 0);
   const isDev = snapshot.playMode === 'DEV';
@@ -151,6 +180,7 @@ export function MerchantsMarketView({
               {lastPulls.map((pull, idx) => {
                 const ctx = createPullCardContext(pull.code, idx);
                 const def = getCardDefinition(pull.code);
+                const loc = getLocalizedCard(def.code, snapshot.locale);
                 return (
                   <div key={`${pull.code}-${idx}`} class="market-pull-item">
                     <CardFace
@@ -159,7 +189,7 @@ export function MerchantsMarketView({
                       locale={snapshot.locale}
                       className="market-pull-face"
                     />
-                    <strong>{def.name}</strong>
+                    <strong>{loc.name}</strong>
                     <span
                       class={`market-pull-tag ${pull.isDuplicateEssence ? 'is-dup' : 'is-new'}`}
                     >
@@ -220,25 +250,58 @@ export function MerchantsMarketView({
             <h3>
               {t.marketCraftTitle} ({CRAFT_CARD_ESSENCE_COST} {t.gardenEssenceLabel})
             </h3>
-            <input
-              type="search"
-              class="deck-builder-search"
-              value={craftSearch}
-              placeholder={t.deckBuilderSearchPlaceholder}
-              onInput={(e) => setCraftSearch(e.currentTarget.value)}
-            />
+            <div class="market-craft-controls">
+              <input
+                type="search"
+                class="deck-builder-search"
+                value={craftSearch}
+                placeholder={t.deckBuilderSearchPlaceholder}
+                onInput={(e) => setCraftSearch(e.currentTarget.value)}
+              />
+              <select
+                class="deck-builder-filter-select"
+                aria-label={t.deckFilterCivAria}
+                value={craftCivFilter}
+                onChange={(e) => setCraftCivFilter(e.currentTarget.value as 'ALL' | Civilization)}
+              >
+                <option value="ALL">{t.deckFilterCivAll}</option>
+                {availableCivs.map((civ) => (
+                  <option key={civ} value={civ}>
+                    {civ} · {t.civilizations[civ]}
+                  </option>
+                ))}
+              </select>
+              <select
+                class="deck-builder-filter-select"
+                aria-label={t.deckFilterLevelAria}
+                value={craftLevelFilter === 'ALL' ? 'ALL' : String(craftLevelFilter)}
+                onChange={(e) => {
+                  const raw = e.currentTarget.value;
+                  setCraftLevelFilter(raw === 'ALL' ? 'ALL' : Number(raw));
+                }}
+              >
+                <option value="ALL">{t.deckFilterLevelAll}</option>
+                {availableLevels.map((lv) => (
+                  <option key={lv} value={String(lv)}>
+                    {t.deckFilterLevelOption(lv)}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <ul class="market-craft-list">
             {craftableCards.map((card) => {
               const owned = progression.collection[card.code] ?? 0;
               const canCraft = owned < 3 && progression.essence >= CRAFT_CARD_ESSENCE_COST;
+              const loc = getLocalizedCard(card.code, snapshot.locale);
               return (
                 <li key={card.code}>
                   <div class="market-craft-meta">
-                    <strong>{card.name}</strong>
+                    <strong>{loc.name}</strong>
                     <small>
-                      {card.civilization ?? card.category} · {owned}/3
+                      {card.civilization ? t.civilizations[card.civilization] : card.category}
+                      {card.level !== null ? ` · ${t.deckFilterLevelOption(card.level)}` : ''} · {owned}/3
                     </small>
                   </div>
                   <button

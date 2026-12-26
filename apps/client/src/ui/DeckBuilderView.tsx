@@ -5,6 +5,7 @@ import {
   getDeckRecipe,
   type CardCategory,
   type CardInstance,
+  type Civilization,
   type PlayerView
 } from '@invokation/engine';
 import { useMemo, useRef, useState } from 'preact/hooks';
@@ -99,6 +100,8 @@ export function DeckBuilderView({
     return getDeckRecipe('mages-wisdom').cards.map((c) => ({ ...c }));
   });
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('ALL');
+  const [civFilter, setCivFilter] = useState<'ALL' | Civilization>('ALL');
+  const [levelFilter, setLevelFilter] = useState<'ALL' | number>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [previewCode, setPreviewCode] = useState<string>(() => catalogCards[0]?.code ?? '');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -134,22 +137,46 @@ export function DeckBuilderView({
     [entries]
   );
 
+  const availableCivs = useMemo(() => {
+    const set = new Set<Civilization>();
+    for (const card of catalogCards) {
+      if (card.civilization) set.add(card.civilization);
+    }
+    return Array.from(set).sort();
+  }, [catalogCards]);
+
+  const availableLevels = useMemo(() => {
+    const set = new Set<number>();
+    for (const card of catalogCards) {
+      if (card.level !== null) set.add(card.level);
+    }
+    return Array.from(set).sort((a, b) => a - b);
+  }, [catalogCards]);
+
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return catalogCards.filter((card) => {
       if (categoryFilter !== 'ALL' && card.category !== (categoryFilter as CardCategory)) {
         return false;
       }
+      if (civFilter !== 'ALL' && card.civilization !== civFilter) {
+        return false;
+      }
+      if (levelFilter !== 'ALL' && card.level !== levelFilter) {
+        return false;
+      }
       if (!q) return true;
       const loc = getLocalizedCard(card.code, snapshot.locale);
+      const civLabel = card.civilization ? t.civilizations[card.civilization].toLowerCase() : '';
       return (
         loc.name.toLowerCase().includes(q) ||
         loc.text.toLowerCase().includes(q) ||
         (card.civilization ?? '').toLowerCase().includes(q) ||
+        civLabel.includes(q) ||
         card.code.toLowerCase().includes(q)
       );
     });
-  }, [catalogCards, categoryFilter, searchQuery, snapshot.locale]);
+  }, [catalogCards, categoryFilter, civFilter, levelFilter, searchQuery, snapshot.locale, t]);
 
   const adjustCard = (code: string, delta: number) => {
     setStatusNotice(null);
@@ -428,7 +455,13 @@ export function DeckBuilderView({
                       key={cat}
                       type="button"
                       class={`ai-pacing-btn ${categoryFilter === cat ? 'is-active' : ''}`}
-                      onClick={() => setCategoryFilter(cat)}
+                      onClick={() => {
+                        setCategoryFilter(cat);
+                        if (cat === 'POWER_UP' || cat === 'ALIGNER') {
+                          setCivFilter('ALL');
+                          setLevelFilter('ALL');
+                        }
+                      }}
                       title={label}
                       aria-label={label}
                     >
@@ -445,6 +478,45 @@ export function DeckBuilderView({
                   );
                 })}
               </div>
+              <select
+                class="deck-builder-filter-select"
+                aria-label={t.deckFilterCivAria}
+                value={civFilter}
+                onChange={(e) => {
+                  const val = e.currentTarget.value as 'ALL' | Civilization;
+                  setCivFilter(val);
+                  if (val !== 'ALL' && (categoryFilter === 'POWER_UP' || categoryFilter === 'ALIGNER')) {
+                    setCategoryFilter('HERO');
+                  }
+                }}
+              >
+                <option value="ALL">{t.deckFilterCivAll}</option>
+                {availableCivs.map((civ) => (
+                  <option key={civ} value={civ}>
+                    {civ} · {t.civilizations[civ]}
+                  </option>
+                ))}
+              </select>
+              <select
+                class="deck-builder-filter-select"
+                aria-label={t.deckFilterLevelAria}
+                value={levelFilter === 'ALL' ? 'ALL' : String(levelFilter)}
+                onChange={(e) => {
+                  const raw = e.currentTarget.value;
+                  const val = raw === 'ALL' ? 'ALL' : Number(raw);
+                  setLevelFilter(val);
+                  if (val !== 'ALL' && (categoryFilter === 'POWER_UP' || categoryFilter === 'ALIGNER')) {
+                    setCategoryFilter('HERO');
+                  }
+                }}
+              >
+                <option value="ALL">{t.deckFilterLevelAll}</option>
+                {availableLevels.map((lv) => (
+                  <option key={lv} value={String(lv)}>
+                    {t.deckFilterLevelOption(lv)}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

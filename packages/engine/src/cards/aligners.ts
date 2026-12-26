@@ -355,14 +355,14 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
   {
     code: 'DEMICR0024', // Restoration of Maat: Shuffle all cards from Ark into deck, reroll turn player dice up to 3x
     canActivate(state, playerId) {
-      if (!isDiceOrMainPhase(state) || state.sequence.active || !state.dice.rolledThisTurn) return false;
-      const isOwnTurn = state.turnPlayer === playerId;
-      const isOppDiceReaction =
+      if (!isDiceOrMainPhase(state) || state.sequence.active) return false;
+      const isOwnTurn = state.turnPlayer === playerId && state.dice.rolledThisTurn;
+      const isOppPreRoll =
         state.turnPlayer !== playerId &&
         state.phase === 'DICE' &&
-        (state.priority.kind === 'POST_ACTION' ||
-          (state.priority.kind === 'PHASE_TRANSITION' && state.priority.nextPhase === 'INVOCATION'));
-      if (!isOwnTurn && !isOppDiceReaction) return false;
+        state.priority.kind === 'PRE_ROLL' &&
+        !state.dice.rolledThisTurn;
+      if (!isOwnTurn && !isOppPreRoll) return false;
       return state.players[playerId].ark.length >= 1;
     },
     enumerateTargets() {
@@ -372,7 +372,16 @@ export const ALIGNER_HANDLERS: CardEffectHandler[] = [
       const pid = entry.activatingPlayerId;
       const ark = state.players[pid].ark;
       if (ark.length === 0) return state;
-      let next = shuffleIntoOwnerDeck(state, ark);
+      const next = shuffleIntoOwnerDeck(state, ark);
+      if (!next.dice.rolledThisTurn) {
+        return {
+          ...next,
+          dice: {
+            ...next.dice,
+            pendingRerollGrants: { playerId: pid, remaining: 3 }
+          }
+        };
+      }
       return enqueuePendingPrompt(next, {
         playerId: pid,
         kind: 'OPTIONAL_REROLL',

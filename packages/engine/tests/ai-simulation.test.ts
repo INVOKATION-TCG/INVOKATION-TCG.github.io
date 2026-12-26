@@ -34,7 +34,7 @@ describe('US5: Heuristic AI Full-Match Stress Simulation', () => {
       expect(state.winner, `Seed ${seed} timed out after ${steps} moves`).not.toBeNull();
       expect(['p1', 'p2', 'DRAW']).toContain(state.winner);
     }
-  });
+  }, 30_000);
 
   it('completes 50 seeded AI-vs-AI matches with full 62-card official decks (gladiators-heart vs mages-wisdom) with zero loops', () => {
     const p1Deck = getDeckRecipe('gladiators-heart');
@@ -62,5 +62,5 @@ describe('US5: Heuristic AI Full-Match Stress Simulation', () => {
       expect(state.winner, `Full-deck seed ${seed} timed out after ${steps} moves`).not.toBeNull();
       expect(['p1', 'p2', 'DRAW']).toContain(state.winner);
     }
-  });
+  }, 30_000);
 });

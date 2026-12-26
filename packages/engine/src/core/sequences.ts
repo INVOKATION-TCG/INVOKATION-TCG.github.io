@@ -146,23 +146,7 @@ export function resolveSequenceLIFO(
       const slotIndex = entry.targets.powerSlotIndex ?? 0;
 
       if (!entry.negated && sourceInst) {
-        // Pre-roll opponent Aligner activates before roll, applies right after roll
-        if (next.priority.kind === 'PRE_ROLL' && entry.kind === 'ALIGNER') {
-          next = {
-            ...next,
-            dice: { ...next.dice, preRollAlignerPending: true }
-          };
-          // Still resolves immediately if targets own die? In PRE_ROLL it's opponent's die before roll,
-          // so we apply via dice hook or immediate if rolled. We'll resolve directly if dice already rolled,
-          // otherwise store pending effect and apply after ROLL_DICE.
-          if (next.dice.rolledThisTurn) {
-            next = resolveEntryEffect(next, entry);
-          } else {
-            next = resolveEntryEffect(next, entry);
-          }
-        } else {
-          next = resolveEntryEffect(next, entry);
-        }
+        next = resolveEntryEffect(next, entry);
         if (entry.kind === 'POWER_UP' && entry.targets.targetCardInstanceId) {
           next = maybeEnqueueAdarmaPrompts(next, entry.targets.targetCardInstanceId);
         }

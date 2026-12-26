@@ -290,4 +290,305 @@ describe('Prototype Decks: Takeshi, Kefla, and Demian', () => {
     expect(state.players.p1.deck).toContain(riftId);
     expect(state.players.p2.hand.length).toBe(p2HandBefore + 1);
   });
+
+  it('#64 DEMICR0017 (Scribe of the Heka) lets player choose which Hero in Ark returns to hand', () => {
+    let state = createMatch({
+      seed: 41,
+      startingPlayer: 'p1',
+      p1Deck: getDeckRecipe('demian-crimson-pact'),
+      p2Deck: getDeckRecipe('gladiators-heart'),
+      bluffMode: { p1: false, p2: false }
+    });
+
+    let scribeId: string;
+    let heroA: string;
+    let heroB: string;
+    let nonHeroInArk: string;
+    [state, scribeId] = spawnCard(state, 'DEMICR0017', 'p1', 'HAND');
+    [state, heroA] = spawnCard(state, 'DEMICR0001', 'p1', 'ARK');
+    [state, heroB] = spawnCard(state, 'DEMICR0003', 'p1', 'ARK');
+    [state, nonHeroInArk] = spawnCard(state, 'DEMICR0018', 'p1', 'ARK');
+
+    state = setOpenPhase(state, 'INVOCATION', 'p1');
+    const deckBefore = state.players.p1.deck.length;
+    state = applyMove(state, 'p1', {
+      type: 'ACTIVATE_POWER_AREA_CARD',
+      cardInstanceId: scribeId,
+      slotIndex: 0,
+      targets: { powerSlotIndex: 0 }
+    });
+    state = closeSequence(state);
+
+    expect(state.players.p1.deck.length).toBe(deckBefore - 5);
+    expect(state.priority.kind).toBe('TRIGGER_WINDOW');
+    expect(state.pendingPrompts[0]?.kind).toBe('ADD_FROM_ARK');
+    expect(state.pendingPrompts[0]?.filterHeroOnly).toBe(true);
+    expect(state.players.p1.ark).toContain(nonHeroInArk);
+
+    // Choose heroA explicitly (not the last hero in Ark)
+    state = applyMove(state, 'p1', {
+      type: 'RESOLVE_PENDING_PROMPT',
+      cardInstanceId: heroA
+    });
+    expect(state.players.p1.hand).toContain(heroA);
+    expect(state.players.p1.ark).toContain(heroB);
+    expect(state.priority.kind).not.toBe('TRIGGER_WINDOW');
+  });
+
+  it('#65 DEMICR0022 (Caravan of the Nile) lets player choose 4 exact cards from Ark to shuffle and then draws 2', () => {
+    let state = createMatch({
+      seed: 42,
+      startingPlayer: 'p1',
+      p1Deck: getDeckRecipe('demian-crimson-pact'),
+      p2Deck: getDeckRecipe('gladiators-heart'),
+      bluffMode: { p1: false, p2: false }
+    });
+
+    let caravanId: string;
+    let discardId: string;
+    const arkPicks: string[] = [];
+    [state, caravanId] = spawnCard(state, 'DEMICR0022', 'p1', 'HAND');
+    [state, discardId] = spawnCard(state, 'DEMICR0001', 'p1', 'HAND');
+    for (let i = 0; i < 4; i++) {
+      let cid: string;
+      [state, cid] = spawnCard(state, 'DEMICR0003', 'p1', 'ARK');
+      arkPicks.push(cid);
+    }
+    let keepInArk: string;
+    [state, keepInArk] = spawnCard(state, 'DEMICR0018', 'p1', 'ARK');
+
+    state = setOpenPhase(state, 'INVOCATION', 'p1');
+    const handBefore = state.players.p1.hand.length;
+    state = applyMove(state, 'p1', {
+      type: 'ACTIVATE_POWER_AREA_CARD',
+      cardInstanceId: caravanId,
+      slotIndex: 0,
+      targets: { targetCardInstanceId: discardId, powerSlotIndex: 0 }
+    });
+    state = closeSequence(state);
+
+    expect(state.priority.kind).toBe('TRIGGER_WINDOW');
+    expect(state.pendingPrompts[0]?.kind).toBe('SHUFFLE_FROM_ARK');
+    expect(state.pendingPrompts[0]?.remainingCount).toBe(4);
+    expect(state.players.p1.hand.length).toBe(handBefore - 2); // caravan + discard
+
+    for (let i = 0; i < 4; i++) {
+      state = applyMove(state, 'p1', {
+        type: 'RESOLVE_PENDING_PROMPT',
+        cardInstanceId: arkPicks[i]!
+      });
+    }
+
+    expect(state.priority.kind).not.toBe('TRIGGER_WINDOW');
+    expect(state.players.p1.ark).toContain(keepInArk);
+    for (const id of arkPicks) {
+      expect(state.players.p1.ark).not.toContain(id);
+    }
+    expect(state.players.p1.hand.length).toBe(handBefore); // -2 + 2 drawn
+  });
+
+  it('#66 DEMICR0009 (Astronomer of Dendera) opens REORDER_TOP_DECK and auto-places the 5th card', () => {
+    let state = createMatch({
+      seed: 43,
+      startingPlayer: 'p1',
+      p1Deck: getDeckRecipe('demian-crimson-pact'),
+      p2Deck: getDeckRecipe('gladiators-heart'),
+      bluffMode: { p1: false, p2: false }
+    });
+
+    let astronomerId: string;
+    [state, astronomerId] = spawnCard(state, 'DEMICR0009', 'p1', 'HAND');
+    const origTop5 = state.players.p1.deck.slice(0, 5);
+    expect(origTop5.length).toBe(5);
+
+    state = setOpenPhase(state, 'INVOCATION', 'p1');
+    state = applyMove(state, 'p1', {
+      type: 'ACTIVATE_HERO_SKILL',
+      cardInstanceId: astronomerId,
+      targets: {}
+    });
+    state = closeSequence(state);
+
+    expect(state.priority.kind).toBe('TRIGGER_WINDOW');
+    expect(state.pendingPrompts[0]?.kind).toBe('REORDER_TOP_DECK');
+    expect(state.pendingPrompts[0]?.topDeckIds).toEqual(origTop5);
+
+    // Reverse order: pick 4 cards; the 5th (origTop5[0]) must be placed automatically at index 4
+    const desiredOrder = [origTop5[4]!, origTop5[3]!, origTop5[2]!, origTop5[1]!, origTop5[0]!];
+    for (let i = 0; i < 4; i++) {
+      state = applyMove(state, 'p1', {
+        type: 'RESOLVE_PENDING_PROMPT',
+        cardInstanceId: desiredOrder[i]!
+      });
+    }
+
+    expect(state.priority.kind).not.toBe('TRIGGER_WINDOW');
+    expect(state.players.p1.deck.slice(0, 5)).toEqual(desiredOrder);
+  });
+
+  it('#67 DEMICR0020 (Judgment of the Feather) lets the Ark leader choose exact cards to recover', () => {
+    let state = createMatch({
+      seed: 44,
+      startingPlayer: 'p1',
+      p1Deck: getDeckRecipe('demian-crimson-pact'),
+      p2Deck: getDeckRecipe('gladiators-heart'),
+      bluffMode: { p1: false, p2: false }
+    });
+
+    let judgmentId: string;
+    let extraHandId: string;
+    const arkIds: string[] = [];
+    [state, judgmentId] = spawnCard(state, 'DEMICR0020', 'p1', 'HAND');
+    [state, extraHandId] = spawnCard(state, 'DEMICR0001', 'p1', 'HAND');
+    state = {
+      ...state,
+      players: {
+        ...state.players,
+        p1: { ...state.players.p1, hand: [judgmentId, extraHandId] }
+      }
+    };
+    for (let i = 0; i < 4; i++) {
+      let cid: string;
+      [state, cid] = spawnCard(state, 'DEMICR0003', 'p1', 'ARK');
+      arkIds.push(cid);
+    }
+
+    state = setOpenPhase(state, 'INVOCATION', 'p1');
+    state = applyMove(state, 'p1', {
+      type: 'ACTIVATE_POWER_AREA_CARD',
+      cardInstanceId: judgmentId,
+      slotIndex: 0,
+      targets: { powerSlotIndex: 0 }
+    });
+    state = closeSequence(state);
+
+    // p1 had 4 in Ark, discarded extraHandId (1) => 5 vs 0 => floor(5/2) = 2 cards to choose
+    expect(state.priority.kind).toBe('TRIGGER_WINDOW');
+    expect(state.pendingPrompts[0]?.kind).toBe('ADD_FROM_ARK');
+    expect(state.pendingPrompts[0]?.playerId).toBe('p1');
+    expect(state.pendingPrompts[0]?.remainingCount).toBe(2);
+
+    state = applyMove(state, 'p1', {
+      type: 'RESOLVE_PENDING_PROMPT',
+      cardInstanceId: arkIds[0]!
+    });
+    state = applyMove(state, 'p1', {
+      type: 'RESOLVE_PENDING_PROMPT',
+      cardInstanceId: arkIds[2]!
+    });
+
+    expect(state.players.p1.hand).toContain(arkIds[0]!);
+    expect(state.players.p1.hand).toContain(arkIds[2]!);
+    expect(state.players.p1.ark).toContain(arkIds[1]!);
+    expect(state.players.p1.ark).toContain(arkIds[3]!);
+    expect(state.priority.kind).not.toBe('TRIGGER_WINDOW');
+  });
+
+  it('#68 DEMICR0024 (Restoration of Maat) offers OPTIONAL_REROLL on own turn and in opponent PRE_ROLL without forcing Red=1', () => {
+    // 1) Own turn after rolling
+    let ownState = createMatch({
+      seed: 45,
+      startingPlayer: 'p1',
+      p1Deck: getDeckRecipe('demian-crimson-pact'),
+      p2Deck: getDeckRecipe('gladiators-heart'),
+      bluffMode: { p1: true, p2: false }
+    });
+    let maatId: string;
+    let arkCard: string;
+    [ownState, maatId] = spawnCard(ownState, 'DEMICR0024', 'p1', 'HAND');
+    [ownState, arkCard] = spawnCard(ownState, 'DEMICR0001', 'p1', 'ARK');
+    ownState = applyMove(ownState, 'p2', { type: 'PASS_PRIORITY' });
+    ownState = applyMove(ownState, 'p1', { type: 'ROLL_DICE' });
+    ownState = {
+      ...ownState,
+      priority: { kind: 'NONE', holder: 'p1', pendingAttack: null, pendingFallIds: [], pendingInvokedHeroId: null }
+    };
+
+    ownState = applyMove(ownState, 'p1', {
+      type: 'ACTIVATE_POWER_AREA_CARD',
+      cardInstanceId: maatId,
+      slotIndex: 0,
+      targets: { powerSlotIndex: 0 }
+    });
+    ownState = closeSequence(ownState);
+
+    expect(ownState.players.p1.ark).not.toContain(arkCard);
+    expect(ownState.players.p1.deck).toContain(arkCard);
+    expect(ownState.priority.kind).toBe('TRIGGER_WINDOW');
+    expect(ownState.pendingPrompts[0]?.kind).toBe('OPTIONAL_REROLL');
+    expect(ownState.pendingPrompts[0]?.remainingCount).toBe(3);
+
+    // Reroll once, then decline early
+    ownState = applyMove(ownState, 'p1', { type: 'RESOLVE_PENDING_PROMPT' });
+    expect(ownState.priority.kind).toBe('TRIGGER_WINDOW');
+    expect(ownState.pendingPrompts[0]?.remainingCount).toBe(2);
+    ownState = applyMove(ownState, 'p1', { type: 'PASS_PRIORITY' });
+    expect(ownState.priority.kind).not.toBe('TRIGGER_WINDOW');
+
+    // 2) Opponent turn: allowed in PRE_ROLL, opens OPTIONAL_REROLL right after opponent rolls, no forced Red=1
+    let oppState = createMatch({
+      seed: 46,
+      startingPlayer: 'p2',
+      p1Deck: getDeckRecipe('demian-crimson-pact'),
+      p2Deck: getDeckRecipe('gladiators-heart'),
+      bluffMode: { p1: true, p2: true }
+    });
+    let oppMaatId: string;
+    let oppArkCard: string;
+    [oppState, oppMaatId] = spawnCard(oppState, 'DEMICR0024', 'p1', 'HAND');
+    [oppState, oppArkCard] = spawnCard(oppState, 'DEMICR0001', 'p1', 'ARK');
+    expect(oppState.priority.kind).toBe('PRE_ROLL');
+    expect(oppState.priority.holder).toBe('p1');
+
+    oppState = applyMove(oppState, 'p1', {
+      type: 'ACTIVATE_POWER_AREA_CARD',
+      cardInstanceId: oppMaatId,
+      slotIndex: 0,
+      targets: { powerSlotIndex: 0 }
+    });
+    oppState = closeSequence(oppState);
+
+    expect(oppState.players.p1.deck).toContain(oppArkCard);
+    expect(oppState.dice.preRollAlignerPending).toBe(false);
+    expect(oppState.dice.pendingRerollGrants).toEqual({ playerId: 'p1', remaining: 3 });
+
+    oppState = applyMove(oppState, 'p1', { type: 'PASS_PRIORITY' });
+    oppState = applyMove(oppState, 'p2', { type: 'ROLL_DICE' });
+
+    expect(oppState.dice.pendingRerollGrants).toBeNull();
+    expect(oppState.priority.kind).toBe('TRIGGER_WINDOW');
+    expect(oppState.priority.holder).toBe('p1');
+    expect(oppState.pendingPrompts[0]?.kind).toBe('OPTIONAL_REROLL');
+    expect(oppState.pendingPrompts[0]?.playerId).toBe('p1');
+    expect(oppState.pendingPrompts[0]?.remainingCount).toBe(3);
+
+    oppState = applyMove(oppState, 'p1', { type: 'RESOLVE_PENDING_PROMPT' });
+    expect(oppState.pendingPrompts[0]?.remainingCount).toBe(2);
+    oppState = applyMove(oppState, 'p1', { type: 'PASS_PRIORITY' });
+    expect(oppState.priority.kind).not.toBe('TRIGGER_WINDOW');
+
+    // 3) Opponent turn AFTER roll (POST_ACTION): DEMICR0024 cannot activate
+    let lateState = createMatch({
+      seed: 47,
+      startingPlayer: 'p2',
+      p1Deck: getDeckRecipe('demian-crimson-pact'),
+      p2Deck: getDeckRecipe('gladiators-heart'),
+      bluffMode: { p1: true, p2: true }
+    });
+    let lateMaatId: string;
+    [lateState, lateMaatId] = spawnCard(lateState, 'DEMICR0024', 'p1', 'HAND');
+    [lateState] = spawnCard(lateState, 'DEMICR0001', 'p1', 'ARK');
+    lateState = applyMove(lateState, 'p1', { type: 'PASS_PRIORITY' });
+    lateState = applyMove(lateState, 'p2', { type: 'ROLL_DICE' });
+    expect(lateState.priority.kind).toBe('POST_ACTION');
+    expect(lateState.priority.holder).toBe('p1');
+    expect(() =>
+      applyMove(lateState, 'p1', {
+        type: 'ACTIVATE_POWER_AREA_CARD',
+        cardInstanceId: lateMaatId,
+        slotIndex: 0,
+        targets: { powerSlotIndex: 0 }
+      })
+    ).toThrow();
+  });
 });

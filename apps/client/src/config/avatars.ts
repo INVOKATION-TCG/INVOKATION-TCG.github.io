@@ -198,9 +198,9 @@ export const AVATAR_CATALOG: readonly AvatarDefinition[] = [
       it: 'Guardiano dell\'Albero'
     },
     bio: {
-      en: 'Ancient sentinel of the Fifth Season who welcomes initiates at Station 0 and reveals the true meaning of the Paths.',
+      en: 'Ancient sentinel of the Fifth Season who welcomes initiates at Season 0 and reveals the true meaning of the Paths.',
       es: 'Centinela ancestral de la Quinta Estación que recibe a los iniciados en la Estación 0 y revela el sentido de las Sendas.',
-      it: 'Antico custode della Quinta Stagione che accoglie gli iniziati alla Stazione 0 e svela il senso dei Sentieri.'
+      it: 'Antico custode della Quinta Stagione che accoglie gli iniziati alla Stagione 0 e svela il senso dei Sentieri.'
     }
   }
 ];

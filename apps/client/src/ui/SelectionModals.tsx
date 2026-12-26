@@ -137,7 +137,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               <div>
                 <h1 id="modal-title">{sel.title}</h1>
                 <p class="dialog-sub">
-                  {sel.subtitle} · <strong>{sel.cardInstanceIds.length}</strong> eligible card(s)
+                  {sel.subtitle} · <strong>{t.prompts.eligibleCards(sel.cardInstanceIds.length)}</strong>
                 </p>
               </div>
               <span class="zone-badge">{sel.sourceZone}</span>
@@ -190,7 +190,7 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                     </button>
                   </div>
                 ) : (
-                  <p class="pool-preview-empty">Tap any card on the left to inspect & confirm.</p>
+                  <p class="pool-preview-empty">{t.prompts.tapCardToInspect}</p>
                 )}
               </aside>
             </div>
@@ -314,8 +314,8 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
               <input
                 type="search"
                 class="dialog-search-input"
-                placeholder="Search card name…"
-                aria-label="Search card name"
+                placeholder={t.prompts.searchCardNamePlaceholder}
+                aria-label={t.prompts.searchCardNamePlaceholder}
                 value={searchQuery}
                 onInput={(e) => setSearchQuery((e.target as HTMLInputElement).value)}
               />
@@ -352,14 +352,16 @@ export function SelectionModals({ snapshot, controller }: SelectionModalsProps) 
                   {t.back}
                 </button>
               )}
-              <button
-                type="button"
-                class="ghost-btn"
-                autofocus={!isDeclaredCardSearch}
-                onClick={() => controller.cancelSelection()}
-              >
-                {t.cancel}
-              </button>
+              {!isBlocking && !sel.options.some((o) => o.move.type === 'PASS_PRIORITY') && (
+                <button
+                  type="button"
+                  class="ghost-btn"
+                  autofocus={!isDeclaredCardSearch}
+                  onClick={() => controller.cancelSelection()}
+                >
+                  {t.cancel}
+                </button>
+              )}
             </div>
           </div>
         );

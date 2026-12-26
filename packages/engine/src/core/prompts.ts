@@ -217,6 +217,9 @@ function isPromptSatisfiable(state: MatchState, prompt: PendingTriggerPrompt): b
   if (prompt.kind === 'OPTIONAL_DRAW') {
     return state.players[prompt.playerId].deck.length >= 1;
   }
+  if (prompt.kind === 'OPTIONAL_REROLL') {
+    return state.dice.rolledThisTurn;
+  }
   return getPromptCandidateCards(state, prompt).length > 0;
 }
 
@@ -293,7 +296,17 @@ export function resolveHeadPendingPrompt(
   }
 
   if (head.kind === 'OPTIONAL_REROLL') {
+    const prevRedLimitCleared = next.dice.redLimitCleared;
+    const prevInvocationsUsed = next.dice.invocationsUsed;
     next = rollTurnDice(next);
+    next = {
+      ...next,
+      dice: {
+        ...next.dice,
+        redLimitCleared: prevRedLimitCleared,
+        invocationsUsed: prevInvocationsUsed
+      }
+    };
     const nextCount = head.remainingCount - 1;
     const updatedQueue =
       nextCount > 0
@@ -313,11 +326,35 @@ export function resolveHeadPendingPrompt(
     const topCount = head.topDeckCount ?? remainingIds.length;
     const insertAt = Math.max(0, topCount - head.remainingCount);
     const deckWithout = removeById(p.deck, chosenId);
-    const updatedDeck = [
+    let updatedDeck = [
       ...deckWithout.slice(0, insertAt),
       chosenId,
       ...deckWithout.slice(insertAt)
     ];
+    const nextRemainingIds = removeById(remainingIds, chosenId);
+    const nextCount = head.remainingCount - 1;
+    if (nextRemainingIds.length === 1) {
+      const lastId = nextRemainingIds[0]!;
+      const withoutLast = removeById(updatedDeck, lastId);
+      const lastInsertAt = Math.min(withoutLast.length, insertAt + 1);
+      updatedDeck = [
+        ...withoutLast.slice(0, lastInsertAt),
+        lastId,
+        ...withoutLast.slice(lastInsertAt)
+      ];
+      next = {
+        ...next,
+        players: {
+          ...next.players,
+          [playerId]: {
+            ...p,
+            deck: updatedDeck
+          }
+        },
+        pendingPrompts: next.pendingPrompts.slice(1)
+      };
+      return activatePendingPromptWindowIfNeeded(next);
+    }
     next = {
       ...next,
       players: {
@@ -328,8 +365,6 @@ export function resolveHeadPendingPrompt(
         }
       }
     };
-    const nextRemainingIds = removeById(remainingIds, chosenId);
-    const nextCount = head.remainingCount - 1;
     const updatedQueue =
       nextCount > 0 && nextRemainingIds.length > 0
         ? [

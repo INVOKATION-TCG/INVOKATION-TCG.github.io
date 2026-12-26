@@ -11,7 +11,8 @@ export function createInitialDiceState(): DiceState {
     redLimitCleared: false,
     invocationsUsed: 0,
     preRollAlignerPending: false,
-    rerollPending: false
+    rerollPending: false,
+    pendingRerollGrants: null
   };
 }
 

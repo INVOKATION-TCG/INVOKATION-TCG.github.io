@@ -1,4 +1,4 @@
-import { getCardDefinition, type MapPathId, type PriorityWindowKind, type TurnPhase } from '@invokation/engine';
+import { getCardDefinition, type Civilization, type MapPathId, type PriorityWindowKind, type TurnPhase } from '@invokation/engine';
 import type { AiPacingSpeed } from '../state/user-preferences.js';
 import esCardsJson from './cards/es.json';
 import enCardsJson from './cards/en.json';
@@ -186,6 +186,12 @@ export interface LocaleMessages {
   resetProgressHint: string;
   resetProgressBtn: string;
   resetProgressConfirm: string;
+  deckFilterCivAll: string;
+  deckFilterLevelAll: string;
+  deckFilterLevelOption: (level: number) => string;
+  deckFilterCivAria: string;
+  deckFilterLevelAria: string;
+  civilizations: Record<Civilization, string>;
   musicVolumeLabel: string;
   sfxVolumeLabel: string;
   holdToAdvanceHint: string;
@@ -272,6 +278,21 @@ export interface LocaleMessages {
     selectMultiShuffle: string;
     selectIppolitoShuffle: string;
     discardExcess: (count: number) => string;
+    eligibleCards: (count: number) => string;
+    tapCardToInspect: string;
+    searchCardNamePlaceholder: string;
+    optionalRerollTitle: (card: string, remaining: number) => string;
+    optionalRerollSubtitleOwn: (red: number, blue: number) => string;
+    optionalRerollSubtitleOpp: (red: number, blue: number) => string;
+    rerollNowBtn: string;
+    keepDiceBtn: string;
+    reorderTopDeckTitle: (card: string, position: number, total: number) => string;
+    reorderTopDeckSubtitle: string;
+    addFromArkTitle: (card: string, remaining: number) => string;
+    shuffleFromArkTitle: (card: string, remaining: number) => string;
+    selectShuffleFromArk: string;
+    optionalDrawTitle: (card: string) => string;
+    optionalDrawBtn: (count: number) => string;
   };
   winReasons: Record<string, string>;
   arena: {
@@ -352,6 +373,9 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
       interpolate(raw.marketChampionGateHint ?? enJson.marketChampionGateHint, { xp }),
     marketDuplicateBadge: (essence: number) =>
       interpolate(raw.marketDuplicateBadge ?? enJson.marketDuplicateBadge, { essence }),
+    deckFilterLevelOption: (level: number) =>
+      interpolate(raw.deckFilterLevelOption ?? enJson.deckFilterLevelOption, { level }),
+    civilizations: { ...enJson.civilizations, ...raw.civilizations },
     aiPacingOptions: { ...enJson.aiPacingOptions, ...raw.aiPacingOptions },
     phases: { ...enJson.phases, ...raw.phases },
     phaseShortLabels: { ...enJson.phaseShortLabels, ...raw.phaseShortLabels },
@@ -382,7 +406,48 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
     prompts: {
       ...enJson.prompts,
       ...prompts,
-      discardExcess: (count: number) => interpolate(prompts.discardExcess, { count })
+      discardExcess: (count: number) => interpolate(prompts.discardExcess, { count }),
+      eligibleCards: (count: number) =>
+        interpolate(prompts.eligibleCards ?? enJson.prompts.eligibleCards, { count }),
+      tapCardToInspect: prompts.tapCardToInspect ?? enJson.prompts.tapCardToInspect,
+      searchCardNamePlaceholder:
+        prompts.searchCardNamePlaceholder ?? enJson.prompts.searchCardNamePlaceholder,
+      optionalRerollTitle: (card: string, remaining: number) =>
+        interpolate(prompts.optionalRerollTitle ?? enJson.prompts.optionalRerollTitle, {
+          card,
+          remaining
+        }),
+      optionalRerollSubtitleOwn: (red: number, blue: number) =>
+        interpolate(prompts.optionalRerollSubtitleOwn ?? enJson.prompts.optionalRerollSubtitleOwn, {
+          red,
+          blue
+        }),
+      optionalRerollSubtitleOpp: (red: number, blue: number) =>
+        interpolate(prompts.optionalRerollSubtitleOpp ?? enJson.prompts.optionalRerollSubtitleOpp, {
+          red,
+          blue
+        }),
+      rerollNowBtn: prompts.rerollNowBtn ?? enJson.prompts.rerollNowBtn,
+      keepDiceBtn: prompts.keepDiceBtn ?? enJson.prompts.keepDiceBtn,
+      reorderTopDeckTitle: (card: string, position: number, total: number) =>
+        interpolate(prompts.reorderTopDeckTitle ?? enJson.prompts.reorderTopDeckTitle, {
+          card,
+          position,
+          total
+        }),
+      reorderTopDeckSubtitle: prompts.reorderTopDeckSubtitle ?? enJson.prompts.reorderTopDeckSubtitle,
+      addFromArkTitle: (card: string, remaining: number) =>
+        interpolate(prompts.addFromArkTitle ?? enJson.prompts.addFromArkTitle, { card, remaining }),
+      shuffleFromArkTitle: (card: string, remaining: number) =>
+        interpolate(prompts.shuffleFromArkTitle ?? enJson.prompts.shuffleFromArkTitle, {
+          card,
+          remaining
+        }),
+      selectShuffleFromArk: prompts.selectShuffleFromArk ?? enJson.prompts.selectShuffleFromArk,
+      optionalDrawTitle: (card: string) =>
+        interpolate(prompts.optionalDrawTitle ?? enJson.prompts.optionalDrawTitle, { card }),
+      optionalDrawBtn: (count: number) =>
+        interpolate(prompts.optionalDrawBtn ?? enJson.prompts.optionalDrawBtn, { count })
     },
     arena: {
       colShort: arena.colShort ?? enJson.arena.colShort,

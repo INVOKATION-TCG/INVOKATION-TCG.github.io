@@ -588,7 +588,7 @@
     "code": "DEMICR0017",
     "name": "Scribe of the Heka",
     "category": "POWER_UP",
-    "text": "Non-permanent: Send the top 5 cards of your deck to your Ark, then add 1 Hero from your Ark to your hand.",
+    "text": "Non-permanent: Send the top 5 cards of your deck to your Ark, then target 1 Hero from your Ark: add it to your hand.",
     "artworkFile": "DEMICR0017.webp",
     "level": null,
     "force": null,

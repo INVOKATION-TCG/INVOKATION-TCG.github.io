@@ -14,8 +14,11 @@ export type TurnPhase =
   | 'END_OF_TURN';
 
 export type CardCategory = 'HERO' | 'POWER_UP' | 'ALIGNER' | 'MAP';
-export type HeroType = 'MAG' | 'WAR' | 'GRD' | 'HRA' | 'BST' | 'FRY';
-export type Civilization = 'CELT' | 'ROM' | 'AMZ' | 'NEO' | 'ATL' | 'INC' | 'MOD' | 'ARC' | 'ANI';
+export const ALL_HERO_TYPES = ['MAG', 'WAR', 'GRD', 'HRA', 'BST', 'FRY'] as const;
+export type HeroType = (typeof ALL_HERO_TYPES)[number];
+
+export const ALL_CIVILIZATIONS = ['CELT', 'ROM', 'AMZ', 'NEO', 'ATL', 'INC', 'MOD', 'ARC', 'ANI'] as const;
+export type Civilization = (typeof ALL_CIVILIZATIONS)[number];
 export type SkillZone = 'HAND' | 'ARENA' | 'ARK';
 export type MapPathId = 'WARRIOR' | 'MERCHANT' | 'HERALD' | 'MAGE';
 export type ColumnIndex = 0 | 1 | 2;
@@ -88,6 +91,7 @@ export interface DiceState {
   invocationsUsed: number;
   preRollAlignerPending: boolean;
   rerollPending?: boolean;
+  pendingRerollGrants?: { playerId: PlayerId; remaining: number } | null;
 }
 
 export interface PowerAreaSlot {
@@ -268,6 +272,8 @@ export interface PlayerView {
   winner: PlayerId | 'DRAW' | null;
   winReason: string | null;
   recentLog: MatchEvent[];
+  fallenInBattleHistory?: MatchState['fallenInBattleHistory'];
+  nextTurnFlags?: MatchState['nextTurnFlags'];
 }
 
 export type Move =

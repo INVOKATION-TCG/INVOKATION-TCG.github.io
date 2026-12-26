@@ -54,7 +54,7 @@ export const MARKET_PACKS: readonly SealedPackDefinition[] = [
   {
     id: 'mage_pack',
     deckId: 'mages-wisdom',
-    stationLabel: { en: 'Station 0–1', es: 'Estación 0–1', it: 'Stazione 0–1' },
+    stationLabel: { en: 'Season 0–1', es: 'Estación 0–1', it: 'Stagione 0–1' },
     name: {
       en: "Mage's Wisdom 3-Card Pack",
       es: 'Sobre 3 Cartas · Sabiduría del Mago',
@@ -70,7 +70,7 @@ export const MARKET_PACKS: readonly SealedPackDefinition[] = [
   {
     id: 'gladiator_pack',
     deckId: 'gladiators-heart',
-    stationLabel: { en: 'Station 1', es: 'Estación 1', it: 'Stazione 1' },
+    stationLabel: { en: 'Season 1', es: 'Estación 1', it: 'Stagione 1' },
     name: {
       en: "Gladiator's Heart 3-Card Pack",
       es: 'Sobre 3 Cartas · Corazón de Gladiador',
@@ -86,7 +86,7 @@ export const MARKET_PACKS: readonly SealedPackDefinition[] = [
   {
     id: 'silent_mirror_pack',
     deckId: 'takeshi-neo-blade',
-    stationLabel: { en: 'Station 2', es: 'Estación 2', it: 'Stazione 2' },
+    stationLabel: { en: 'Season 2', es: 'Estación 2', it: 'Stagione 2' },
     name: {
       en: 'Silent Mirror 3-Card Pack',
       es: 'Sobre 3 Cartas · Espejo Silencioso',
@@ -103,7 +103,7 @@ export const MARKET_PACKS: readonly SealedPackDefinition[] = [
   {
     id: 'corporate_tech_pack',
     deckId: 'kefla-atlantean-tide',
-    stationLabel: { en: 'Station 2', es: 'Estación 2', it: 'Stazione 2' },
+    stationLabel: { en: 'Season 2', es: 'Estación 2', it: 'Stagione 2' },
     name: {
       en: 'Corporate Tech 3-Card Pack',
       es: 'Sobre 3 Cartas · Estrategia Corporativa',
@@ -120,16 +120,16 @@ export const MARKET_PACKS: readonly SealedPackDefinition[] = [
   {
     id: 'amazonica_pack',
     deckId: 'amazonica-force',
-    stationLabel: { en: 'Station 3 · Champion Gate', es: 'Estación 3 · Sello Campeona', it: 'Stazione 3 · Soglia Campionessa' },
+    stationLabel: { en: 'Season 3 · Champion Gate', es: 'Estación 3 · Sello Campeona', it: 'Stagione 3 · Soglia Campionessa' },
     name: {
       en: 'Amazonica Force 3-Card Pack',
       es: 'Sobre 3 Cartas · Fuerza Amazónica',
       it: 'Bustina 3 Carte · Forza Amazzone'
     },
     description: {
-      en: "Lara Costa's tournament-grade Amazon warriors — unlocked at 400 XP or by defeating Lara in Station 3.",
+      en: "Lara Costa's tournament-grade Amazon warriors — unlocked at 400 XP or by defeating Lara in Season 3.",
       es: 'Guerreras de torneo de Lara Costa — se desbloquea al llegar a 400 XP o vencer a Lara en Estación 3.',
-      it: 'Guerriere da torneo di Lara Costa — sbloccate a 400 XP o battendo Lara nella Stazione 3.'
+      it: 'Guerriere da torneo di Lara Costa — sbloccate a 400 XP o battendo Lara nella Stagione 3.'
     },
     requiredXp: AMAZON_GATE_XP,
     requiredEncounterId: 's3_lara_final'
@@ -137,7 +137,7 @@ export const MARKET_PACKS: readonly SealedPackDefinition[] = [
   {
     id: 'duat_heka_pack',
     deckId: 'demian-crimson-pact',
-    stationLabel: { en: 'Station 4', es: 'Estación 4', it: 'Stazione 4' },
+    stationLabel: { en: 'Season 4', es: 'Estación 4', it: 'Stagione 4' },
     name: {
       en: 'Guardians of the Duat 3-Card Pack',
       es: 'Sobre 3 Cartas · Guardianes de la Duat',

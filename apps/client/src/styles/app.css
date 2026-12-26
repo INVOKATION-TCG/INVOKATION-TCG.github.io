@@ -3935,6 +3935,17 @@ dialog.game-dialog.is-deck-gallery {
   display: block;
 }
 
+.deck-builder-filter-select {
+  padding: 0.42rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: rgba(14, 12, 9, 0.92);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.78rem;
+  max-inline-size: 165px;
+}
+
 .deck-builder-search {
   flex: 1 1 200px;
   padding: 0.45rem 0.7rem;
@@ -4614,6 +4625,15 @@ dialog.game-dialog.is-deck-gallery {
   margin: 0;
   font-size: 0.92rem;
   color: var(--gold-bright);
+}
+
+.market-craft-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  flex: 1 1 320px;
+  justify-content: flex-end;
 }
 
 .market-craft-list {

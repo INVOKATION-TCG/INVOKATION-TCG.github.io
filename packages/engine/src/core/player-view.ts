@@ -77,6 +77,18 @@ export function getPlayerView(state: MatchState, viewerId: PlayerId): PlayerView
       : null,
     winner: state.winner,
     winReason: state.winReason,
-    recentLog: state.log.slice(-20)
+    recentLog: state.log.slice(-20),
+    fallenInBattleHistory: state.fallenInBattleHistory.slice(),
+    nextTurnFlags: {
+      activeModifiersUntilEndOfTurn: [...state.nextTurnFlags.activeModifiersUntilEndOfTurn],
+      combatDrawOnFallByPlayer: { ...state.nextTurnFlags.combatDrawOnFallByPlayer },
+      drawPerOpponentInvokeByPlayer: { ...state.nextTurnFlags.drawPerOpponentInvokeByPlayer },
+      onlyOneAttackerIfMultiAttackUsedByPlayer: { ...state.nextTurnFlags.onlyOneAttackerIfMultiAttackUsedByPlayer },
+      adarmaSearchOnPowerUpByPlayer: { ...state.nextTurnFlags.adarmaSearchOnPowerUpByPlayer },
+      magesWordUsedThisTurnByPlayer: { ...state.nextTurnFlags.magesWordUsedThisTurnByPlayer },
+      opponentInvokedCountByPlayer: { ...state.nextTurnFlags.opponentInvokedCountByPlayer },
+      energyInMotionActiveByPlayer: { ...state.nextTurnFlags.energyInMotionActiveByPlayer },
+      amazonicaDefeatedHeroThisTurnByPlayer: { ...state.nextTurnFlags.amazonicaDefeatedHeroThisTurnByPlayer }
+    }
   };
 }

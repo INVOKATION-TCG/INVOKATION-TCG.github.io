@@ -303,7 +303,7 @@ export class ClientMatchController implements MatchController {
       {
         seq: ++this.logSeqCounter,
         turn: state.turnNumber,
-        text: `Station 0 Tutorial #${scenario.stepNumber}: ${scenario.title[this.snapshot.locale]}`,
+        text: `${getMessages(this.snapshot.locale).storyTabStation0} #${scenario.stepNumber}: ${scenario.title[this.snapshot.locale]}`,
         actor: 'SYSTEM'
       }
     ]);
@@ -1877,17 +1877,50 @@ export class ClientMatchController implements MatchController {
     ) {
       const head = state.pendingPrompts[0]!;
       const view = getPlayerView(state, 'p1');
+      const t = getMessages(this.snapshot.locale);
+      const sourceName = getLocalizedCard(head.sourceCode, this.snapshot.locale).name;
       const promptMoves = getLegalMoves(state, 'p1').filter((d) => d.move.type === 'RESOLVE_PENDING_PROMPT');
 
-      if (head.kind === 'OPTIONAL_DRAW') {
+      if (head.kind === 'OPTIONAL_REROLL') {
+        const isOwnTurn = state.turnPlayer === 'p1';
         const opts: LegalMoveDescriptor[] = [
-          ...promptMoves,
-          ...(head.optional ? [{ move: { type: 'PASS_PRIORITY' } as Move, label: getMessages(this.snapshot.locale).declinePrompt }] : [])
+          ...(promptMoves.length > 0
+            ? [{ move: { type: 'RESOLVE_PENDING_PROMPT' } as Move, label: t.prompts.rerollNowBtn }]
+            : []),
+          ...(head.optional
+            ? [{ move: { type: 'PASS_PRIORITY' } as Move, label: t.prompts.keepDiceBtn }]
+            : [])
         ];
         return {
           kind: 'SELECT_EFFECT_TARGET',
           cardInstanceId: head.sourceInstanceId ?? '',
-          title: head.promptLabel,
+          title: t.prompts.optionalRerollTitle(sourceName, head.remainingCount),
+          subtitle: isOwnTurn
+            ? t.prompts.optionalRerollSubtitleOwn(state.dice.redValue, state.dice.blueValue)
+            : t.prompts.optionalRerollSubtitleOpp(state.dice.redValue, state.dice.blueValue),
+          options: opts,
+          promptDeclineAllowed: head.optional
+        };
+      }
+
+      if (head.kind === 'OPTIONAL_DRAW') {
+        const opts: LegalMoveDescriptor[] = [
+          ...(promptMoves.length > 0
+            ? [
+                {
+                  move: { type: 'RESOLVE_PENDING_PROMPT' } as Move,
+                  label: t.prompts.optionalDrawBtn(head.drawCountOnAccept ?? 1)
+                }
+              ]
+            : []),
+          ...(head.optional
+            ? [{ move: { type: 'PASS_PRIORITY' } as Move, label: t.declinePrompt }]
+            : [])
+        ];
+        return {
+          kind: 'SELECT_EFFECT_TARGET',
+          cardInstanceId: head.sourceInstanceId ?? '',
+          title: t.prompts.optionalDrawTitle(sourceName),
           options: opts,
           promptDeclineAllowed: head.optional
         };
@@ -1899,14 +1932,37 @@ export class ClientMatchController implements MatchController {
           (optionsByCardId[d.move.cardInstanceId] ??= []).push(d);
         }
       }
-      const cardIds = this.sortPickerIds(view, Object.keys(optionsByCardId));
+      const cardIds =
+        head.kind === 'REORDER_TOP_DECK'
+          ? (head.topDeckIds ?? []).filter((id) => Boolean(optionsByCardId[id]))
+          : this.sortPickerIds(view, Object.keys(optionsByCardId));
       if (cardIds.length > 0) {
-        const t = getMessages(this.snapshot.locale);
-        const sourceZone: 'DECK' | 'HAND' = head.kind === 'DISCARD_FROM_HAND' ? 'HAND' : 'DECK';
+        const sourceZone: 'DECK' | 'ARK' | 'HAND' =
+          head.kind === 'DISCARD_FROM_HAND'
+            ? 'HAND'
+            : head.kind === 'ADD_FROM_ARK' || head.kind === 'SHUFFLE_FROM_ARK'
+              ? 'ARK'
+              : 'DECK';
+        let title = head.promptLabel;
+        let subtitle = t.prompts.selectFromDeck;
+        if (head.kind === 'REORDER_TOP_DECK') {
+          const total = head.topDeckCount ?? head.remainingCount;
+          const position = Math.max(1, total - head.remainingCount + 1);
+          title = t.prompts.reorderTopDeckTitle(sourceName, position, total);
+          subtitle = t.prompts.reorderTopDeckSubtitle;
+        } else if (head.kind === 'ADD_FROM_ARK') {
+          title = t.prompts.addFromArkTitle(sourceName, head.remainingCount);
+          subtitle = t.prompts.selectFromArk;
+        } else if (head.kind === 'SHUFFLE_FROM_ARK') {
+          title = t.prompts.shuffleFromArkTitle(sourceName, head.remainingCount);
+          subtitle = t.prompts.selectShuffleFromArk;
+        } else if (head.kind === 'DISCARD_FROM_HAND') {
+          subtitle = t.prompts.selectDiscardCard;
+        }
         return {
           kind: 'SELECT_CARD_POOL',
-          title: head.promptLabel,
-          subtitle: sourceZone === 'HAND' ? t.prompts.selectDiscardCard : t.prompts.selectFromDeck,
+          title,
+          subtitle,
           sourceZone,
           cardInstanceIds: cardIds,
           optionsByCardId,

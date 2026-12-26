@@ -33,6 +33,7 @@ import {
   applyManicaArkTriggers,
   declineHeadPendingPrompt,
   discardCardByEffect,
+  enqueuePendingPrompt,
   getPromptCandidateCards,
   getPromptCandidateColumns,
   maybeEnqueueMagesWordPrompt,
@@ -345,7 +346,8 @@ export function createMatch(config: MatchConfig): MatchState {
       blueRemovedFromArea: false,
       redLimitCleared: false,
       invocationsUsed: 0,
-      preRollAlignerPending: false
+      preRollAlignerPending: false,
+      pendingRerollGrants: null
     },
     sequence: {
       active: false,
@@ -746,16 +748,35 @@ export function applyMove(state: MatchState, playerId: PlayerId, move: Move): Ma
       if (next.winner) return next;
     }
 
+    const postRollPriority = {
+      kind: 'POST_ACTION' as const,
+      holder: opponentOf(playerId),
+      pendingAttack: null,
+      pendingFallIds: [],
+      pendingInvokedHeroId: null
+    };
+    const rerollGrant = next.dice.pendingRerollGrants;
+    if (rerollGrant && rerollGrant.remaining > 0) {
+      next = {
+        ...next,
+        dice: { ...next.dice, pendingRerollGrants: null }
+      };
+      next = enqueuePendingPrompt(next, {
+        playerId: rerollGrant.playerId,
+        kind: 'OPTIONAL_REROLL',
+        sourceCode: 'DEMICR0024',
+        optional: true,
+        remainingCount: rerollGrant.remaining,
+        promptLabel: 'Restoration of Maat: Reroll turn player dice? (up to 3 times)'
+      });
+      next = activatePendingPromptWindowIfNeeded(next, postRollPriority);
+      return advanceEmptyPriorityIfBluffDisabled(next);
+    }
+
     // Rulebook 13.1 Table 2: Challenger gets priority after drawing in Dice Phase
     next = {
       ...next,
-      priority: {
-        kind: 'POST_ACTION',
-        holder: opponentOf(playerId),
-        pendingAttack: null,
-        pendingFallIds: [],
-        pendingInvokedHeroId: null
-      }
+      priority: postRollPriority
     };
     return advanceEmptyPriorityIfBluffDisabled(next);
   }
@@ -906,7 +927,7 @@ export function getLegalMoves(state: MatchState, playerId: PlayerId): LegalMoveD
     const head = state.pendingPrompts[0];
     if (!head || head.playerId !== playerId) return [];
     const promptMoves: LegalMoveDescriptor[] = [];
-    if (head.kind === 'OPTIONAL_DRAW') {
+    if (head.kind === 'OPTIONAL_DRAW' || head.kind === 'OPTIONAL_REROLL') {
       promptMoves.push({
         move: { type: 'RESOLVE_PENDING_PROMPT' },
         label: head.promptLabel

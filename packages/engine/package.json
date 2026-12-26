@@ -12,6 +12,7 @@
   },
   "scripts": {
     "build:cards": "tsx scripts/build-cards.ts",
+    "winrate:matrix": "tsx scripts/winrate-matrix.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.scripts.json --noEmit"

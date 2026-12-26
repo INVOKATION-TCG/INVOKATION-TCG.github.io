@@ -581,7 +581,7 @@
   },
   "DEMICR0017": {
     "name": "Escriba del Heka",
-    "text": "No-permanente: Envía las 5 cartas superiores de tu mazo a tu Arca, luego añade 1 Héroe de tu Arca a tu mano."
+    "text": "No-permanente: Envía las 5 cartas superiores de tu mazo a tu Arca, luego selecciona 1 Héroe de tu Arca: añádelo a tu mano."
   },
   "DEMICR0018": {
     "name": "Zodíaco de Dendera",

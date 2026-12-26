@@ -1,13 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type {
-  CardCategory,
-  CardDefinition,
-  Civilization,
-  DeckRecipe,
-  HeroType,
-  SkillZone
+import {
+  ALL_CIVILIZATIONS,
+  ALL_HERO_TYPES,
+  type CardCategory,
+  type CardDefinition,
+  type Civilization,
+  type DeckRecipe,
+  type HeroType,
+  type SkillZone
 } from '../src/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -217,18 +219,34 @@ function resolveArtwork(code: string, availableFiles: Set<string>): string {
   return `${code}.webp`;
 }
 
+const VALID_HERO_TYPES = new Set<string>(ALL_HERO_TYPES);
+const VALID_CIVILIZATIONS = new Set<string>(ALL_CIVILIZATIONS);
+
 function normalizeHeroType(raw: string): HeroType | null {
   if (!raw || raw === 'N/A') return null;
   const match = /\(([A-Z]{3})\)/.exec(raw);
-  if (match) return match[1] as HeroType;
-  if (raw.toLowerCase().includes('herald') || raw.toLowerCase().includes('heerald')) return 'HRA';
-  return null;
+  let code = match ? match[1]! : raw.trim().toUpperCase();
+  if (!VALID_HERO_TYPES.has(code)) {
+    const lower = raw.toLowerCase();
+    if (lower.includes('herald') || lower.includes('heerald')) code = 'HRA';
+  }
+  if (!VALID_HERO_TYPES.has(code)) {
+    throw new Error(`Unknown HeroType in CSV: "${raw}"`);
+  }
+  return code as HeroType;
 }
 
 function normalizeCivilization(raw: string): Civilization | null {
   if (!raw || raw === 'N/A') return null;
   const match = /\(([A-Z]{3,4})\)/.exec(raw);
-  return match ? (match[1] as Civilization) : null;
+  let code = match ? match[1]! : raw.trim().toUpperCase();
+  if (!VALID_CIVILIZATIONS.has(code) && raw.toLowerCase().includes('animalia')) {
+    code = 'ANI';
+  }
+  if (!VALID_CIVILIZATIONS.has(code)) {
+    throw new Error(`Unknown Civilization in CSV: "${raw}"`);
+  }
+  return code as Civilization;
 }
 
 function normalizeCategory(raw: string): CardCategory {

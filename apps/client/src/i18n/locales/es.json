@@ -168,7 +168,22 @@
     "chooseAction": "Elegir Acción de Carta",
     "selectMultiShuffle": "Selecciona 1 o más cartas de tu mano para barajarlas en tu Mazo y robar la misma cantidad",
     "selectIppolitoShuffle": "Selecciona 2 cartas \"Gladiator\" de tu mano (incluyendo a Magnus Ippolito) para barajarlas en tu Mazo y robar 3",
-    "discardExcess": "Límite de Mano de Fin de Turno: Descarta {count} carta(s) hasta quedar con 11"
+    "discardExcess": "Límite de Mano de Fin de Turno: Descarta {count} carta(s) hasta quedar con 11",
+    "eligibleCards": "{count} carta(s) elegible(s)",
+    "tapCardToInspect": "Toca cualquier carta a la izquierda para inspeccionar y confirmar.",
+    "searchCardNamePlaceholder": "Buscar nombre de carta…",
+    "optionalRerollTitle": "{card} — Relanzar Dados ({remaining} rest.)",
+    "optionalRerollSubtitleOwn": "Tus dados actuales: Rojo {red} · Azul {blue}",
+    "optionalRerollSubtitleOpp": "Dados actuales del rival: Rojo {red} · Azul {blue}",
+    "rerollNowBtn": "Relanzar Dados",
+    "keepDiceBtn": "Mantener Dados",
+    "reorderTopDeckTitle": "{card} — Coloca la carta #{position} de {total} en la cima",
+    "reorderTopDeckSubtitle": "La carta #1 será la próxima en robarse. Las restantes se muestran de arriba hacia abajo.",
+    "addFromArkTitle": "{card} — Elige del Arca ({remaining} rest.)",
+    "shuffleFromArkTitle": "{card} — Baraja del Arca al Mazo ({remaining} rest.)",
+    "selectShuffleFromArk": "Elige una carta de tu Arca para barajarla en tu Mazo",
+    "optionalDrawTitle": "{card} — Robo Opcional",
+    "optionalDrawBtn": "Robar {count} carta(s)"
   },
   "winReasons": {
     "LV8_COLUMN": "¡Completaste una Columna de Invocación continua Nv1 → Nv8!",
@@ -341,5 +356,21 @@
   "resetProgressLabel": "Reiniciar Progreso",
   "resetProgressHint": "Borra XP, Áureas, colección, campaña y mazos guardados para empezar de cero.",
   "resetProgressBtn": "Reiniciar Todo",
-  "resetProgressConfirm": "¿Reiniciar todo el progreso guardado de Jugador (colección, campaña y mazos)?"
+  "resetProgressConfirm": "¿Reiniciar todo el progreso guardado de Jugador (colección, campaña y mazos)?",
+  "deckFilterCivAll": "Todas las Civs",
+  "deckFilterLevelAll": "Todos los Nv",
+  "deckFilterLevelOption": "Nv {level}",
+  "deckFilterCivAria": "Filtrar por civilización",
+  "deckFilterLevelAria": "Filtrar por nivel",
+  "civilizations": {
+    "AMZ": "Amazónica",
+    "ANI": "Animalia",
+    "ARC": "Arcana",
+    "ATL": "Atlante",
+    "CELT": "Celta",
+    "INC": "Inca",
+    "MOD": "Moderna",
+    "NEO": "Neo",
+    "ROM": "Romana"
+  }
 }

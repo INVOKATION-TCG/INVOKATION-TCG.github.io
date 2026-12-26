@@ -6,6 +6,7 @@
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "build:cards": "pnpm --filter @invokation/engine build:cards",
+    "winrate:matrix": "pnpm --filter @invokation/engine winrate:matrix",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "sync:android": "pnpm --filter @invokation/client cap:sync",
