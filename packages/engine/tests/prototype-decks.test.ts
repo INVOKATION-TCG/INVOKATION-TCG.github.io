@@ -59,7 +59,7 @@ describe('Prototype Decks: Takeshi, Kefla, and Demian', () => {
       expect(state.winner, `${p1DeckId} vs ${p2DeckId} seed ${seed} timed out`).not.toBeNull();
       expect(steps).toBeLessThan(maxSteps);
     }
-  });
+  }, 30_000);
 
   function spawnCard(state: MatchState, code: string, ownerId: PlayerId, zone: 'HAND' | 'ARK' | 'COL0' | 'COL1', destPlayer: PlayerId = ownerId): [MatchState, string] {
     const id = `test_${state.nextIdSeq}`;

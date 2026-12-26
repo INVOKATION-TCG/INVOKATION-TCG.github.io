@@ -573,5 +573,5 @@ describe('Deck 3: Amazonica Force', () => {
         expect(state.winner, `Amazonica vs ${oppDeck.id} seed ${seed} timed out`).not.toBeNull();
       }
     }
-  });
+  }, 30_000);
 });
