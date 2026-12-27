@@ -1,4 +1,4 @@
-import type { MapPathId } from '@invokation/engine';
+import type { AiDifficultyProfile, MapPathId } from '@invokation/engine';
 import type { LocaleCode } from '../i18n/index.js';
 import type { AvatarId } from './avatars.js';
 import type { ArenaStageId } from './stages.js';
@@ -20,6 +20,14 @@ export interface RoguelikeNode {
   rewardXp: number;
   title: Record<LocaleCode, string>;
   description: Record<LocaleCode, string>;
+}
+
+export function getRoguelikeNodeAiProfile(
+  node: Pick<RoguelikeNode, 'type' | 'tier'>
+): AiDifficultyProfile {
+  if (node.type === 'BOSS' || node.type === 'ELITE') return 'CHAMPION';
+  if (node.tier >= 2) return 'VETERAN';
+  return 'STANDARD';
 }
 
 function nextSeeded(state: number): { value: number; state: number } {

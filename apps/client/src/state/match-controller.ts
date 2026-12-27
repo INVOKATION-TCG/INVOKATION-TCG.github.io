@@ -7,6 +7,7 @@ import {
   getDeckRecipe,
   getLegalMoves,
   getPlayerView,
+  type AiDifficultyProfile,
   type CardInstance,
   type ColumnIndex,
   type DeckRecipe,
@@ -25,6 +26,7 @@ import {
 } from '../audio/sound-manager.js';
 import { getCampaignEncounterById } from '../config/campaign-stations.js';
 import { getMirrorChallengeById, type MirrorChallengeId } from '../config/mirror-challenges.js';
+import { getRoguelikeNodeAiProfile } from '../config/roguelike-run.js';
 import { getDialogueSceneById, getPreMatchDialogueForDeck } from '../config/story-dialogues.js';
 import {
   chooseTutorialCoachMove,
@@ -2290,6 +2292,17 @@ export class ClientMatchController implements MatchController {
     }, delayMs);
   }
 
+  private resolveActiveAiProfile(): AiDifficultyProfile {
+    if (this.snapshot.activeCampaignEncounterId) {
+      return getCampaignEncounterById(this.snapshot.activeCampaignEncounterId)?.aiProfile ?? 'VETERAN';
+    }
+    if (this.snapshot.activeRoguelikeNodeId) {
+      const node = loadRoguelikeRun().nodes.find((n) => n.id === this.snapshot.activeRoguelikeNodeId);
+      return node ? getRoguelikeNodeAiProfile(node) : 'VETERAN';
+    }
+    return 'CHAMPION';
+  }
+
   stepAiOnce(): void {
     if (!this.matchState || this.matchState.winner !== null) return;
     const actor = this.getActiveActor(this.matchState);
@@ -2317,7 +2330,7 @@ export class ClientMatchController implements MatchController {
             legalP2.find((d) => d.move.type === 'ADVANCE_PHASE')?.move ??
             legalP2[0]?.move ?? { type: 'PASS_PRIORITY' });
     } else {
-      move = chooseAIMove(aiView);
+      move = chooseAIMove(aiView, { profile: this.resolveActiveAiProfile() });
     }
     this.applyHumanOrSystemMove('p2', move);
   }

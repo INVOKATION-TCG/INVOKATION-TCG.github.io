@@ -65,6 +65,14 @@ describe('Campaign Stations 2 & 3 — Now or Never! Tournament (#17)', () => {
     expect(getCampaignEncounterById('s2_takeshi_qualifier')?.stageId).toBe('station2_first_rounds');
     expect(getCampaignEncounterById('s2_kefla_top8')?.stageId).toBe('station2_top8');
     expect(getCampaignEncounterById('s3_lara_final')?.stageId).toBe('station3_grand_final');
+
+    // Progressive AI 2.2 difficulty curve (#76): Season 1 STANDARD -> Season 2 VETERAN -> Season 3+ CHAMPION
+    expect(getCampaignEncounterById('s1_carl_practice')?.aiProfile).toBe('STANDARD');
+    expect(getCampaignEncounterById('s1_renn_duel')?.aiProfile).toBe('STANDARD');
+    expect(getCampaignEncounterById('s2_takeshi_qualifier')?.aiProfile).toBe('VETERAN');
+    expect(getCampaignEncounterById('s2_kefla_top8')?.aiProfile).toBe('VETERAN');
+    expect(getCampaignEncounterById('s3_lara_final')?.aiProfile).toBe('CHAMPION');
+    expect(getCampaignEncounterById('s4_demian_mirror')?.aiProfile).toBe('CHAMPION');
   });
 
   it('launches Station 3 Grand Final vs Lara Costa and records Amazonica pack unlock', () => {

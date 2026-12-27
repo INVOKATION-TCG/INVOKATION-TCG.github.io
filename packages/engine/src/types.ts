@@ -300,6 +300,12 @@ export type Move =
   | { type: 'PASS_PRIORITY' }
   | { type: 'SURRENDER' };
 
+export type AiDifficultyProfile = 'STANDARD' | 'VETERAN' | 'CHAMPION';
+
+export interface AiMoveOptions {
+  profile?: AiDifficultyProfile;
+}
+
 export interface LegalMoveDescriptor {
   move: Move;
   label: string;

@@ -1,5 +1,6 @@
 import { getCardDefinition } from '../data/catalog.js';
 import type {
+  AiMoveOptions,
   CardInstance,
   ColumnIndex,
   EffectTargets,
@@ -1220,8 +1221,8 @@ export function getLegalMovesForView(view: PlayerView): LegalMoveDescriptor[] {
  * Uses sanitized determinization, full engine move coverage with pruning,
  * remaining-deck ladder evaluation, and multi-step turn Beam Search.
  */
-export function chooseAIMove(view: PlayerView): Move {
-  return chooseAIMoveWithPlanner(view);
+export function chooseAIMove(view: PlayerView, options?: AiMoveOptions): Move {
+  return chooseAIMoveWithPlanner(view, options);
 }
 
 /**

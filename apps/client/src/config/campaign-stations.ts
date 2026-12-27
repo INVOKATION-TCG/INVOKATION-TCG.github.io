@@ -1,3 +1,4 @@
+import type { AiDifficultyProfile } from '@invokation/engine';
 import type { LocaleCode } from '../i18n/index.js';
 import type { AvatarId } from './avatars.js';
 import type { ArenaStageId } from './stages.js';
@@ -6,6 +7,7 @@ export interface CampaignEncounter {
   id: string;
   stationNumber: 1 | 2 | 3 | 4 | 5;
   order: number;
+  aiProfile: AiDifficultyProfile;
   opponentAvatarId: AvatarId;
   opponentDeckId: string;
   stageId: ArenaStageId;
@@ -23,6 +25,7 @@ export const STATION_1_ENCOUNTERS: readonly CampaignEncounter[] = [
     id: 's1_carl_practice',
     stationNumber: 1,
     order: 1,
+    aiProfile: 'STANDARD',
     opponentAvatarId: 'carl',
     opponentDeckId: 'gladiators-heart',
     stageId: 'station1_carl_house',
@@ -50,6 +53,7 @@ export const STATION_1_ENCOUNTERS: readonly CampaignEncounter[] = [
     id: 's1_renn_duel',
     stationNumber: 1,
     order: 2,
+    aiProfile: 'STANDARD',
     opponentAvatarId: 'renn',
     opponentDeckId: 'mages-wisdom',
     stageId: 'station1_carl_house',
@@ -80,6 +84,7 @@ export const STATION_2_ENCOUNTERS: readonly CampaignEncounter[] = [
     id: 's2_takeshi_qualifier',
     stationNumber: 2,
     order: 1,
+    aiProfile: 'VETERAN',
     opponentAvatarId: 'takeshi',
     opponentDeckId: 'takeshi-neo-blade',
     stageId: 'station2_first_rounds',
@@ -107,6 +112,7 @@ export const STATION_2_ENCOUNTERS: readonly CampaignEncounter[] = [
     id: 's2_kefla_top8',
     stationNumber: 2,
     order: 2,
+    aiProfile: 'VETERAN',
     opponentAvatarId: 'kefla',
     opponentDeckId: 'kefla-atlantean-tide',
     stageId: 'station2_top8',
@@ -137,6 +143,7 @@ export const STATION_3_ENCOUNTERS: readonly CampaignEncounter[] = [
     id: 's3_lara_final',
     stationNumber: 3,
     order: 1,
+    aiProfile: 'CHAMPION',
     opponentAvatarId: 'lara',
     opponentDeckId: 'amazonica-force',
     stageId: 'station3_grand_final',
@@ -167,6 +174,7 @@ export const STATION_4_ENCOUNTERS: readonly CampaignEncounter[] = [
     id: 's4_demian_mirror',
     stationNumber: 4,
     order: 1,
+    aiProfile: 'CHAMPION',
     opponentAvatarId: 'demian',
     opponentDeckId: 'demian-crimson-pact',
     stageId: 'station4_mirror',
@@ -197,6 +205,7 @@ export const STATION_5_ENCOUNTERS: readonly CampaignEncounter[] = [
     id: 's5_carl_bloom',
     stationNumber: 5,
     order: 1,
+    aiProfile: 'CHAMPION',
     opponentAvatarId: 'carl',
     opponentDeckId: 'gladiators-heart',
     stageId: 'station5_bloom',
@@ -224,6 +233,7 @@ export const STATION_5_ENCOUNTERS: readonly CampaignEncounter[] = [
     id: 's5_renn_bloom',
     stationNumber: 5,
     order: 2,
+    aiProfile: 'CHAMPION',
     opponentAvatarId: 'renn',
     opponentDeckId: 'mages-wisdom',
     stageId: 'station5_bloom',

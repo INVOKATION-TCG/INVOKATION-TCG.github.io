@@ -3,6 +3,7 @@ import {
   applyMove,
   chooseAIMove,
   createMatch,
+  estimateTurnCeiling,
   getCardDefinition,
   getDeckRecipe,
   getPlayerView
@@ -336,5 +337,215 @@ describe('AI 2.0 Planner: Ladder Awareness, Map Recovery, Blue-Die Combos & Thre
     expect(
       move.type === 'ACTIVATE_HERO_SKILL' && move.cardInstanceId === ursariusId
     ).toBe(false);
+  });
+
+  it('AI 2.2 CHAMPION holds Aligners & exposed Heroes when Turn-Ceiling cannot contest a dominant Lv5 Alpha, unlike STANDARD', () => {
+    let s = createMatch({
+      seed: 506,
+      p1Deck: getDeckRecipe('amazonica-force'),
+      p2Deck: getDeckRecipe('takeshi-neo-blade'),
+      startingPlayer: 'p1',
+      bluffMode: { p1: false, p2: false }
+    });
+    s = {
+      ...s,
+      turnNumber: 3,
+      phase: 'DICE',
+      priority: { kind: 'NONE', holder: 'p1', pendingAttack: null, pendingFallIds: [], pendingInvokedHeroId: null },
+      dice: { ...s.dice, rolledThisTurn: true, redValue: 4, blueValue: 1, redLimitCleared: false, invocationsUsed: 0 },
+      players: {
+        p1: {
+          ...s.players.p1,
+          hand: [],
+          ark: [],
+          columns: [
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false }
+          ],
+          mapUsedPaths: { WARRIOR: true, MERCHANT: true, HERALD: true, MAGE: true }
+        },
+        p2: {
+          ...s.players.p2,
+          hand: [],
+          ark: [],
+          columns: [
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false }
+          ]
+        }
+      }
+    };
+    // Opponent controls Lv5 Dawn Shogun (28F)
+    for (const c of ['TAKENE0001', 'TAKENE0004', 'TAKENE0006', 'TAKENE0021', 'TAKENE0009']) {
+      [s] = spawnCard(s, c, 'p2', 'COL0');
+    }
+    // AI holds Lv1 (1F), Lv2 (15F), Lv3 (24F) + Amazonica Will (±3 die) -> ceiling is only Lv1 (or 24F < 28F)
+    [s] = spawnCard(s, 'AMFOIT0005', 'p1', 'HAND');
+    [s] = spawnCard(s, 'AMFOIT0002', 'p1', 'HAND');
+    [s] = spawnCard(s, 'AMFOIT0003', 'p1', 'HAND');
+    let willId: string;
+    [s, willId] = spawnCard(s, 'AMFOIT0031', 'p1', 'HAND');
+
+    const ceiling = estimateTurnCeiling(s, 'p1');
+    expect(ceiling.oppLeadTop).toBe(5);
+    expect(ceiling.oppMaxAlphaForce).toBe(28);
+    expect(ceiling.shouldHoldWildcards).toBe(true);
+    expect(ceiling.shouldHoldInvocations).toBe(true);
+
+    // STANDARD eagerly spends Amazonica Will during the turn to lower Red=4 -> 1 and feed a 1F Lv1 Hero
+    let stdState = s;
+    let stdGuard = 0;
+    while (stdState.turnPlayer === 'p1' && stdState.winner === null && stdGuard++ < 20) {
+      const actor = stdState.priority.kind === 'NONE' ? stdState.turnPlayer : stdState.priority.holder;
+      const mv =
+        actor === 'p1'
+          ? chooseAIMove(getPlayerView(stdState, 'p1'), { profile: 'STANDARD' })
+          : { type: 'PASS_PRIORITY' as const };
+      stdState = applyMove(stdState, actor, mv);
+    }
+    expect(stdState.players.p1.hand).not.toContain(willId);
+    expect(stdState.players.p1.columns.some((c) => c.cards.length > 0)).toBe(true);
+
+    // CHAMPION exercises patience: holds Amazonica Will in DICE and holds Heroes across the entire turn
+    const championDiceMove = chooseAIMove(getPlayerView(s, 'p1'), { profile: 'CHAMPION' });
+    expect(championDiceMove).toEqual({ type: 'ADVANCE_PHASE' });
+
+    const inInvocation: MatchState = {
+      ...s,
+      phase: 'INVOCATION',
+      dice: { ...s.dice, redValue: 1, blueValue: 2 }
+    };
+    const championInvMove = chooseAIMove(getPlayerView(inInvocation, 'p1'), { profile: 'CHAMPION' });
+    expect(championInvMove).toEqual({ type: 'ADVANCE_PHASE' });
+    expect(inInvocation.players.p1.hand).toContain(willId);
+  });
+
+  it('AI 2.2 CHAMPION unleashes All-In combo once Turn-Ceiling surpasses the rival Lv5 Alpha', () => {
+    let s = createMatch({
+      seed: 507,
+      p1Deck: getDeckRecipe('amazonica-force'),
+      p2Deck: getDeckRecipe('takeshi-neo-blade'),
+      startingPlayer: 'p1',
+      bluffMode: { p1: false, p2: false }
+    });
+    s = {
+      ...s,
+      turnNumber: 5,
+      phase: 'DICE',
+      priority: { kind: 'NONE', holder: 'p1', pendingAttack: null, pendingFallIds: [], pendingInvokedHeroId: null },
+      dice: { ...s.dice, rolledThisTurn: true, redValue: 1, blueValue: 2, redLimitCleared: false, invocationsUsed: 0 },
+      players: {
+        p1: {
+          ...s.players.p1,
+          hand: [],
+          ark: [],
+          columns: [
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false }
+          ],
+          mapUsedPaths: { WARRIOR: true, MERCHANT: true, HERALD: true, MAGE: true }
+        },
+        p2: {
+          ...s.players.p2,
+          hand: [],
+          ark: [],
+          columns: [
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false }
+          ]
+        }
+      }
+    };
+    for (const c of ['TAKENE0001', 'TAKENE0004', 'TAKENE0006', 'TAKENE0021', 'TAKENE0009']) {
+      [s] = spawnCard(s, c, 'p2', 'COL0'); // Dawn Shogun Lv5 (28F)
+    }
+    // Now CHAMPION also drew Amazonica Spear (+7F -> Lv3 24F + 7F = 31F > 28F!)
+    [s] = spawnCard(s, 'AMFOIT0005', 'p1', 'HAND');
+    [s] = spawnCard(s, 'AMFOIT0002', 'p1', 'HAND');
+    [s] = spawnCard(s, 'AMFOIT0003', 'p1', 'HAND');
+    [s] = spawnCard(s, 'AMFOIT0031', 'p1', 'HAND');
+    [s] = spawnCard(s, 'AMFOIT0015', 'p1', 'HAND');
+
+    const ceiling = estimateTurnCeiling(s, 'p1');
+    expect(ceiling.maxReachableLevel).toBe(3);
+    expect(ceiling.maxReachableForce).toBeGreaterThanOrEqual(31);
+    expect(ceiling.canContestEnemyAlpha).toBe(true);
+    expect(ceiling.shouldHoldWildcards).toBe(false);
+    expect(ceiling.shouldHoldInvocations).toBe(false);
+
+    // Run CHAMPION through its full All-In turn until BATTLE finishes!
+    let guard = 0;
+    while (s.turnPlayer === 'p1' && s.winner === null && guard++ < 25) {
+      const actor = s.priority.kind === 'NONE' ? s.turnPlayer : s.priority.holder;
+      const mv =
+        actor === 'p1'
+          ? chooseAIMove(getPlayerView(s, 'p1'), { profile: 'CHAMPION' })
+          : { type: 'PASS_PRIORITY' as const };
+      s = applyMove(s, actor, mv);
+    }
+
+    // Dawn Shogun (TAKENE0009) was overpowered (31F > 28F) and knocked into p2's Ark!
+    expect(
+      s.players.p2.ark.some((id) => s.cards[id]?.definitionCode === 'TAKENE0009')
+    ).toBe(true);
+  });
+
+  it('AI 2.2 CHAMPION deploys Dungeon Serpent (GLHEIT0010) as a lethal counter-trap against a Lv5 Alpha', () => {
+    let s = createMatch({
+      seed: 508,
+      p1Deck: getDeckRecipe('gladiators-heart'),
+      p2Deck: getDeckRecipe('takeshi-neo-blade'),
+      startingPlayer: 'p1',
+      bluffMode: { p1: false, p2: false }
+    });
+    s = {
+      ...s,
+      turnNumber: 3,
+      phase: 'INVOCATION',
+      priority: { kind: 'NONE', holder: 'p1', pendingAttack: null, pendingFallIds: [], pendingInvokedHeroId: null },
+      dice: { ...s.dice, rolledThisTurn: true, redValue: 1, blueValue: 1, redLimitCleared: false, invocationsUsed: 0 },
+      players: {
+        p1: {
+          ...s.players.p1,
+          hand: [],
+          ark: [],
+          columns: [
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false }
+          ],
+          mapUsedPaths: { WARRIOR: true, MERCHANT: true, HERALD: true, MAGE: true }
+        },
+        p2: {
+          ...s.players.p2,
+          hand: [],
+          ark: [],
+          columns: [
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false },
+            { cards: [], lockedForInvocationsThisTurn: false }
+          ]
+        }
+      }
+    };
+    for (const c of ['TAKENE0001', 'TAKENE0004', 'TAKENE0006', 'TAKENE0021', 'TAKENE0009']) {
+      [s] = spawnCard(s, c, 'p2', 'COL0');
+    }
+    let serpentId: string;
+    [s, serpentId] = spawnCard(s, 'GLHEIT0010', 'p1', 'HAND');
+
+    const ceiling = estimateTurnCeiling(s, 'p1');
+    expect(ceiling.canProtectOwnAlpha).toBe(true);
+    expect(ceiling.shouldHoldInvocations).toBe(false);
+
+    const mv = chooseAIMove(getPlayerView(s, 'p1'), { profile: 'CHAMPION' });
+    expect(mv.type).toBe('INVOKE_HERO');
+    if (mv.type === 'INVOKE_HERO') {
+      expect(mv.cardInstanceId).toBe(serpentId);
+    }
   });
 });

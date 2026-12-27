@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { generateRoguelikeTree } from '../src/config/roguelike-run.js';
+import { generateRoguelikeTree, getRoguelikeNodeAiProfile } from '../src/config/roguelike-run.js';
 import { getArenaStageForMatch } from '../src/config/stages.js';
 import { SUPPORTED_LOCALES } from '../src/i18n/index.js';
 import { ClientMatchController } from '../src/state/match-controller.js';
@@ -67,6 +67,8 @@ describe('Offline Roguelike Mode (#30 - Paths of the Tree)', () => {
     expect(nodes[0]!.id).toBe('n0');
     expect(nodes[10]!.type).toBe('BOSS');
     expect(nodes[10]!.nextIds).toEqual([]);
+    expect(getRoguelikeNodeAiProfile(nodes[0]!)).toBe('STANDARD');
+    expect(getRoguelikeNodeAiProfile(nodes[10]!)).toBe('CHAMPION');
   });
 
   it('tracks branching progression, Sanctuary boons, BOSS victory, and run defeat cleanly', () => {

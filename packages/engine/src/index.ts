@@ -26,3 +26,8 @@ export {
   getMissingLevels,
   isDiscontinuous
 } from './core/columns.js';
+export {
+  chooseAIMoveWithPlanner,
+  estimateTurnCeiling,
+  type TurnCeilingEstimate
+} from './ai/planner.js';

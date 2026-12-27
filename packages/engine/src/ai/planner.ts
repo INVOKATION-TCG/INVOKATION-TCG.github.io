@@ -2,6 +2,8 @@ import { getEffectiveForce, isDiscontinuous, opponentOf } from '../core/columns.
 import { getCardDefinition } from '../data/catalog.js';
 import { applyMove, getLegalMoves } from '../engine.js';
 import type {
+  AiDifficultyProfile,
+  AiMoveOptions,
   CardInstance,
   InvocationColumn,
   LegalMoveDescriptor,
@@ -461,7 +463,428 @@ function scoreDeckSearchTarget(state: MatchState, pid: PlayerId, targetId: strin
   return 300;
 }
 
-export function generatePrunedCandidates(state: MatchState, rootView: PlayerView): LegalMoveDescriptor[] {
+export interface TurnCeilingEstimate {
+  selfLeadTop: number;
+  selfMaxAlphaForce: number;
+  oppLeadTop: number;
+  oppMaxAlphaForce: number;
+  effectiveOppAlphaForce: number;
+  maxReachableLevel: number;
+  maxReachableForce: number;
+  canRemoveOrLockEnemyAlpha: boolean;
+  canProtectOwnAlpha: boolean;
+  canContestEnemyAlpha: boolean;
+  shouldHoldWildcards: boolean;
+  shouldHoldInvocations: boolean;
+}
+
+interface DicePair {
+  red: number;
+  blue: number;
+}
+
+function pruneDiceFrontier(pairs: DicePair[]): DicePair[] {
+  const out: DicePair[] = [];
+  for (const cand of pairs) {
+    const r = Math.max(1, cand.red);
+    const b = Math.max(0, cand.blue);
+    const dominated = out.some((other) => other.red <= r && other.blue >= b);
+    if (dominated) continue;
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (r <= out[i]!.red && b >= out[i]!.blue) {
+        out.splice(i, 1);
+      }
+    }
+    out.push({ red: r, blue: b });
+  }
+  return out.slice(0, 8);
+}
+
+/**
+ * Computes the AI's maximum reachable column Level, effective Alpha Force, and
+ * defensive/disruptive outs for the current turn without inspecting hidden draw order.
+ */
+export function estimateTurnCeiling(state: MatchState, pid: PlayerId): TurnCeilingEstimate {
+  const oppId = opponentOf(pid);
+  const p = state.players[pid];
+  const opp = state.players[oppId];
+
+  const oppBlocked = isOpponentAttackBlockedByHarnessingChance(state, oppId);
+  let oppLeadTop = 0;
+  let oppMaxAlphaForce = 0;
+  let oppAlphaCount = 0;
+  let oppMaxIsNonBeast = false;
+
+  if (!oppBlocked) {
+    for (const col of opp.columns) {
+      if (col.cards.length === 0) continue;
+      oppAlphaCount++;
+      const topLv = getColumnTopLevelState(state, col);
+      if (topLv > oppLeadTop) oppLeadTop = topLv;
+      const topId = col.cards[col.cards.length - 1]!;
+      const f = getEffectiveForce(state, topId);
+      if (f > oppMaxAlphaForce) {
+        oppMaxAlphaForce = f;
+        const topDef = getCardDefinition(state.cards[topId]!.definitionCode);
+        oppMaxIsNonBeast = topDef.heroType !== 'BST';
+      }
+    }
+  }
+
+  let selfLeadTop = 0;
+  let selfMaxAlphaForce = 0;
+  let selfHasProtectedAlpha = false;
+  for (const col of p.columns) {
+    if (col.cards.length === 0) continue;
+    const topLv = getColumnTopLevelState(state, col);
+    if (topLv > selfLeadTop) selfLeadTop = topLv;
+    const topId = col.cards[col.cards.length - 1]!;
+    const topInst = state.cards[topId]!;
+    const f = getEffectiveForce(state, topId);
+    if (f > selfMaxAlphaForce) selfMaxAlphaForce = f;
+    if (
+      topInst.cannotFallInBattleRemaining > 0 ||
+      topInst.attachedPowerUpIds.some(
+        (aid) =>
+          state.cards[aid]?.definitionCode === 'GLHEIT0034' ||
+          state.cards[aid]?.definitionCode === 'AMFOIT0014'
+      ) ||
+      (!topInst.skillsNegatedUntilTurnEnd &&
+        (topInst.definitionCode === 'GLHEIT0010' || topInst.definitionCode === 'GLHEIT0011'))
+    ) {
+      selfHasProtectedAlpha = true;
+    }
+  }
+
+  const handCodes = p.hand.map((id) => state.cards[id]!.definitionCode);
+  const handCodeSet = new Set(handCodes);
+  const amazonicaHeroesInHand = p.hand.filter((id) => {
+    const d = getCardDefinition(state.cards[id]!.definitionCode);
+    return d.category === 'HERO' && d.name.includes('Amazonica');
+  }).length;
+  const romanHeroesInHandOrBoard =
+    p.hand.some((id) => getCardDefinition(state.cards[id]!.definitionCode).civilization === 'ROM') ||
+    p.columns.some((col) => {
+      const tid = col.cards[col.cards.length - 1];
+      return tid && getCardDefinition(state.cards[tid]!.definitionCode).civilization === 'ROM';
+    });
+
+  // 1. Check immediate removal, attack-lock, protection, and enemy Force debuffs
+  let canProtectOwnAlpha =
+    selfHasProtectedAlpha ||
+    handCodeSet.has('AMFOIT0009') || // Amazonica War Cry (blocks enemy attacks next turn)
+    handCodeSet.has('MAWIEN0020') || // Harnessing Chance
+    (handCodeSet.has('AMFOIT0014') && (amazonicaHeroesInHand > 0 || selfLeadTop > 0)) || // Amazonica Shield
+    (handCodeSet.has('GLHEIT0034') && romanHeroesInHandOrBoard) || // Gladiator's Manica
+    (handCodeSet.has('GLHEIT0037') && romanHeroesInHandOrBoard) || // Parma Shield
+    handCodeSet.has('GLHEIT0010') || // Dungeon Serpent lethal trade deterrent
+    (handCodeSet.has('GLHEIT0011') && p.hand.length >= 2);
+
+  let canRemoveOrLockEnemyAlpha =
+    oppBlocked ||
+    handCodeSet.has('GLHEIT0020') || // Not a Chance
+    handCodeSet.has('KEFLAT0020') || // Static Blackout (-12F & cannot attack)
+    (handCodeSet.has('GLHEIT0032') && oppMaxIsNonBeast) || // Natural Selection
+    (handCodeSet.has('AMFOIT0026') && amazonicaHeroesInHand > 0) || // Amazonica Instinct
+    (handCodeSet.has('KEFLAT0016') &&
+      oppLeadTop <= 4 &&
+      p.columns.some((c) => c.cards.length === 0)); // Hostile Takeover
+
+  let oppForceReduction = 0;
+  let halveOppForce = false;
+  if (handCodeSet.has('KEFLAT0015')) oppForceReduction += 8; // System Override
+
+  for (const col of p.columns) {
+    const topId = col.cards[col.cards.length - 1];
+    if (!topId) continue;
+    const inst = state.cards[topId]!;
+    if (inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) continue;
+    if (inst.definitionCode === 'KEFLAT0007') canRemoveOrLockEnemyAlpha = true;
+    if (inst.definitionCode === 'GLHEIT0029') halveOppForce = true;
+    if (inst.definitionCode === 'TAKENE0007') oppForceReduction += 12;
+    if (inst.definitionCode === 'DEMICR0006' && p.deck.length >= 6) oppForceReduction += 10;
+  }
+
+  let effectiveOppAlphaForce = oppMaxAlphaForce;
+  if (halveOppForce) effectiveOppAlphaForce = Math.floor(effectiveOppAlphaForce / 2);
+  effectiveOppAlphaForce = Math.max(0, effectiveOppAlphaForce - oppForceReduction);
+
+  // 2. Build Pareto frontier of reachable (Red, Blue) dice values this turn
+  const naturalRed = state.dice.redLimitCleared
+    ? 1
+    : state.dice.rolledThisTurn
+      ? Math.max(1, state.dice.redValue)
+      : 3;
+  const naturalBlue = !state.dice.rolledThisTurn
+    ? 2
+    : state.dice.blueValue < 1
+      ? 0
+      : Math.max(0, state.dice.blueValue - state.dice.invocationsUsed);
+
+  let frontier: DicePair[] = [{ red: naturalRed, blue: naturalBlue }];
+
+  if (state.phase === 'DICE' || state.phase === 'INVOCATION' || state.phase === 'RESPITE') {
+    for (const id of p.hand) {
+      const code = state.cards[id]!.definitionCode;
+      const def = getCardDefinition(code);
+      if (def.category !== 'ALIGNER') continue;
+      const expanded: DicePair[] = [...frontier];
+      for (const cur of frontier) {
+        if (code === 'MAWIEN0031' || code === 'DEMICR0019') {
+          expanded.push({ red: 1, blue: cur.blue });
+        } else if (code === 'KEFLAT0018') {
+          expanded.push({ red: cur.red, blue: cur.blue >= 4 ? cur.blue + 2 : 4 });
+        } else if (code === 'KEFLAT0019') {
+          expanded.push({ red: Math.max(1, cur.red - 2), blue: cur.blue });
+        } else if (
+          (code === 'AMFOIT0031' && amazonicaHeroesInHand >= 1) ||
+          (code === 'MAWIEN0032' && p.hand.length >= 2)
+        ) {
+          expanded.push({ red: Math.max(1, cur.red - 3), blue: cur.blue });
+          expanded.push({ red: cur.red, blue: cur.blue + 3 });
+        } else if (code === 'MAWIIT0036' || code === 'TAKENE0018') {
+          expanded.push({ red: Math.max(1, cur.red - 2), blue: cur.blue });
+          expanded.push({ red: cur.red, blue: cur.blue + 2 });
+        } else if (code === 'TAKENE0019') {
+          expanded.push({ red: Math.max(1, cur.blue), blue: cur.red });
+        } else if (
+          code === 'GLHEIT0018' &&
+          cur.red >= 1 &&
+          cur.red <= 6 &&
+          cur.blue >= 1 &&
+          cur.blue <= 6
+        ) {
+          expanded.push({ red: 7 - cur.red, blue: 7 - cur.blue });
+        } else if (code === 'DEMICR0018') {
+          const boost = Math.min(3, Math.max(1, Math.floor(p.ark.length / 4)));
+          expanded.push({ red: cur.red, blue: cur.blue + boost });
+        } else if (code === 'MAWIEN0034' && cur.red + cur.blue > 7) {
+          expanded.push({ red: 1, blue: cur.blue });
+        }
+      }
+      frontier = pruneDiceFrontier(expanded);
+    }
+  }
+
+  // Hand & Arena skills that modify dice or grant invocations in DICE / INVOCATION
+  if (state.phase === 'DICE' || state.phase === 'INVOCATION') {
+    for (const id of p.hand) {
+      const inst = state.cards[id]!;
+      if (inst.skillUsedThisTurn || inst.skillsNegatedUntilTurnEnd) continue;
+      const code = inst.definitionCode;
+      if (code === 'MAWIEN0001') {
+        frontier = pruneDiceFrontier([
+          ...frontier,
+          ...frontier.flatMap((c) => [
+            { red: Math.max(1, c.red - 1), blue: c.blue },
+            { red: c.red, blue: c.blue + 1 }
+          ])
+        ]);
+      } else if (code === 'AMFOIT0001' || (code === 'DEMICR0008' && p.deck.length >= 6)) {
+        frontier = pruneDiceFrontier([
+          ...frontier,
+          ...frontier.flatMap((c) => [
+            { red: Math.max(1, c.red - 2), blue: c.blue },
+            { red: c.red, blue: c.blue + 2 }
+          ])
+        ]);
+      } else if (code === 'TAKENE0022' && p.hand.length >= 2) {
+        frontier = pruneDiceFrontier([
+          ...frontier,
+          ...frontier.map((c) => ({ red: c.red, blue: c.blue + 1 }))
+        ]);
+      }
+    }
+    for (const col of p.columns) {
+      const topId = col.cards[col.cards.length - 1];
+      if (!topId) continue;
+      const inst = state.cards[topId]!;
+      if (
+        inst.definitionCode === 'GLHEIT0001' &&
+        !inst.skillUsedThisTurn &&
+        !inst.skillsNegatedUntilTurnEnd
+      ) {
+        frontier = pruneDiceFrontier([
+          ...frontier,
+          ...frontier.map((c) => ({ red: c.red, blue: c.blue + 4 }))
+        ]);
+      }
+    }
+  }
+
+  // 3. Collect reachable Hero levels and Force modifiers
+  const handBestByLv = new Map<number, { force: number; code: string; civ: string | null }>();
+  for (const id of p.hand) {
+    const def = getCardDefinition(state.cards[id]!.definitionCode);
+    if (def.category === 'HERO' && def.level !== null) {
+      const f = def.force ?? 0;
+      const prev = handBestByLv.get(def.level);
+      if (!prev || f > prev.force) {
+        handBestByLv.set(def.level, { force: f, code: def.code, civ: def.civilization });
+      }
+    }
+  }
+
+  const deckBestByLv = new Map<number, { force: number; code: string; civ: string | null }>();
+  for (const id of p.deck) {
+    const def = getCardDefinition(state.cards[id]!.definitionCode);
+    if (def.category === 'HERO' && def.level !== null) {
+      const f = def.force ?? 0;
+      const prev = deckBestByLv.get(def.level);
+      if (!prev || f > prev.force) {
+        deckBestByLv.set(def.level, { force: f, code: def.code, civ: def.civilization });
+      }
+    }
+  }
+
+  const arkBestByLv = new Map<number, { force: number; code: string; civ: string | null }>();
+  for (const id of p.ark) {
+    const def = getCardDefinition(state.cards[id]!.definitionCode);
+    if (def.category === 'HERO' && def.level !== null) {
+      const f = def.force ?? 0;
+      const prev = arkBestByLv.get(def.level);
+      if (!prev || f > prev.force) {
+        arkBestByLv.set(def.level, { force: f, code: def.code, civ: def.civilization });
+      }
+    }
+  }
+
+  const canBridgeDeck =
+    !p.mapUsedPaths.WARRIOR ||
+    handCodeSet.has('MAWIEN0025') ||
+    handCodeSet.has('MAWIEN0001') ||
+    handCodeSet.has('AMFOIT0025') ||
+    handCodeSet.has('AMFOIT0032') ||
+    handCodeSet.has('GLHEIT0035');
+  const canBridgeArk =
+    !p.mapUsedPaths.HERALD || !p.mapUsedPaths.MAGE || handCodeSet.has('DEMICR0015');
+  const freeExtraClimbStep =
+    (handCodeSet.has('DEMICR0015') && p.ark.length > 0 ? 1 : 0) +
+    (handCodeSet.has('GLHEIT0035') ? 1 : 0);
+
+  let flatForceBuff = 0;
+  if (handCodeSet.has('GLHEIT0002')) flatForceBuff += 5;
+  if (handCodeSet.has('AMFOIT0015')) flatForceBuff += 7;
+  if (handCodeSet.has('TAKENE0016')) flatForceBuff += 8;
+  if (handCodeSet.has('TAKENE0015')) flatForceBuff += 6;
+  if (handCodeSet.has('TAKENE0014')) flatForceBuff += 4 * Math.max(1, oppAlphaCount);
+  if (handCodeSet.has('DEMICR0011') && p.ark.length > 0) {
+    flatForceBuff += Math.min(24, p.ark.length * 3);
+  }
+  const hasDoubleForceInHand = handCodeSet.has('GLHEIT0026');
+  const hasMatchHighestForceInHand = handCodeSet.has('TAKENE0011');
+
+  const evaluateClimb = (pair: DicePair, allowBridges: boolean): { maxLv: number; maxF: number } => {
+    let bestLv = selfLeadTop;
+    let bestF = selfMaxAlphaForce;
+    const budget = pair.blue + (allowBridges ? freeExtraClimbStep : 0);
+
+    for (const col of p.columns) {
+      if (col.lockedForInvocationsThisTurn || isDiscontinuous(state, col)) continue;
+      let curLv = getColumnTopLevelState(state, col);
+      let usedSteps = 0;
+      let bridgesLeft = allowBridges ? (canBridgeDeck ? 1 : 0) + (canBridgeArk ? 1 : 0) : 0;
+      let topEntry: { force: number; code: string; civ: string | null } | null = null;
+
+      while (curLv < 8 && usedSteps < budget) {
+        const nextLv = curLv + 1;
+        if (usedSteps === 0 && !state.dice.redLimitCleared && nextLv < pair.red) {
+          break;
+        }
+        const fromHand = handBestByLv.get(nextLv);
+        if (fromHand) {
+          curLv = nextLv;
+          usedSteps++;
+          topEntry = fromHand;
+        } else if (bridgesLeft > 0 && ((canBridgeDeck && deckBestByLv.has(nextLv)) || (canBridgeArk && arkBestByLv.has(nextLv)))) {
+          curLv = nextLv;
+          usedSteps++;
+          bridgesLeft--;
+          topEntry = deckBestByLv.get(nextLv) ?? arkBestByLv.get(nextLv)!;
+        } else {
+          break;
+        }
+
+        if (
+          topEntry.code === 'KEFLAT0007' ||
+          topEntry.code === 'GLHEIT0029' ||
+          topEntry.code === 'TAKENE0007'
+        ) {
+          // Reaching a lock/halve Lv3 Alpha contests the enemy Alpha!
+          bestF = Math.max(bestF, effectiveOppAlphaForce);
+        }
+      }
+
+      if (curLv > bestLv) bestLv = curLv;
+      if (topEntry) {
+        let f = topEntry.force + flatForceBuff;
+        if (curLv >= 4 && (topEntry.code === 'AMFOIT0004' || topEntry.code === 'KEFLAT0008')) f += 5;
+        if (curLv >= 4 && topEntry.code === 'TAKENE0008') f += 4;
+        if (hasDoubleForceInHand) f *= 2;
+        if (hasMatchHighestForceInHand) f = Math.max(f, effectiveOppAlphaForce);
+        if (f > bestF) bestF = f;
+      }
+    }
+    return { maxLv: bestLv, maxF: bestF };
+  };
+
+  let maxReachableLevel = selfLeadTop;
+  let maxReachableForce = selfMaxAlphaForce;
+  for (const pair of frontier) {
+    const res = evaluateClimb(pair, true);
+    if (res.maxLv > maxReachableLevel) maxReachableLevel = res.maxLv;
+    if (res.maxF > maxReachableForce) maxReachableForce = res.maxF;
+  }
+
+  const naturalClimb = evaluateClimb({ red: naturalRed, blue: naturalBlue }, false);
+
+  const oppIsDominant =
+    !oppBlocked &&
+    (oppLeadTop >= 4 || oppMaxAlphaForce >= 24) &&
+    oppLeadTop - selfLeadTop >= 2 &&
+    oppMaxAlphaForce > selfMaxAlphaForce;
+
+  const emergencyClock =
+    oppLeadTop >= 6 ||
+    p.hand.length >= 8 ||
+    p.deck.length <= 18 ||
+    maxReachableLevel >= 4;
+
+  const canContestEnemyAlpha =
+    !oppIsDominant ||
+    canRemoveOrLockEnemyAlpha ||
+    canProtectOwnAlpha ||
+    maxReachableForce >= effectiveOppAlphaForce;
+
+  const shouldHoldWildcards = oppIsDominant && !emergencyClock && !canContestEnemyAlpha;
+  const shouldHoldInvocations =
+    shouldHoldWildcards &&
+    selfLeadTop === 0 &&
+    naturalClimb.maxF < effectiveOppAlphaForce &&
+    naturalClimb.maxLv <= 3;
+
+  return {
+    selfLeadTop,
+    selfMaxAlphaForce,
+    oppLeadTop,
+    oppMaxAlphaForce,
+    effectiveOppAlphaForce,
+    maxReachableLevel,
+    maxReachableForce,
+    canRemoveOrLockEnemyAlpha,
+    canProtectOwnAlpha,
+    canContestEnemyAlpha,
+    shouldHoldWildcards,
+    shouldHoldInvocations
+  };
+}
+
+export function generatePrunedCandidates(
+  state: MatchState,
+  rootView: PlayerView,
+  profile: AiDifficultyProfile = 'VETERAN',
+  ceiling: TurnCeilingEstimate | null = null
+): LegalMoveDescriptor[] {
   const pid = rootView.viewerId;
   const oppId = opponentOf(pid);
   const raw = getLegalMoves(state, pid);
@@ -521,6 +944,10 @@ export function generatePrunedCandidates(state: MatchState, rootView: PlayerView
     }
 
     if (m.type === 'ACTIVATE_MAP_PATH') {
+      // Tactical Patience (AI 2.2): do not burn once-per-duel Map paths on a futile turn beneath a dominant enemy Alpha
+      if (isOwnTurn && profile !== 'STANDARD' && ceiling?.shouldHoldWildcards) {
+        continue;
+      }
       // Map Ark-Recovery Reserve Doctrine: preserve HERALD / MAGE for Lv5-Lv8 rungs!
       if ((m.pathId === 'HERALD' || m.pathId === 'MAGE') && m.targetInstanceId) {
         const tDef = getCardDefinition(state.cards[m.targetInstanceId]!.definitionCode);
@@ -552,6 +979,34 @@ export function generatePrunedCandidates(state: MatchState, rootView: PlayerView
       const def = getCardDefinition(inst.definitionCode);
       const code = def.code;
       const targets = m.targets ?? {};
+
+      // Tactical Patience (AI 2.2): save Aligners and offensive Permanent buffs for the All-In turn
+      if (isOwnTurn && profile !== 'STANDARD' && ceiling?.shouldHoldWildcards) {
+        if (def.category === 'ALIGNER') {
+          continue;
+        }
+        if (
+          m.type === 'ACTIVATE_HERO_SKILL' &&
+          (code === 'DEMICR0008' || code === 'AMFOIT0001') &&
+          state.phase !== 'BATTLE'
+        ) {
+          continue;
+        }
+      }
+      if (
+        isOwnTurn &&
+        profile === 'CHAMPION' &&
+        ceiling?.shouldHoldInvocations &&
+        m.type === 'ACTIVATE_POWER_AREA_CARD' &&
+        def.isPermanent &&
+        code !== 'MAWIEN0020' &&
+        code !== 'KEFLAT0014' &&
+        code !== 'AMFOIT0014' &&
+        code !== 'GLHEIT0034' &&
+        code !== 'AMFOIT0008'
+      ) {
+        continue;
+      }
 
       // Protect sole required Lv5-Lv8 rungs from self-discarding Hand Skills
       if (
@@ -692,6 +1147,7 @@ export function generatePrunedCandidates(state: MatchState, rootView: PlayerView
 
     // For INVOKE_HERO, REPAIR_COLUMN, ADVANCE_PHASE, PASS_PRIORITY, etc.
     if (m.type === 'ACTIVATE_ARK_ALIGNER') {
+      if (isOwnTurn && profile !== 'STANDARD' && ceiling?.shouldHoldWildcards) continue;
       // Only recycle Paths of Destiny from Ark when needed in DICE phase (Red >= 4) and not discarding a sole Lv5-8 rung
       if (state.phase !== 'DICE' || state.dice.redValue < 4 || selfDeckLen <= 10) continue;
       if (isSoleRequiredLiveRung(state, pid, m.discardInstanceId)) continue;
@@ -702,6 +1158,16 @@ export function generatePrunedCandidates(state: MatchState, rootView: PlayerView
         bestByCostKey.set(costKey, { desc, costScore });
       }
       continue;
+    }
+
+    // Tactical Patience (AI 2.2 Champion): hold exposed low-level Heroes instead of feeding a dominant enemy Alpha
+    if (m.type === 'INVOKE_HERO' && isOwnTurn && profile === 'CHAMPION' && ceiling?.shouldHoldInvocations) {
+      const heroCode = state.cards[m.cardInstanceId]?.definitionCode;
+      const isDeterrentTrap =
+        heroCode === 'GLHEIT0010' || (heroCode === 'GLHEIT0011' && selfHandLen >= 2);
+      if (!isDeterrentTrap) {
+        continue;
+      }
     }
 
     // Keep unused oppId reference clean in lint
@@ -721,7 +1187,11 @@ export function generatePrunedCandidates(state: MatchState, rootView: PlayerView
   return out;
 }
 
-export function evaluateStateForAI(state: MatchState, pid: PlayerId): number {
+export function evaluateStateForAI(
+  state: MatchState,
+  pid: PlayerId,
+  profile: AiDifficultyProfile = 'VETERAN'
+): number {
   const oppId = opponentOf(pid);
   if (state.winner === pid) return 1_000_000 - state.turnNumber * 50;
   if (state.winner === oppId) return -1_000_000 + state.turnNumber * 50;
@@ -773,7 +1243,9 @@ export function evaluateStateForAI(state: MatchState, pid: PlayerId): number {
       const protectedFromFall =
         topInst.cannotFallInBattleRemaining > 0 ||
         topInst.attachedPowerUpIds.some(
-          (aid) => state.cards[aid]?.definitionCode === 'GLHEIT0034'
+          (aid) =>
+            state.cards[aid]?.definitionCode === 'GLHEIT0034' ||
+            state.cards[aid]?.definitionCode === 'AMFOIT0014'
         ) ||
         (!topInst.skillsNegatedUntilTurnEnd &&
           getCardDefinition(topInst.definitionCode).code === 'GLHEIT0010');
@@ -878,8 +1350,17 @@ export function evaluateStateForAI(state: MatchState, pid: PlayerId): number {
   if (!p.mapUsedPaths.MAGE) mapReserveScore += 125;
   score += mapReserveScore;
 
-  // Hand size & active Permanent
+  // Hand size, Aligner reserve (Champion), & active Permanent
   score += Math.min(p.hand.length, 10) * 18;
+  if (profile === 'CHAMPION') {
+    let alignersInHand = 0;
+    for (const id of p.hand) {
+      if (getCardDefinition(state.cards[id]!.definitionCode).category === 'ALIGNER') {
+        alignersInHand++;
+      }
+    }
+    score += Math.min(alignersInHand, 3) * 14;
+  }
   if (hasActivePermanentState(state, pid)) {
     score += 95;
   }
@@ -1011,6 +1492,95 @@ export function simulateStepWithResolution(
   return sim;
 }
 
+const ALL_IN_FORCE_BUFF_CODES = new Set([
+  'GLHEIT0002',
+  'AMFOIT0015',
+  'TAKENE0016',
+  'TAKENE0015',
+  'TAKENE0014'
+]);
+
+function pickAllInMove(
+  state: MatchState,
+  pid: PlayerId,
+  candidates: LegalMoveDescriptor[],
+  ceiling: TurnCeilingEstimate
+): Move | null {
+  const p = state.players[pid];
+  const stepsNeeded = Math.max(0, ceiling.maxReachableLevel - ceiling.selfLeadTop);
+  const remainingBlue =
+    state.dice.blueValue < 1 ? 0 : Math.max(0, state.dice.blueValue - state.dice.invocationsUsed);
+  const blueBoost = candidates.find(
+    (d) =>
+      d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+      d.move.targets?.dieTarget === 'BLUE' &&
+      (d.move.targets?.dieDelta ?? 0) > 0
+  );
+  const redFix = candidates.find(
+    (d) =>
+      d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+      getCardDefinition(state.cards[d.move.cardInstanceId]!.definitionCode).category === 'ALIGNER' &&
+      ((d.move.targets?.dieTarget === 'RED' && (d.move.targets?.dieDelta ?? 0) < 0) ||
+        state.cards[d.move.cardInstanceId]!.definitionCode === 'MAWIEN0031')
+  );
+
+  if (state.phase === 'DICE') {
+    if (!state.dice.redLimitCleared && state.dice.redValue > ceiling.selfLeadTop + 1 && redFix) {
+      return redFix.move;
+    }
+    if (remainingBlue < stepsNeeded && blueBoost) return blueBoost.move;
+    return candidates.some((d) => d.move.type === 'ADVANCE_PHASE') ? { type: 'ADVANCE_PHASE' } : null;
+  }
+
+  if (state.phase !== 'INVOCATION' && state.phase !== 'RESPITE') return null;
+
+  // Climb the tallest legal column first
+  let bestInvoke: LegalMoveDescriptor | null = null;
+  let bestLv = -1;
+  for (const d of candidates) {
+    if (d.move.type !== 'INVOKE_HERO') continue;
+    const lv = getCardDefinition(state.cards[d.move.cardInstanceId]!.definitionCode).level ?? 0;
+    if (lv > bestLv) {
+      bestLv = lv;
+      bestInvoke = d;
+    }
+  }
+  if (bestInvoke) return bestInvoke.move;
+
+  const nextLvInHand = p.hand.some((id) => {
+    const d = getCardDefinition(state.cards[id]!.definitionCode);
+    return d.category === 'HERO' && d.level === ceiling.selfLeadTop + 1;
+  });
+  if (remainingBlue === 0 && nextLvInHand && blueBoost) return blueBoost.move;
+
+  // Empower our summit Alpha above the enemy before Battle
+  let topId: string | undefined;
+  let topLv = 0;
+  for (const col of p.columns) {
+    const id = col.cards[col.cards.length - 1];
+    if (!id) continue;
+    const lv = getColumnTopLevelState(state, col);
+    if (lv > topLv) {
+      topLv = lv;
+      topId = id;
+    }
+  }
+  if (topId && getEffectiveForce(state, topId) <= ceiling.effectiveOppAlphaForce) {
+    const buff = candidates.find(
+      (d) =>
+        d.move.type === 'ACTIVATE_POWER_AREA_CARD' &&
+        ALL_IN_FORCE_BUFF_CODES.has(state.cards[d.move.cardInstanceId]!.definitionCode) &&
+        d.move.targets?.targetCardInstanceId === topId
+    );
+    if (buff) return buff.move;
+  }
+
+  if (state.phase === 'INVOCATION' && topId && getEffectiveForce(state, topId) > ceiling.effectiveOppAlphaForce) {
+    return candidates.some((d) => d.move.type === 'ADVANCE_PHASE') ? { type: 'ADVANCE_PHASE' } : null;
+  }
+  return null;
+}
+
 interface BeamNode {
   state: MatchState;
   firstMove: Move;
@@ -1018,8 +1588,9 @@ interface BeamNode {
   done: boolean;
 }
 
-export function chooseAIMoveWithPlanner(view: PlayerView): Move {
+export function chooseAIMoveWithPlanner(view: PlayerView, options?: AiMoveOptions): Move {
   const pid = view.viewerId;
+  const profile: AiDifficultyProfile = options?.profile ?? 'VETERAN';
 
   if (view.phase === 'TURN_0') {
     const other: PlayerId = pid === 'p1' ? 'p2' : 'p1';
@@ -1178,7 +1749,51 @@ export function chooseAIMoveWithPlanner(view: PlayerView): Move {
   }
 
   const detState = determinizeView(view);
-  const candidates = generatePrunedCandidates(detState, view);
+  const ceiling =
+    profile !== 'STANDARD' &&
+    view.turnPlayer === pid &&
+    !view.sequence.active &&
+    view.priority.kind === 'NONE' &&
+    (view.phase === 'DICE' || view.phase === 'INVOCATION' || view.phase === 'RESPITE')
+      ? estimateTurnCeiling(detState, pid)
+      : null;
+
+  // Champion / Veteran DICE patience shortcut: if holding wildcards in DICE with no non-Aligner plays, advance immediately
+  if (
+    ceiling?.shouldHoldWildcards &&
+    view.phase === 'DICE' &&
+    view.dice.rolledThisTurn &&
+    view.priority.kind === 'NONE' &&
+    !view.sequence.active
+  ) {
+    const hasNonAlignerDicePlay = view.self.hand.some((id) => {
+      const inst = view.visibleCards[id];
+      if (!inst) return false;
+      const def = getCardDefinition(inst.definitionCode);
+      return def.alphaImplemented && def.category === 'POWER_UP' && !def.isPermanent;
+    });
+    if (!hasNonAlignerDicePlay) {
+      return { type: 'ADVANCE_PHASE' };
+    }
+  }
+
+  const candidates = generatePrunedCandidates(detState, view, profile, ceiling);
+
+  // AI 2.2 All-In executor: once the Turn-Ceiling can overpower a dominant enemy Alpha, commit the full chain
+  if (ceiling && !ceiling.shouldHoldWildcards) {
+    const dominant =
+      ceiling.oppLeadTop - ceiling.selfLeadTop >= 2 &&
+      ceiling.oppMaxAlphaForce > ceiling.selfMaxAlphaForce;
+    if (
+      dominant &&
+      !ceiling.canRemoveOrLockEnemyAlpha &&
+      ceiling.maxReachableForce > ceiling.effectiveOppAlphaForce &&
+      ceiling.maxReachableLevel > ceiling.selfLeadTop
+    ) {
+      const allIn = pickAllInMove(detState, pid, candidates, ceiling);
+      if (allIn) return allIn;
+    }
+  }
   if (candidates.length === 0) {
     return getLegalMovesForView(view)[0]?.move ?? { type: 'PASS_PRIORITY' };
   }
@@ -1190,7 +1805,9 @@ export function chooseAIMoveWithPlanner(view: PlayerView): Move {
   if (view.sequence.active || view.turnPlayer !== pid || view.priority.kind !== 'NONE') {
     const passDesc = candidates.find((d) => d.move.type === 'PASS_PRIORITY');
     const passSim = passDesc ? simulateStepWithResolution(detState, pid, passDesc.move) : null;
-    const passScore = passSim ? evaluateStateForAI(passSim, pid) : evaluateStateForAI(detState, pid);
+    const passScore = passSim
+      ? evaluateStateForAI(passSim, pid, profile)
+      : evaluateStateForAI(detState, pid, profile);
 
     let bestMove: Move = passDesc?.move ?? candidates[0]!.move;
     let bestScore = passScore;
@@ -1199,7 +1816,7 @@ export function chooseAIMoveWithPlanner(view: PlayerView): Move {
       const sim = simulateStepWithResolution(detState, pid, cand.move);
       if (!sim) continue;
       if (sim.winner === pid) return cand.move;
-      const sc = evaluateStateForAI(sim, pid);
+      const sc = evaluateStateForAI(sim, pid, profile);
       if (sc > bestScore + 60) {
         bestScore = sc;
         bestMove = cand.move;
@@ -1224,7 +1841,7 @@ export function chooseAIMoveWithPlanner(view: PlayerView): Move {
     const node: BeamNode = {
       state: sim,
       firstMove: cand.move,
-      score: evaluateStateForAI(sim, pid),
+      score: evaluateStateForAI(sim, pid, profile),
       done
     };
     if (cand.move.type === 'ADVANCE_PHASE') {
@@ -1284,7 +1901,7 @@ export function chooseAIMoveWithPlanner(view: PlayerView): Move {
         expanded.push({
           state: sim,
           firstMove: node.firstMove,
-          score: evaluateStateForAI(sim, pid),
+          score: evaluateStateForAI(sim, pid, profile),
           done
         });
       }
