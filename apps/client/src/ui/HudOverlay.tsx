@@ -1,4 +1,4 @@
-import { type TurnPhase } from '@invokation/engine';
+import { type AiDifficultyProfile, type TurnPhase } from '@invokation/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { getAvatarAssetUrl } from '../arena/assets.js';
 import { soundManager } from '../audio/sound-manager.js';
@@ -242,6 +242,11 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
     ? getNextTutorialScenarioId(activeTutorial.id)
     : null;
   const nextMirrorId = activeMirror ? getNextMirrorChallengeId(activeMirror.id) : null;
+  const isQuickMatchDuel =
+    !snapshot.activeTutorialId &&
+    !snapshot.activeCampaignEncounterId &&
+    !snapshot.activeMirrorChallengeId &&
+    !snapshot.activeRoguelikeNodeId;
   const tutorialAssist =
     activeTutorial && !snapshot.activeTutorialCompleted
       ? getTutorialAssistStep(
@@ -292,7 +297,11 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
           <div class="hud-ai-avatar-anchor">
             <div
               class={`hud-avatar-medallion is-ai ${view.turnPlayer === 'p2' ? 'is-active-turn' : ''}`}
-              title={aiAvatar.name[snapshot.locale]}
+              title={
+                isQuickMatchDuel
+                  ? `${aiAvatar.name[snapshot.locale]} · ${t.aiDifficultyOptions[snapshot.aiDifficulty]}`
+                  : aiAvatar.name[snapshot.locale]
+              }
             >
               <img
                 src={getAvatarAssetUrl(aiAvatar.squareFile)}
@@ -426,6 +435,32 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
                 ))}
               </div>
             </div>
+
+            {isQuickMatchDuel && (
+              <div class="settings-pacing-row is-stacked">
+                <div class="settings-switch-copy">
+                  <strong>{t.aiDifficultyLabel}</strong>
+                  <small>{t.aiDifficultyDescriptions[snapshot.aiDifficulty]}</small>
+                </div>
+                <div class="ai-pacing-group" role="group" aria-label={t.aiDifficultyLabel}>
+                  {(['STANDARD', 'VETERAN', 'CHAMPION'] as const).map(
+                    (profile: AiDifficultyProfile) => (
+                      <button
+                        key={profile}
+                        type="button"
+                        class={`ai-pacing-btn ${
+                          snapshot.aiDifficulty === profile ? 'is-active' : ''
+                        }`}
+                        aria-pressed={snapshot.aiDifficulty === profile}
+                        onClick={() => controller.setAiDifficulty(profile)}
+                      >
+                        {t.aiDifficultyOptions[profile]}
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
 
             <div class="settings-range-group">
               <div class="settings-range-row">

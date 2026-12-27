@@ -133,6 +133,7 @@ export class ClientMatchController implements MatchController {
       selection: { kind: 'IDLE' },
       aiThinking: false,
       aiPacing: prefs.aiPacing,
+      aiDifficulty: prefs.aiDifficulty,
       playMode: resolvedPlayMode,
       locale: prefs.locale,
       aiCallout: null,
@@ -852,6 +853,11 @@ export class ClientMatchController implements MatchController {
   setAiPacing(pacing: AiPacingSpeed): void {
     const prefs = saveUserPreferences({ aiPacing: pacing }, this.validDeckIds);
     this.emit({ aiPacing: prefs.aiPacing });
+  }
+
+  setAiDifficulty(profile: AiDifficultyProfile): void {
+    const prefs = saveUserPreferences({ aiDifficulty: profile }, this.validDeckIds);
+    this.emit({ aiDifficulty: prefs.aiDifficulty });
   }
 
   setLocale(locale: LocaleCode): void {
@@ -2300,7 +2306,7 @@ export class ClientMatchController implements MatchController {
       const node = loadRoguelikeRun().nodes.find((n) => n.id === this.snapshot.activeRoguelikeNodeId);
       return node ? getRoguelikeNodeAiProfile(node) : 'VETERAN';
     }
-    return 'CHAMPION';
+    return this.snapshot.aiDifficulty;
   }
 
   stepAiOnce(): void {

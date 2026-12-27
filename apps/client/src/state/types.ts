@@ -1,4 +1,5 @@
 import type {
+  AiDifficultyProfile,
   CardInstance,
   ColumnIndex,
   LegalMoveDescriptor,
@@ -129,6 +130,7 @@ export interface ClientSnapshot {
   selection: InteractionSelectionState;
   aiThinking: boolean;
   aiPacing: AiPacingSpeed;
+  aiDifficulty: AiDifficultyProfile;
   playMode: AppPlayMode | null;
   locale: LocaleCode;
   aiCallout: AiActionCallout | null;
@@ -195,6 +197,7 @@ export interface MatchController {
   toggleBluffMode(): void;
   toggleAccessibilityMode(): void;
   setAiPacing(pacing: AiPacingSpeed): void;
+  setAiDifficulty(profile: AiDifficultyProfile): void;
   setPlayMode(mode: AppPlayMode): void;
   resetPlayerProgress(): void;
   setLocale(locale: LocaleCode): void;

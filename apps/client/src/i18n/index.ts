@@ -1,4 +1,11 @@
-import { getCardDefinition, type Civilization, type MapPathId, type PriorityWindowKind, type TurnPhase } from '@invokation/engine';
+import {
+  getCardDefinition,
+  type AiDifficultyProfile,
+  type Civilization,
+  type MapPathId,
+  type PriorityWindowKind,
+  type TurnPhase
+} from '@invokation/engine';
 import type { AiPacingSpeed } from '../state/user-preferences.js';
 import esCardsJson from './cards/es.json';
 import enCardsJson from './cards/en.json';
@@ -56,6 +63,10 @@ export interface LocaleMessages {
   aiPacingLabel: string;
   aiPacingHint: string;
   aiPacingOptions: Record<AiPacingSpeed, string>;
+  aiDifficultyLabel: string;
+  aiDifficultyHint: string;
+  aiDifficultyOptions: Record<AiDifficultyProfile, string>;
+  aiDifficultyDescriptions: Record<AiDifficultyProfile, string>;
   dialogueNext: string;
   dialogueContinue: string;
   dialogueSkip: string;
@@ -384,6 +395,11 @@ function buildMessages(raw: RawLocaleJson): LocaleMessages {
       interpolate(raw.deckFilterLevelOption ?? enJson.deckFilterLevelOption, { level }),
     civilizations: { ...enJson.civilizations, ...raw.civilizations },
     aiPacingOptions: { ...enJson.aiPacingOptions, ...raw.aiPacingOptions },
+    aiDifficultyOptions: { ...enJson.aiDifficultyOptions, ...raw.aiDifficultyOptions },
+    aiDifficultyDescriptions: {
+      ...enJson.aiDifficultyDescriptions,
+      ...raw.aiDifficultyDescriptions
+    },
     phases: { ...enJson.phases, ...raw.phases },
     phaseShortLabels: { ...enJson.phaseShortLabels, ...raw.phaseShortLabels },
     priorityKinds: { ...enJson.priorityKinds, ...raw.priorityKinds },

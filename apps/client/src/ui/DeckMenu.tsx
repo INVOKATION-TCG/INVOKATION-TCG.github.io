@@ -3,6 +3,7 @@ import {
   getAllDeckRecipes,
   getCardDefinition,
   getDeckRecipe,
+  type AiDifficultyProfile,
   type CardInstance,
   type DeckRecipe,
   type PlayerView
@@ -398,6 +399,33 @@ export function DeckMenu({ snapshot, controller, onBackToTitle }: DeckMenuProps)
             onInspectDeck={(deckId) => setInspectDeckId(deckId)}
           />
         </div>
+
+        <section class="ai-difficulty-banner" aria-label={t.aiDifficultyLabel}>
+          <div class="ai-difficulty-header">
+            <div class="ai-difficulty-titles">
+              <strong>{t.aiDifficultyLabel}</strong>
+              <small>{t.aiDifficultyHint}</small>
+            </div>
+            <div class="ai-pacing-group" role="group" aria-label={t.aiDifficultyLabel}>
+              {(['STANDARD', 'VETERAN', 'CHAMPION'] as const).map(
+                (profile: AiDifficultyProfile) => (
+                  <button
+                    key={profile}
+                    type="button"
+                    class={`ai-pacing-btn ${snapshot.aiDifficulty === profile ? 'is-active' : ''}`}
+                    aria-pressed={snapshot.aiDifficulty === profile}
+                    onClick={() => controller.setAiDifficulty(profile)}
+                  >
+                    {t.aiDifficultyOptions[profile]}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+          <p class="ai-difficulty-desc" role="status" aria-live="polite">
+            {t.aiDifficultyDescriptions[snapshot.aiDifficulty]}
+          </p>
+        </section>
 
         <footer class="menu-footer">
           <div class="menu-toggles">

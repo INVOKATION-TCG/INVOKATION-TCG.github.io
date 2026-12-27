@@ -1,3 +1,4 @@
+import type { AiDifficultyProfile } from '@invokation/engine';
 import { ALL_AVATAR_IDS, DEFAULT_PLAYER_AVATAR_ID } from '../config/avatars.js';
 import { isValidLocale, type LocaleCode } from '../i18n/index.js';
 
@@ -10,6 +11,7 @@ export interface UserPreferences {
   bluffEnabled: boolean;
   devRevealAiHand: boolean;
   aiPacing: AiPacingSpeed;
+  aiDifficulty: AiDifficultyProfile;
   locale: LocaleCode;
   selectedPlayerDeckId: string;
   selectedAiDeckId: string;
@@ -27,6 +29,7 @@ export const DEFAULT_USER_PREFERENCES: Readonly<UserPreferences> = {
   bluffEnabled: true,
   devRevealAiHand: false,
   aiPacing: 'NORMAL',
+  aiDifficulty: 'CHAMPION',
   locale: 'en',
   selectedPlayerDeckId: 'gladiators-heart',
   selectedAiDeckId: 'mages-wisdom',
@@ -42,6 +45,16 @@ function sanitizeLocale(value: unknown, fallback: LocaleCode): LocaleCode {
 
 function sanitizeAiPacing(value: unknown, fallback: AiPacingSpeed): AiPacingSpeed {
   if (value === 'FAST' || value === 'NORMAL' || value === 'SLOW') {
+    return value;
+  }
+  return fallback;
+}
+
+function sanitizeAiDifficulty(
+  value: unknown,
+  fallback: AiDifficultyProfile
+): AiDifficultyProfile {
+  if (value === 'STANDARD' || value === 'VETERAN' || value === 'CHAMPION') {
     return value;
   }
   return fallback;
@@ -146,6 +159,10 @@ export function loadUserPreferences(validDeckIds?: readonly string[]): UserPrefe
         ? parsed.devRevealAiHand
         : DEFAULT_USER_PREFERENCES.devRevealAiHand,
     aiPacing: sanitizeAiPacing(parsed.aiPacing, DEFAULT_USER_PREFERENCES.aiPacing),
+    aiDifficulty: sanitizeAiDifficulty(
+      parsed.aiDifficulty,
+      DEFAULT_USER_PREFERENCES.aiDifficulty
+    ),
     locale: sanitizeLocale(parsed.locale, DEFAULT_USER_PREFERENCES.locale),
     selectedPlayerDeckId: sanitizeDeckId(
       parsed.selectedPlayerDeckId,
@@ -202,6 +219,10 @@ export function saveUserPreferences(
       patch.aiPacing !== undefined
         ? sanitizeAiPacing(patch.aiPacing, current.aiPacing)
         : current.aiPacing,
+    aiDifficulty:
+      patch.aiDifficulty !== undefined
+        ? sanitizeAiDifficulty(patch.aiDifficulty, current.aiDifficulty)
+        : current.aiDifficulty,
     locale:
       patch.locale !== undefined
         ? sanitizeLocale(patch.locale, current.locale)

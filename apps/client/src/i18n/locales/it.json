@@ -41,6 +41,18 @@
     "NORMAL": "Normale",
     "SLOW": "Lenta"
   },
+  "aiDifficultyLabel": "Profilo / Difficoltà IA",
+  "aiDifficultyHint": "Profilo tattico dell'avversario in Partita Rapida",
+  "aiDifficultyOptions": {
+    "STANDARD": "Standard (S1)",
+    "VETERAN": "Veterana (S2)",
+    "CHAMPION": "Campionessa (S3+)"
+  },
+  "aiDifficultyDescriptions": {
+    "STANDARD": "Stagione 1 (Carl / Renn): Gioca in modo diretto ogni turno con Beam Search e consapevolezza della scala, senza risparmiare risorse quando è in svantaggio contro un Alfa dominante.",
+    "VETERAN": "Stagione 2 (Takeshi / Kefla): Valuta il tetto del turno; se non può superare o bloccare il tuo Alfa dominante (Lv4+), conserva Allineatori e Sentieri della Mappa sviluppando comunque gli Eroi naturali.",
+    "CHAMPION": "Stagione 3+ (Lara Costa / Demian / Boss): Pazienza competitiva e turno All-In. A campo vuoto contro un Alfa dominante, trattiene risorse ed Eroi fragili (Lv1–Lv3) finché non può scatenare un turno esplosivo."
+  },
   "musicVolumeLabel": "Musica",
   "sfxVolumeLabel": "Effetti Sonori",
   "holdToAdvanceHint": "Tieni premuto per confermare",

@@ -41,6 +41,18 @@
     "NORMAL": "Normal",
     "SLOW": "Slow"
   },
+  "aiDifficultyLabel": "AI Profile / Difficulty",
+  "aiDifficultyHint": "Tactical decision-making profile for Quick Match duels",
+  "aiDifficultyOptions": {
+    "STANDARD": "Standard (S1)",
+    "VETERAN": "Veteran (S2)",
+    "CHAMPION": "Champion (S3+)"
+  },
+  "aiDifficultyDescriptions": {
+    "STANDARD": "Season 1 (Carl / Renn): Plays proactively every turn with Beam Search and remaining-deck ladder awareness, without holding back wildcards when trailing a dominant enemy Alpha.",
+    "VETERAN": "Season 2 (Takeshi / Kefla): Evaluates its turn ceiling; if it cannot surpass or disable your dominant Alpha (Lv4+), it saves Aligners and Hero's Map paths for later while still developing natural Heroes.",
+    "CHAMPION": "Season 3+ (Lara Costa / Demian / Bosses): Competitive patience & All-In timing. On an empty board against a dominant Alpha, holds wildcards and fragile Lv1–Lv3 Heroes until it can execute an explosive turn that overpowers or disables your summit."
+  },
   "musicVolumeLabel": "Music",
   "sfxVolumeLabel": "Sound Effects",
   "holdToAdvanceHint": "Hold to confirm",

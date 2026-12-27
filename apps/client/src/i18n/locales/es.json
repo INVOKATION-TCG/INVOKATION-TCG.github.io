@@ -41,6 +41,18 @@
     "NORMAL": "Normal",
     "SLOW": "Lenta"
   },
+  "aiDifficultyLabel": "Perfil / Dificultad de la IA",
+  "aiDifficultyHint": "Comportamiento táctico del rival en Duelo Rápido",
+  "aiDifficultyOptions": {
+    "STANDARD": "Estándar (T1)",
+    "VETERAN": "Veterana (T2)",
+    "CHAMPION": "Campeona (T3+)"
+  },
+  "aiDifficultyDescriptions": {
+    "STANDARD": "Temporada 1 (Carl / Renn): Juega de forma directa y proactiva cada turno con Beam Search y conciencia de escalera, pero sin reservar comodines cuando va en desventaja frente a un Alfa dominante.",
+    "VETERAN": "Temporada 2 (Takeshi / Kefla): Evalúa su techo de turno; si no puede superar ni frenar a tu Alfa dominante (Lv4+), conserva sus Alineadores y Caminos del Mapa para más adelante, aunque sigue invocando Héroes naturales.",
+    "CHAMPION": "Temporada 3+ (Lara Costa / Demian / Jefes): Paciencia competitiva y All-In. Con mesa vacía frente a un Alfa dominante, aguanta sin quemar comodines ni regalar Héroes débiles (Lv1–Lv3) hasta armar el turno explosivo que supere o neutralice tu cima."
+  },
   "musicVolumeLabel": "Música",
   "sfxVolumeLabel": "Efectos de Sonido",
   "holdToAdvanceHint": "Mantén para confirmar",
