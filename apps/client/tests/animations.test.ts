@@ -73,27 +73,40 @@ describe('Animated Assets & FFmpeg Spritesheet Pipeline (#70)', () => {
     );
   });
 
-  it('ships a valid generated assets/animations/index.json and main-screen WebP spritesheets within APK budget', () => {
+  it('ships valid generated assets/animations/index.json and WebP spritesheets within WebGL and APK budgets', () => {
     const indexPath = path.join(ANIMATIONS_DIR, 'index.json');
     expect(fs.existsSync(indexPath)).toBe(true);
 
     const index = JSON.parse(fs.readFileSync(indexPath, 'utf8')) as AnimationsIndex;
-    const mainScreen = index.byTargetAsset['main screen.webp'];
-    expect(mainScreen).toBeDefined();
-    expect(mainScreen!.id).toBe('main-screen');
-    expect(mainScreen!.frameCount).toBeGreaterThanOrEqual(40);
-    expect(mainScreen!.fps).toBeGreaterThanOrEqual(12);
-    expect(mainScreen!.frameWidth * mainScreen!.cols).toBeLessThanOrEqual(4096);
-    expect(mainScreen!.frameHeight * mainScreen!.rows).toBeLessThanOrEqual(4096);
+    const expectedAssets = [
+      'main screen.webp',
+      'stage_bloom.webp',
+      'stage_bloom2.webp',
+      'stage_Carl house.webp',
+      'stage_end.webp',
+      'stage_top8.webp',
+      'stage_tutorials2.webp'
+    ];
 
-    let totalBytes = 0;
-    for (const sheetFile of mainScreen!.sheets) {
-      const fullPath = path.join(ANIMATIONS_DIR, mainScreen!.id, sheetFile);
-      expect(fs.existsSync(fullPath)).toBe(true);
-      totalBytes += fs.statSync(fullPath).size;
+    for (const targetAsset of expectedAssets) {
+      const entry = index.byTargetAsset[targetAsset];
+      expect(entry, `Missing animation manifest for ${targetAsset}`).toBeDefined();
+      expect(entry!.frameCount).toBeGreaterThanOrEqual(40);
+      expect(entry!.fps).toBeGreaterThanOrEqual(10);
+      expect(entry!.frameWidth * entry!.cols).toBeLessThanOrEqual(4096);
+      expect(entry!.frameHeight * entry!.rows).toBeLessThanOrEqual(4096);
+
+      let totalBytes = 0;
+      for (const sheetFile of entry!.sheets) {
+        const fullPath = path.join(ANIMATIONS_DIR, entry!.id, sheetFile);
+        expect(fs.existsSync(fullPath), `Missing sheet ${fullPath}`).toBe(true);
+        totalBytes += fs.statSync(fullPath).size;
+      }
+      // Keep every stage animation within <= 2.5 MB budget defined in Guia_Tecnica_FFmpeg
+      expect(totalBytes, `${entry!.id} exceeds 2.5 MB APK budget`).toBeLessThanOrEqual(
+        2.5 * 1024 * 1024
+      );
     }
-    // Keep within <= 2.5 MB budget defined in Guia_Tecnica_FFmpeg
-    expect(totalBytes).toBeLessThanOrEqual(2.5 * 1024 * 1024);
   });
 
   it('ships trimmed alpha WebP title-screen character cutouts under 250 KB total', () => {

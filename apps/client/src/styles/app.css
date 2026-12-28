@@ -93,6 +93,16 @@ dialog.game-dialog {
   pointer-events: none;
 }
 
+.animated-backdrop-static {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 0.45s ease-out var(--backdrop-static-fade-delay, 0.45s);
+  }
+}
+
+.animated-backdrop-static.is-superseded {
+  opacity: 0;
+}
+
 .animated-backdrop-canvas {
   opacity: 0;
   @media (prefers-reduced-motion: no-preference) {
@@ -101,7 +111,7 @@ dialog.game-dialog {
 }
 
 .animated-backdrop-canvas.is-ready {
-  opacity: 1;
+  opacity: var(--backdrop-opacity, 1);
 }
 
 .backdrop-motion-toggle {
@@ -4768,7 +4778,9 @@ dialog.game-dialog.is-deck-gallery {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  opacity: 0.36;
+  --backdrop-opacity: 0.36;
+  --backdrop-static-fade-delay: 0s;
+  opacity: var(--backdrop-opacity);
   pointer-events: none;
 }
 
@@ -4861,7 +4873,9 @@ dialog.game-dialog.is-deck-gallery {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  opacity: 0.34;
+  --backdrop-opacity: 0.34;
+  --backdrop-static-fade-delay: 0s;
+  opacity: var(--backdrop-opacity);
   pointer-events: none;
 }
 

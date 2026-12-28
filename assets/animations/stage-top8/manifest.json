@@ -1,0 +1,20 @@
+{
+  "id": "stage-top8",
+  "targetAsset": "stage_top8.webp",
+  "category": "stage",
+  "fps": 12,
+  "frameCount": 60,
+  "frameWidth": 960,
+  "frameHeight": 540,
+  "cols": 4,
+  "rows": 4,
+  "loopMode": "loop",
+  "sheets": [
+    "sheet_00.webp",
+    "sheet_01.webp",
+    "sheet_02.webp",
+    "sheet_03.webp"
+  ],
+  "totalBytes": 2387334,
+  "sourceVideo": "stage_top8.mp4"
+}

@@ -164,7 +164,7 @@ export function AnimatedAssetBackdrop({
       <img
         src={staticSrc}
         alt=""
-        class={className}
+        class={`${className} animated-backdrop-static ${shouldAnimate && isReady ? 'is-superseded' : ''}`}
         aria-hidden="true"
         {...(fetchPriority !== 'auto'
           ? ({ fetchpriority: fetchPriority } as Record<string, unknown>)

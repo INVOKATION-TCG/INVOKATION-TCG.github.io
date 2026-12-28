@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-28T02:32:34.947Z",
-  "totalAnimations": 1,
-  "totalBytes": 2342772,
+  "generatedAt": "2026-12-28T17:43:24.113Z",
+  "totalAnimations": 7,
+  "totalBytes": 15787454,
   "byTargetAsset": {
     "main screen.webp": {
       "id": "main-screen",
@@ -23,6 +23,126 @@
       ],
       "totalBytes": 2342772,
       "sourceVideo": "main screen.mp4"
+    },
+    "stage_bloom.webp": {
+      "id": "stage-bloom",
+      "targetAsset": "stage_bloom.webp",
+      "category": "stage",
+      "fps": 10,
+      "frameCount": 52,
+      "frameWidth": 720,
+      "frameHeight": 406,
+      "cols": 4,
+      "rows": 4,
+      "loopMode": "pingpong",
+      "sheets": [
+        "sheet_00.webp",
+        "sheet_01.webp",
+        "sheet_02.webp",
+        "sheet_03.webp"
+      ],
+      "totalBytes": 2310478,
+      "sourceVideo": "stage_bloom.mp4"
+    },
+    "stage_bloom2.webp": {
+      "id": "stage-bloom2",
+      "targetAsset": "stage_bloom2.webp",
+      "category": "stage",
+      "fps": 10,
+      "frameCount": 52,
+      "frameWidth": 854,
+      "frameHeight": 480,
+      "cols": 4,
+      "rows": 4,
+      "loopMode": "loop",
+      "sheets": [
+        "sheet_00.webp",
+        "sheet_01.webp",
+        "sheet_02.webp",
+        "sheet_03.webp"
+      ],
+      "totalBytes": 2100854,
+      "sourceVideo": "stage_bloom2.mp4"
+    },
+    "stage_Carl house.webp": {
+      "id": "stage-carl-house",
+      "targetAsset": "stage_Carl house.webp",
+      "category": "stage",
+      "fps": 12,
+      "frameCount": 60,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "cols": 4,
+      "rows": 4,
+      "loopMode": "loop",
+      "sheets": [
+        "sheet_00.webp",
+        "sheet_01.webp",
+        "sheet_02.webp",
+        "sheet_03.webp"
+      ],
+      "totalBytes": 1823916,
+      "sourceVideo": "stage_Carl house.mp4"
+    },
+    "stage_end.webp": {
+      "id": "stage-end",
+      "targetAsset": "stage_end.webp",
+      "category": "stage",
+      "fps": 10,
+      "frameCount": 52,
+      "frameWidth": 840,
+      "frameHeight": 648,
+      "cols": 4,
+      "rows": 4,
+      "loopMode": "pingpong",
+      "sheets": [
+        "sheet_00.webp",
+        "sheet_01.webp",
+        "sheet_02.webp",
+        "sheet_03.webp"
+      ],
+      "totalBytes": 2610966,
+      "sourceVideo": "stage_end.mp4"
+    },
+    "stage_top8.webp": {
+      "id": "stage-top8",
+      "targetAsset": "stage_top8.webp",
+      "category": "stage",
+      "fps": 12,
+      "frameCount": 60,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "cols": 4,
+      "rows": 4,
+      "loopMode": "loop",
+      "sheets": [
+        "sheet_00.webp",
+        "sheet_01.webp",
+        "sheet_02.webp",
+        "sheet_03.webp"
+      ],
+      "totalBytes": 2387334,
+      "sourceVideo": "stage_top8.mp4"
+    },
+    "stage_tutorials2.webp": {
+      "id": "stage-tutorials2",
+      "targetAsset": "stage_tutorials2.webp",
+      "category": "stage",
+      "fps": 12,
+      "frameCount": 62,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "cols": 4,
+      "rows": 4,
+      "loopMode": "loop",
+      "sheets": [
+        "sheet_00.webp",
+        "sheet_01.webp",
+        "sheet_02.webp",
+        "sheet_03.webp"
+      ],
+      "totalBytes": 2211134,
+      "sourceVideo": "stages animation test (1).mp4"
     }
   }
 }

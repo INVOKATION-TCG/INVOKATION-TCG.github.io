@@ -1,0 +1,20 @@
+{
+  "id": "stage-bloom",
+  "targetAsset": "stage_bloom.webp",
+  "category": "stage",
+  "fps": 10,
+  "frameCount": 52,
+  "frameWidth": 720,
+  "frameHeight": 406,
+  "cols": 4,
+  "rows": 4,
+  "loopMode": "pingpong",
+  "sheets": [
+    "sheet_00.webp",
+    "sheet_01.webp",
+    "sheet_02.webp",
+    "sheet_03.webp"
+  ],
+  "totalBytes": 2310478,
+  "sourceVideo": "stage_bloom.mp4"
+}

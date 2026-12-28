@@ -50,28 +50,29 @@ const KNOWN_ANIMATION_PRESETS = [
     matchNames: ['stage_bloom', 'stage-bloom', 'stage bloom', 'anim-02'],
     targetAsset: 'stage_bloom.webp',
     category: 'stage',
-    fps: 12,
-    width: 960,
+    fps: 10,
+    width: 720,
     cols: 4,
     rows: 4,
-    quality: 66,
-    loopMode: 'loop'
+    quality: 56,
+    loopMode: 'pingpong'
   },
   {
     id: 'stage-end',
     matchNames: ['stage_end', 'stage-end', 'stage end', 'anim-03'],
     targetAsset: 'stage_end.webp',
     category: 'stage',
-    fps: 12,
-    width: 960,
+    fps: 10,
+    width: 840,
     cols: 4,
     rows: 4,
-    quality: 66,
-    loopMode: 'loop'
+    quality: 62,
+    crop: '1400:1080:260:0',
+    loopMode: 'pingpong'
   },
   {
     id: 'stage-tutorials2',
-    matchNames: ['stage_tutorials2', 'stage-tutorials2', 'stage tutorials2', 'anim-04'],
+    matchNames: ['stage_tutorials2', 'stage-tutorials2', 'stage tutorials2', 'stages animation test (1)', 'anim-04'],
     targetAsset: 'stage_tutorials2.webp',
     category: 'stage',
     fps: 12,
@@ -146,11 +147,11 @@ const KNOWN_ANIMATION_PRESETS = [
     matchNames: ['stage_bloom2', 'stage-bloom2', 'stage bloom2', 'anim-10'],
     targetAsset: 'stage_bloom2.webp',
     category: 'stage',
-    fps: 12,
-    width: 960,
+    fps: 10,
+    width: 854,
     cols: 4,
     rows: 4,
-    quality: 66,
+    quality: 62,
     loopMode: 'loop'
   },
   {
@@ -330,6 +331,7 @@ function parseCliArgs(argv) {
     cols: null,
     rows: null,
     loopMode: null,
+    crop: null,
     chroma: null,
     similarity: 0.18,
     blend: 0.08,
@@ -351,6 +353,7 @@ function parseCliArgs(argv) {
     else if (token === '--width') args.width = Number(next());
     else if (token === '--quality') args.quality = Number(next());
     else if (token === '--loop-mode') args.loopMode = next();
+    else if (token === '--crop') args.crop = next();
     else if (token === '--chroma') args.chroma = next();
     else if (token === '--similarity') args.similarity = Number(next());
     else if (token === '--blend') args.blend = Number(next());
@@ -383,14 +386,25 @@ function buildOneAnimation(ffmpegBin, inputPath, cli) {
   const rows = cli.rows ?? preset?.rows ?? 4;
   const quality = cli.quality ?? preset?.quality ?? 74;
   const loopMode = cli.loopMode ?? preset?.loopMode ?? 'loop';
+  const cropSpec = cli.crop ?? preset?.crop ?? null;
 
   const probe = probeVideo(ffmpegBin, inputPath);
   const effectiveDuration = cli.maxSeconds
     ? Math.min(probe.durationSec, cli.maxSeconds)
     : probe.durationSec;
 
-  // Keep even frame height preserving source aspect ratio
-  const rawHeight = Math.round((targetWidth * probe.srcHeight) / probe.srcWidth);
+  let effSrcW = probe.srcWidth;
+  let effSrcH = probe.srcHeight;
+  if (cropSpec) {
+    const parts = cropSpec.split(':').map(Number);
+    if (parts[0] > 0 && parts[1] > 0) {
+      effSrcW = parts[0];
+      effSrcH = parts[1];
+    }
+  }
+
+  // Keep even frame height preserving (cropped) source aspect ratio
+  const rawHeight = Math.round((targetWidth * effSrcH) / effSrcW);
   const frameHeight = rawHeight % 2 === 0 ? rawHeight : rawHeight + 1;
   const frameWidth = targetWidth % 2 === 0 ? targetWidth : targetWidth + 1;
 
@@ -413,6 +427,7 @@ function buildOneAnimation(ffmpegBin, inputPath, cli) {
 
   // Step 1: Count exact frames extracted at target fps (using null muxer for exactness)
   const preFilters = [
+    ...(cropSpec ? [`crop=${cropSpec}`] : []),
     `fps=${fps}`,
     `scale=${frameWidth}:${frameHeight}:flags=lanczos`
   ];

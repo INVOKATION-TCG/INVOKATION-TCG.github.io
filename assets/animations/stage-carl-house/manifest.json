@@ -1,0 +1,20 @@
+{
+  "id": "stage-carl-house",
+  "targetAsset": "stage_Carl house.webp",
+  "category": "stage",
+  "fps": 12,
+  "frameCount": 60,
+  "frameWidth": 960,
+  "frameHeight": 540,
+  "cols": 4,
+  "rows": 4,
+  "loopMode": "loop",
+  "sheets": [
+    "sheet_00.webp",
+    "sheet_01.webp",
+    "sheet_02.webp",
+    "sheet_03.webp"
+  ],
+  "totalBytes": 1823916,
+  "sourceVideo": "stage_Carl house.mp4"
+}

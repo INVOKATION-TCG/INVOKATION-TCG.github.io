@@ -1,0 +1,20 @@
+{
+  "id": "stage-tutorials2",
+  "targetAsset": "stage_tutorials2.webp",
+  "category": "stage",
+  "fps": 12,
+  "frameCount": 62,
+  "frameWidth": 960,
+  "frameHeight": 540,
+  "cols": 4,
+  "rows": 4,
+  "loopMode": "loop",
+  "sheets": [
+    "sheet_00.webp",
+    "sheet_01.webp",
+    "sheet_02.webp",
+    "sheet_03.webp"
+  ],
+  "totalBytes": 2211134,
+  "sourceVideo": "stages animation test (1).mp4"
+}

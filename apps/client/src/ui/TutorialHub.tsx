@@ -589,11 +589,11 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
       {endScreenOpen && (
         <div class="campaign-end-backdrop" role="dialog" aria-modal="true" aria-label={t.campaignEndScreenTitle}>
           <div class="campaign-end-card">
-            <img
-              src={getStageAssetUrl('stage_end.webp')}
-              alt=""
-              class="campaign-end-bg"
-              aria-hidden="true"
+            <AnimatedAssetBackdrop
+              staticSrc={getStageAssetUrl('stage_end.webp')}
+              targetAsset="stage_end.webp"
+              className="campaign-end-bg"
+              enabled={snapshot.animationsEnabled}
             />
             <div class="campaign-end-content">
               <img
