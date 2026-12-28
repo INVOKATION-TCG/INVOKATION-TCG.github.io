@@ -97,19 +97,19 @@ const AI_SPEECH_LINES: Record<AiSpeakerId, CharacterSpeechTable> = {
       it: 'Allineando i dadi!'
     },
     MAP: {
-      en: "I'll follow the Map's trail!",
-      es: '¡Sigo el rastro del Mapa!',
-      it: 'Seguo le tracce della Mappa!'
+      en: "I'm following a Path on the Map!",
+      es: '¡Sigo una Vía del Mapa!',
+      it: 'Seguo una Via della Mappa!'
     },
     POWER: {
-      en: 'Responding in Sequence!',
-      es: '¡Respondo en cadena!',
-      it: 'Rispondo in Sequenza!'
+      en: 'I respond in sequence!',
+      es: '¡Respondo en Secuencia!',
+      it: 'Rispondo in sequenza!'
     },
     SKILL: {
-      en: 'Responding in Sequence!',
-      es: '¡Respondo en cadena!',
-      it: 'Rispondo in Sequenza!'
+      en: 'I respond in sequence!',
+      es: '¡Respondo en Secuencia!',
+      it: 'Rispondo in sequenza!'
     },
     ATTACK: {
       en: 'Here comes the best part!',
@@ -228,9 +228,9 @@ const AI_SPEECH_LINES: Record<AiSpeakerId, CharacterSpeechTable> = {
       it: 'Questo definisce una campionessa!'
     },
     OTHER: {
-      en: 'Conviction wins tournaments. Show me yours!',
-      es: '¡Demuestra tu convicción en la Arena!',
-      it: 'Mostrami la tua convinzione!'
+      en: "Ideas without conviction don't win tournaments. I'll prove it to you!",
+      es: 'Las ideas sin convicción no ganan torneos. ¡Te lo voy a demostrar!',
+      it: 'Le idee senza convinzione non vincono i tornei. Te lo dimostrerò!'
     }
   },
   demian: {
