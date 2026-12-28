@@ -139,6 +139,7 @@ export class ClientMatchController implements MatchController {
       aiCallout: null,
       bluffEnabled: prefs.bluffEnabled,
       accessibilityEnabled: prefs.accessibilityEnabled,
+      animationsEnabled: prefs.animationsEnabled,
       selectedPlayerDeckId: prefs.selectedPlayerDeckId,
       selectedAiDeckId: prefs.selectedAiDeckId,
       selectedPlayerAvatarId: prefs.selectedPlayerAvatarId,
@@ -848,6 +849,12 @@ export class ClientMatchController implements MatchController {
     const nextEnabled = !this.snapshot.accessibilityEnabled;
     saveUserPreferences({ accessibilityEnabled: nextEnabled });
     this.emit({ accessibilityEnabled: nextEnabled });
+  }
+
+  toggleAnimations(): void {
+    const nextEnabled = !this.snapshot.animationsEnabled;
+    saveUserPreferences({ animationsEnabled: nextEnabled });
+    this.emit({ animationsEnabled: nextEnabled });
   }
 
   setAiPacing(pacing: AiPacingSpeed): void {

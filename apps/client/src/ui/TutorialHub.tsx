@@ -33,6 +33,7 @@ import { loadCompletedTutorials } from '../state/tutorial-progress.js';
 import { GOLDEN_ANGLE_DEG, PACK_COST_AUREAS, loadProgression } from '../state/progression.js';
 import { isStationUnlocked } from '../state/unlocks.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
+import { AnimatedAssetBackdrop } from './AnimatedAssetBackdrop.js';
 
 interface TutorialHubProps {
   snapshot: ClientSnapshot;
@@ -185,11 +186,11 @@ export function TutorialHub({ snapshot, controller, onBackToTitle, onOpenMarket 
     <main class="menu-shell tutorial-hub-shell">
       <section class="menu-card tutorial-hub-card">
         <section class="garden-hub-banner" aria-label={t.gardenTitle}>
-          <img
-            src={getStageAssetUrl('stage_bloom.webp')}
-            alt=""
-            class="garden-hub-bg"
-            aria-hidden="true"
+          <AnimatedAssetBackdrop
+            staticSrc={getStageAssetUrl('stage_bloom.webp')}
+            targetAsset="stage_bloom.webp"
+            className="garden-hub-bg"
+            enabled={snapshot.animationsEnabled}
           />
           <div class="garden-hub-overlay">
             <div class="garden-guides-block">

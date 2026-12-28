@@ -50,6 +50,7 @@ describe('UserPreferences persistence', () => {
     const firstAudio = new SoundManager();
 
     firstController.toggleAccessibilityMode();
+    firstController.toggleAnimations();
     firstController.toggleBluffMode();
     firstController.setPlayMode('DEV');
     firstController.setAiPacing('SLOW');
@@ -64,6 +65,7 @@ describe('UserPreferences persistence', () => {
     const snap = restoredController.getSnapshot();
 
     expect(snap.accessibilityEnabled).toBe(false);
+    expect(snap.animationsEnabled).toBe(false);
     expect(snap.bluffEnabled).toBe(false);
     expect(snap.playMode).toBe('DEV');
     expect(snap.devRevealAiHand).toBe(true);
@@ -133,6 +135,7 @@ describe('UserPreferences persistence', () => {
     expect(loadUserPreferences(['gladiators-heart', 'mages-wisdom'])).toEqual({
       playMode: null,
       accessibilityEnabled: true,
+      animationsEnabled: true,
       bluffEnabled: true,
       devRevealAiHand: false,
       aiPacing: 'NORMAL',

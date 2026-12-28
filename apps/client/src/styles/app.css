@@ -85,7 +85,7 @@ dialog.game-dialog {
 .title-screen-bg {
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: -3;
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
@@ -93,17 +93,264 @@ dialog.game-dialog {
   pointer-events: none;
 }
 
+.animated-backdrop-canvas {
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 0.45s ease-out;
+  }
+}
+
+.animated-backdrop-canvas.is-ready {
+  opacity: 1;
+}
+
+.backdrop-motion-toggle {
+  position: fixed;
+  inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
+  inset-inline-end: calc(12px + env(safe-area-inset-right, 0px));
+  z-index: 4;
+  min-block-size: 32px;
+  min-inline-size: 32px;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.78rem;
+  line-height: 1;
+  border-radius: 999px;
+  opacity: 0.72;
+  background: rgba(14, 12, 9, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.backdrop-motion-toggle:hover,
+.backdrop-motion-toggle:focus-visible {
+  opacity: 1;
+}
+
 .title-screen-vignette {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   background:
     radial-gradient(circle at 50% 42%, rgba(8, 12, 10, 0.08) 0%, rgba(7, 9, 11, 0.68) 78%),
     linear-gradient(180deg, rgba(8, 10, 11, 0.56) 0%, rgba(8, 10, 11, 0.14) 45%, rgba(8, 10, 11, 0.78) 100%);
   pointer-events: none;
 }
 
+/* Title Screen Layered Character Framing (#70) */
+.title-characters-stage {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.title-char-wrap {
+  position: absolute;
+  inset-block-end: -6px;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+  transform: translate3d(
+    calc(var(--title-px, 0) * var(--char-depth-x, 8px)),
+    calc(var(--title-py, 0) * var(--char-depth-y, 4px)),
+    0
+  );
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.22s ease-out;
+  }
+}
+
+.title-char-img {
+  display: block;
+  block-size: 100%;
+  inline-size: auto;
+  max-inline-size: none;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.72));
+}
+
+.title-char-wrap.is-lionheart {
+  inset-inline-start: -10px;
+  block-size: clamp(270px, 74dvh, 720px);
+  --char-depth-x: 9px;
+  --char-depth-y: 5px;
+}
+
+.title-char-wrap.is-lionheart .title-char-img {
+  transform-origin: left bottom;
+  @media (prefers-reduced-motion: no-preference) {
+    animation:
+      titleCharEnterLeft 0.75s cubic-bezier(0.22, 1, 0.36, 1) both,
+      titleCharBreatheLeft 6.8s ease-in-out 0.75s infinite;
+  }
+}
+
+.title-char-wrap.is-amazonica {
+  inset-inline-end: -10px;
+  block-size: clamp(270px, 74dvh, 720px);
+  --char-depth-x: -9px;
+  --char-depth-y: 5px;
+}
+
+.title-char-wrap.is-amazonica .title-char-img {
+  transform-origin: right bottom;
+  @media (prefers-reduced-motion: no-preference) {
+    animation:
+      titleCharEnterRight 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both,
+      titleCharBreatheRight 7.4s ease-in-out 0.85s infinite;
+  }
+}
+
+.title-char-wrap.is-mage {
+  inset-inline-start: clamp(16%, 20.5vw, 25%);
+  inset-block-end: -10px;
+  block-size: clamp(210px, 47dvh, 455px);
+  --char-depth-x: 4px;
+  --char-depth-y: 3px;
+}
+
+.title-char-wrap.is-mage .title-char-img {
+  transform-origin: center bottom;
+  filter:
+    drop-shadow(0 10px 22px rgba(0, 0, 0, 0.78))
+    drop-shadow(0 0 18px rgba(103, 232, 249, 0.18));
+  @media (prefers-reduced-motion: no-preference) {
+    animation:
+      titleCharEnterUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both,
+      titleCharBreatheMage 5.6s ease-in-out 1s infinite;
+  }
+}
+
+.title-mage-aura {
+  position: absolute;
+  inset-inline-start: 42%;
+  inset-block-start: 38%;
+  inline-size: 52%;
+  block-size: 46%;
+  translate: -50% -50%;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(125, 211, 252, 0.34) 0%,
+    rgba(250, 204, 21, 0.16) 44%,
+    rgba(0, 0, 0, 0) 74%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: titleMageAuraPulse 4.6s ease-in-out infinite;
+  }
+}
+
+.title-screen.is-motion-paused .title-char-img,
+.title-screen.is-motion-paused .title-mage-aura {
+  animation-play-state: paused;
+}
+
+@keyframes titleCharEnterLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-28px, 8px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes titleCharEnterRight {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 8px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes titleCharEnterUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes titleCharBreatheLeft {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(2px, -6px, 0) scale(1.016) rotate(0.35deg);
+  }
+}
+
+@keyframes titleCharBreatheRight {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-2px, -6px, 0) scale(1.016) rotate(-0.35deg);
+  }
+}
+
+@keyframes titleCharBreatheMage {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) scale(1.02) rotate(-0.45deg);
+  }
+}
+
+@keyframes titleMageAuraPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.1);
+  }
+}
+
+@media (max-width: 980px) {
+  .title-char-wrap.is-mage {
+    inset-inline-start: clamp(10%, 14vw, 18%);
+    block-size: clamp(175px, 38dvh, 320px);
+    opacity: 0.85;
+  }
+
+  .title-char-wrap.is-lionheart,
+  .title-char-wrap.is-amazonica {
+    block-size: clamp(230px, 64dvh, 520px);
+  }
+}
+
+@media (max-width: 720px) {
+  .title-char-wrap.is-mage {
+    display: none;
+  }
+
+  .title-char-wrap.is-lionheart,
+  .title-char-wrap.is-amazonica {
+    block-size: clamp(210px, 56dvh, 380px);
+    opacity: 0.72;
+  }
+}
+
 .title-top-bar {
+  position: relative;
+  z-index: 1;
   inline-size: 100%;
   max-inline-size: 1180px;
   display: flex;
@@ -138,8 +385,11 @@ dialog.game-dialog {
 }
 
 .title-hero {
+  position: relative;
+  z-index: 1;
   text-align: center;
-  margin-top: clamp(0.15rem, 1dvh, 0.65rem);
+  margin-top: clamp(0.15rem, 1.4dvh, 0.9rem);
+  margin-bottom: auto;
 }
 
 .title-hero h1 {
@@ -164,6 +414,8 @@ dialog.game-dialog {
 }
 
 .title-nav-panel {
+  position: relative;
+  z-index: 1;
   inline-size: min(440px, 92dvw);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

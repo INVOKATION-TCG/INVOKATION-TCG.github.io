@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   MAIN_SCREEN_FILENAME,
+  TITLE_CHARACTER_FILES,
   getAvatarAssetUrl,
+  getCharacterAssetUrl,
   getStageAssetUrl
 } from '../arena/assets.js';
 import { getAvatarById } from '../config/avatars.js';
@@ -9,6 +11,7 @@ import { LOCALE_LABELS, SUPPORTED_LOCALES, getMessages } from '../i18n/index.js'
 import { exitNativeApp, isNativeApp } from '../native/capacitor-bridge.js';
 import type { ClientSnapshot, MatchController } from '../state/types.js';
 import type { AiPacingSpeed, AppPlayMode } from '../state/user-preferences.js';
+import { AnimatedAssetBackdrop } from './AnimatedAssetBackdrop.js';
 import { AvatarPickerModal } from './AvatarPickerModal.js';
 
 interface MainMenuProps {
@@ -26,10 +29,70 @@ const PLAY_MODES: readonly AppPlayMode[] = ['PLAYER', 'DEV'];
 export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory, onOpenDeckBuilder, onOpenMarket }: MainMenuProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const titleScreenRef = useRef<HTMLElement>(null);
   const settingsDialogRef = useRef<HTMLDialogElement>(null);
   const playModeDialogRef = useRef<HTMLDialogElement>(null);
   const t = getMessages(snapshot.locale);
   const currentAvatar = getAvatarById(snapshot.selectedPlayerAvatarId);
+
+  useEffect(() => {
+    const rootEl = titleScreenRef.current;
+    if (!rootEl || typeof window === 'undefined') return;
+
+    const resetParallax = () => {
+      rootEl.style.setProperty('--title-px', '0');
+      rootEl.style.setProperty('--title-py', '0');
+    };
+
+    const reducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: fine)').matches;
+
+    if (!snapshot.animationsEnabled || reducedMotion || !finePointer) {
+      resetParallax();
+      return;
+    }
+
+    let rafId: number | null = null;
+    let targetX = 0;
+    let targetY = 0;
+
+    const applyParallax = () => {
+      rafId = null;
+      rootEl.style.setProperty('--title-px', targetX.toFixed(3));
+      rootEl.style.setProperty('--title-py', targetY.toFixed(3));
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      targetX = Math.max(-1, Math.min(1, (e.clientX / w - 0.5) * 2));
+      targetY = Math.max(-1, Math.min(1, (e.clientY / h - 0.5) * 2));
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(applyParallax);
+      }
+    };
+
+    const handlePointerLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(applyParallax);
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerleave', handlePointerLeave, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerleave', handlePointerLeave);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      resetParallax();
+    };
+  }, [snapshot.animationsEnabled]);
 
   useEffect(() => {
     const el = settingsDialogRef.current;
@@ -52,14 +115,53 @@ export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory, 
   }, [snapshot.playMode]);
 
   return (
-    <main class="title-screen">
-      <img
-        src={getStageAssetUrl(MAIN_SCREEN_FILENAME)}
-        alt=""
-        class="title-screen-bg"
-        aria-hidden="true"
+    <main
+      ref={titleScreenRef}
+      class={`title-screen ${snapshot.animationsEnabled ? '' : 'is-motion-paused'}`}
+    >
+      <AnimatedAssetBackdrop
+        staticSrc={getStageAssetUrl(MAIN_SCREEN_FILENAME)}
+        targetAsset={MAIN_SCREEN_FILENAME}
+        className="title-screen-bg"
+        enabled={snapshot.animationsEnabled}
+        onToggleEnabled={() => controller.toggleAnimations()}
+        pauseLabel={t.pauseBackgroundAnimation}
+        playLabel={t.playBackgroundAnimation}
+        showPauseButton
+        fetchPriority="high"
       />
       <div class="title-screen-vignette" aria-hidden="true" />
+
+      <div class="title-characters-stage" aria-hidden="true">
+        <div class="title-char-wrap is-mage">
+          <div class="title-mage-aura" />
+          <img
+            src={getCharacterAssetUrl(TITLE_CHARACTER_FILES.mage)}
+            alt=""
+            class="title-char-img"
+            decoding="async"
+            draggable={false}
+          />
+        </div>
+        <div class="title-char-wrap is-lionheart">
+          <img
+            src={getCharacterAssetUrl(TITLE_CHARACTER_FILES.lionheart)}
+            alt=""
+            class="title-char-img"
+            decoding="async"
+            draggable={false}
+          />
+        </div>
+        <div class="title-char-wrap is-amazonica">
+          <img
+            src={getCharacterAssetUrl(TITLE_CHARACTER_FILES.amazonica)}
+            alt=""
+            class="title-char-img"
+            decoding="async"
+            draggable={false}
+          />
+        </div>
+      </div>
 
       <div class="title-top-bar">
         <button
@@ -205,6 +307,20 @@ export function MainMenu({ snapshot, controller, onOpenQuickMatch, onOpenStory, 
                 class="ui-switch"
                 checked={snapshot.accessibilityEnabled}
                 onChange={() => controller.toggleAccessibilityMode()}
+              />
+            </label>
+
+            <label class="title-setting-row" title={t.animationsHint}>
+              <div>
+                <strong>{t.animationsLabel}</strong>
+                <small>{t.animationsHint}</small>
+              </div>
+              <input
+                type="checkbox"
+                {...({ switch: '' } as Record<string, unknown>)}
+                class="ui-switch"
+                checked={snapshot.animationsEnabled}
+                onChange={() => controller.toggleAnimations()}
               />
             </label>
 

@@ -390,6 +390,20 @@ export function HudOverlay({ snapshot, controller }: HudOverlayProps) {
 
             <label class="settings-switch-row">
               <span class="settings-switch-copy">
+                <strong>{t.animationsLabel}</strong>
+                <small>{t.animationsHint}</small>
+              </span>
+              <input
+                type="checkbox"
+                {...({ switch: '' } as Record<string, unknown>)}
+                class="ui-switch"
+                checked={snapshot.animationsEnabled}
+                onChange={() => controller.toggleAnimations()}
+              />
+            </label>
+
+            <label class="settings-switch-row">
+              <span class="settings-switch-copy">
                 <strong>{t.bluffLabel}</strong>
                 <small>{t.bluffHint}</small>
               </span>

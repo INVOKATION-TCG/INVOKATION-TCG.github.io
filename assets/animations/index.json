@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-28T02:32:34.947Z",
+  "totalAnimations": 1,
+  "totalBytes": 2342772,
+  "byTargetAsset": {
+    "main screen.webp": {
+      "id": "main-screen",
+      "targetAsset": "main screen.webp",
+      "category": "stage",
+      "fps": 12,
+      "frameCount": 62,
+      "frameWidth": 960,
+      "frameHeight": 540,
+      "cols": 4,
+      "rows": 4,
+      "loopMode": "loop",
+      "sheets": [
+        "sheet_00.webp",
+        "sheet_01.webp",
+        "sheet_02.webp",
+        "sheet_03.webp"
+      ],
+      "totalBytes": 2342772,
+      "sourceVideo": "main screen.mp4"
+    }
+  }
+}

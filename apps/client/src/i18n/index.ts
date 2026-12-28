@@ -58,6 +58,10 @@ export interface LocaleMessages {
   languageHint: string;
   accessibilityLabel: string;
   accessibilityHint: string;
+  animationsLabel: string;
+  animationsHint: string;
+  pauseBackgroundAnimation: string;
+  playBackgroundAnimation: string;
   bluffLabel: string;
   bluffHint: string;
   aiPacingLabel: string;

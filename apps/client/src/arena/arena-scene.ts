@@ -12,6 +12,11 @@ import { soundManager } from '../audio/sound-manager.js';
 import { getTutorialAssistStep } from '../config/tutorial-scenarios.js';
 import { getMessages } from '../i18n/index.js';
 import { getArenaStageForMatch } from '../config/stages.js';
+import {
+  requestPixiAnimationFrames,
+  resolveAnimationFrameSlice,
+  type PixiAnimationSequence
+} from './animations.js';
 import { CARD_REVERSE_FILENAME, HERO_MAP_FILENAME, requestCardTexture, requestStageTexture } from './assets.js';
 import { createCardNode, getHeroMapDiscTexture } from './card-sprite.js';
 import { createDie25DNode } from './dice-sprite.js';
@@ -105,6 +110,10 @@ export class ArenaScene {
   private p1MapLifelineActive = false;
   private p1MapRadius = 0;
   private tutorialSpotlightActive = false;
+  private stageBgSprite: Sprite | null = null;
+  private activeStageAnim: PixiAnimationSequence | null = null;
+  private stageAnimElapsedMs = 0;
+  private stageAnimLastFrameIdx = -1;
 
   constructor(
     private readonly app: Application,
@@ -456,6 +465,9 @@ export class ArenaScene {
     bg.fill({ color: 0x101318 });
     this.bgLayer.addChild(bg);
 
+    this.stageBgSprite = null;
+    this.activeStageAnim = null;
+
     const stage = getArenaStageForMatch(
       snapshot.selectedAiDeckId,
       snapshot.activeTutorialId,
@@ -463,10 +475,21 @@ export class ArenaScene {
       snapshot.activeMirrorChallengeId,
       snapshot.activeRoguelikeNodeId
     );
+    const stageAnim =
+      snapshot.screen === 'MATCH' && snapshot.animationsEnabled && !this.prefersReducedMotion()
+        ? requestPixiAnimationFrames(stage.filename, () => this.rerenderLast())
+        : null;
     const arenaBgTex =
-      stage.assetGroup === 'stage'
-        ? requestStageTexture(stage.filename, () => this.rerenderLast())
-        : requestCardTexture(stage.filename, () => this.rerenderLast());
+      stageAnim && stageAnim.frames.length > 0
+        ? stageAnim.frames[
+            resolveAnimationFrameSlice(
+              stageAnim.manifest,
+              Math.floor((this.stageAnimElapsedMs / 1000) * stageAnim.manifest.fps)
+            ).resolvedFrameIndex
+          ] ?? stageAnim.frames[0]!
+        : stage.assetGroup === 'stage'
+          ? requestStageTexture(stage.filename, () => this.rerenderLast())
+          : requestCardTexture(stage.filename, () => this.rerenderLast());
 
     if (arenaBgTex) {
       // Cover the entire viewport edge-to-edge while preserving aspect ratio
@@ -480,6 +503,10 @@ export class ArenaScene {
       sprite.position.set(screenW / 2, screenH / 2 + stage.offsetY);
       sprite.alpha = stage.alpha;
       this.bgLayer.addChild(sprite);
+      if (stageAnim && stageAnim.frames.length > 0) {
+        this.stageBgSprite = sprite;
+        this.activeStageAnim = stageAnim;
+      }
     }
 
     // Subtle board mat guideline frame synchronized with active stage palette
@@ -789,6 +816,26 @@ export class ArenaScene {
   private handleTick = (): void => {
     const view = this.lastSnapshot?.humanView;
     if (!view) return;
+    if (
+      this.stageBgSprite &&
+      this.activeStageAnim &&
+      this.lastSnapshot?.animationsEnabled &&
+      !this.prefersReducedMotion() &&
+      !(typeof document !== 'undefined' && document.hidden)
+    ) {
+      this.stageAnimElapsedMs += this.app.ticker.deltaMS;
+      const tickIdx = Math.floor(
+        (this.stageAnimElapsedMs / 1000) * this.activeStageAnim.manifest.fps
+      );
+      if (tickIdx !== this.stageAnimLastFrameIdx) {
+        this.stageAnimLastFrameIdx = tickIdx;
+        const slice = resolveAnimationFrameSlice(this.activeStageAnim.manifest, tickIdx);
+        const frameTex = this.activeStageAnim.frames[slice.resolvedFrameIndex];
+        if (frameTex) {
+          this.stageBgSprite.texture = frameTex;
+        }
+      }
+    }
     if (this.diceAnimActive) {
       this.diceAnimElapsedMs += this.app.ticker.deltaMS;
       if (this.diceAnimElapsedMs >= this.diceAnimDurationMs) {

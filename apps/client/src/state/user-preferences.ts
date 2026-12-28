@@ -8,6 +8,7 @@ export type AppPlayMode = 'PLAYER' | 'DEV';
 export interface UserPreferences {
   playMode: AppPlayMode | null;
   accessibilityEnabled: boolean;
+  animationsEnabled: boolean;
   bluffEnabled: boolean;
   devRevealAiHand: boolean;
   aiPacing: AiPacingSpeed;
@@ -26,6 +27,7 @@ export const USER_PREFERENCES_STORAGE_KEY = 'invokation.userPreferences.v1';
 export const DEFAULT_USER_PREFERENCES: Readonly<UserPreferences> = {
   playMode: null,
   accessibilityEnabled: true,
+  animationsEnabled: true,
   bluffEnabled: true,
   devRevealAiHand: false,
   aiPacing: 'NORMAL',
@@ -150,6 +152,10 @@ export function loadUserPreferences(validDeckIds?: readonly string[]): UserPrefe
       typeof parsed.accessibilityEnabled === 'boolean'
         ? parsed.accessibilityEnabled
         : DEFAULT_USER_PREFERENCES.accessibilityEnabled,
+    animationsEnabled:
+      typeof parsed.animationsEnabled === 'boolean'
+        ? parsed.animationsEnabled
+        : DEFAULT_USER_PREFERENCES.animationsEnabled,
     bluffEnabled:
       typeof parsed.bluffEnabled === 'boolean'
         ? parsed.bluffEnabled
@@ -209,6 +215,10 @@ export function saveUserPreferences(
       typeof patch.accessibilityEnabled === 'boolean'
         ? patch.accessibilityEnabled
         : current.accessibilityEnabled,
+    animationsEnabled:
+      typeof patch.animationsEnabled === 'boolean'
+        ? patch.animationsEnabled
+        : current.animationsEnabled,
     bluffEnabled:
       typeof patch.bluffEnabled === 'boolean' ? patch.bluffEnabled : current.bluffEnabled,
     devRevealAiHand:

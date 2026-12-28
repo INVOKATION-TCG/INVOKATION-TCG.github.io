@@ -136,6 +136,7 @@ export interface ClientSnapshot {
   aiCallout: AiActionCallout | null;
   bluffEnabled: boolean;
   accessibilityEnabled: boolean;
+  animationsEnabled: boolean;
   selectedPlayerDeckId: string;
   selectedAiDeckId: string;
   selectedPlayerAvatarId: string;
@@ -196,6 +197,7 @@ export interface MatchController {
   returnToMenu(): void;
   toggleBluffMode(): void;
   toggleAccessibilityMode(): void;
+  toggleAnimations(): void;
   setAiPacing(pacing: AiPacingSpeed): void;
   setAiDifficulty(profile: AiDifficultyProfile): void;
   setPlayMode(mode: AppPlayMode): void;

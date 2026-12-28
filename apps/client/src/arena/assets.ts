@@ -8,6 +8,11 @@ export const CARD_REVERSE_FILENAME = 'Card Reverse.webp';
 export const HERO_MAP_FILENAME = 'MAWIIT0035.webp';
 export const ARENA_BG_FILENAME = 'colosseum-arena-bg.webp';
 export const MAIN_SCREEN_FILENAME = 'main screen.webp';
+export const TITLE_CHARACTER_FILES = {
+  lionheart: 'title-lionheart.webp',
+  mage: 'title-mage.webp',
+  amazonica: 'title-amazonica.webp'
+} as const;
 export const DECK_COVER_BY_ID: Record<string, string> = {
   'gladiators-heart': 'Deck Cover GLHE text.webp',
   'mages-wisdom': 'deck cover_MAWI text.webp',
@@ -27,6 +32,10 @@ export function getUiAssetUrl(filename: string): string {
 
 export function getStageAssetUrl(filename: string): string {
   return `/assets/stages/${encodeURIComponent(filename)}`;
+}
+
+export function getCharacterAssetUrl(filename: string): string {
+  return `/assets/characters/${encodeURIComponent(filename)}`;
 }
 
 export function getAvatarAssetUrl(filename: string): string {
