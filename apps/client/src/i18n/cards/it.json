@@ -1,59 +1,59 @@
 {
   "AMFOIT0001": {
-    "name": "Arciera Amazonica Aurea",
-    "text": "Mano: Una volta per turno, puoi Allineare uno dei tuoi dadi di ±2."
+    "name": "Arciera Amazzone Aurea",
+    "text": "Mano: una volta per turno, puoi allineare uno dei tuoi dadi di ±2."
   },
   "AMFOIT0002": {
-    "name": "Piccola Amazonica",
-    "text": "Arena: Una volta per turno, puoi guardare 1 carta casuale nella mano del tuo Sfidante."
+    "name": "Bambina Amazzone",
+    "text": "Arena: una volta per turno, puoi guardare una carta a caso dalla mano del tuo sfidante."
   },
   "AMFOIT0003": {
-    "name": "Giovane Amazonica",
-    "text": "Arena: Una volta per turno, puoi dichiarare il nome di una carta: guarda la mano del tuo Sfidante e fagli scartare tutte le carte con quel nome. Se non scarta alcuna carta, il tuo Sfidante pesca 2 carte e il tuo turno termina."
+    "name": "Giovane Amazzone",
+    "text": "Arena: una volta per turno, puoi dichiarare il nome di una carta: guarda la mano del tuo sfidante e fagli scartare tutte le carte con quel nome. Se non scarta nessuna carta, il tuo sfidante pesca 2 carte e il tuo turno finisce."
   },
   "AMFOIT0004": {
-    "name": "Addestratrice Amazonica",
-    "text": "Arena: Ogni Eroina Alfa \"Amazonica\" guadagna +5F."
+    "name": "Allenatrice Amazzone",
+    "text": "Arena: ogni Eroina “Amazzone” Alpha guadagna +5F."
   },
   "AMFOIT0005": {
-    "name": "Guardiana Amazonica Neonata",
-    "text": "Tutte le Amazoniche danzano e cantano di gioia, perché è arrivata una nuova guardiana della natura."
+    "name": "Nuova Guardiana Amazzone",
+    "text": "Tutte le Amazzoni stanno ballando e cantando con gioia, perché è arrivata una nuova guardiana della natura."
   },
   "AMFOIT0006": {
-    "name": "Maestra Amazonica del Ghiaccio",
-    "text": "Arena: Il tuo Sfidante non può Evocare durante la Fase di Battaglia."
+    "name": "Amazzone Maestra del Ghiaccio",
+    "text": "Arena: il tuo sfidante non può invocare durante la Fase di Battaglia."
   },
   "AMFOIT0007": {
-    "name": "Maestra Amazonica del Fuoco",
-    "text": "Mano: Una volta per turno, quando un'Eroina \"Amazonica\" sconfigge un Eroe in battaglia, puoi Evocare un'altra Eroina \"Amazonica\" dal tuo mazzo."
+    "name": "Amazzone Maestra del Fuoco",
+    "text": "Mano: una volta per turno, quando un’Eroina “Amazzone” sconfigge un Eroe in battaglia, puoi invocare un’altra Eroina “Amazzone” dal tuo mazzo."
   },
   "AMFOIT0008": {
-    "name": "Ordine Amazonico",
-    "text": "Una volta per turno, puoi scartare un'Eroina \"Amazonica\" dalla tua mano all'Arca. Se lo fai, aggiungi un'altra Eroina \"Amazonica\" di Livello inferiore dal tuo mazzo alla tua mano."
+    "name": "L’Ordine delle Amazzoni",
+    "text": "Una volta per turno, puoi scartare un’Eroina “Amazzone” dalla tua mano per aggiungere un'altra Eroina “Amazzone” di livello minore dal tuo mazzo alla tua mano."
   },
   "AMFOIT0009": {
-    "name": "Grido di Guerra Amazonico",
-    "text": "Il tuo Sfidante non può dichiarare attacchi questo turno."
+    "name": "Grido Amazzone",
+    "text": "Il tuo sfidante non può dichiarare attacchi in questo turno."
   },
   "AMFOIT0010": {
-    "name": "Soldatino di Plastica",
-    "text": "Un piccolo soldatino di plastica. Alcuni mistici dicono che possa contenere l'anima di un grande eroe di guerra."
+    "name": "Soldato Giocattolo",
+    "text": "Un piccolo soldato di plastica. Alcuni mistici dicono che potrebbe contenere l’anima di un grande eroe di guerra."
   },
   "AMFOIT0013": {
     "name": "Colonnello Giocattolo",
-    "text": "Arena: Puoi mischiare tutti gli Eroi \"Toy\" dalla tua Arca nel tuo mazzo. Poi, pesca 1 carta per ogni \"Soldatino di Plastica\" che hai mischiato nel mazzo."
+    "text": "Arena: puoi mischiare tutti gli Eroi “Giocattolo” della tua Arca nel tuo mazzo. Poi, pesca 1 carta per ogni “Soldato Giocattolo” che hai mischiato."
   },
   "AMFOIT0014": {
-    "name": "Scudo Amazonico",
-    "text": "L'Eroina \"Amazonica\" bersaglio non può cadere in battaglia."
+    "name": "Scudo Amazzone",
+    "text": "L’Eroina Amazzone bersaglio non può cadere in battaglia."
   },
   "AMFOIT0015": {
-    "name": "Lancia Amazonica",
-    "text": "L'Eroina \"Amazonica\" bersaglio guadagna +7F."
+    "name": "Lancia Amazzone",
+    "text": "L’Eroina Amazzone bersaglio guadagna +7F."
   },
   "AMFOIT0016": {
-    "name": "Ritorno dall'Aldilà",
-    "text": "Seleziona un Eroe caduto in battaglia questo turno o durante il turno precedente: riportalo nell'Arena, nella stessa Colonna e posizione che occupava prima, se quella posizione è ancora libera. Questa azione non è considerata un'Evocazione."
+    "name": "Ritorno dall’Aldilà",
+    "text": "Seleziona un Eroe caduto in battaglia in questo turno o nel precedente: ricollocalo nell’Arena, nella stessa colonna e posizione in cui era prima, se è ancora libera. Questa azione non viene considerata una invocazione."
   },
   "AMFOIT0018": {
     "name": "Mercante di Alessandria",
@@ -61,35 +61,35 @@
   },
   "AMFOIT0021": {
     "name": "Araldo del Miracolo",
-    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: aggiungilo alla tua mano. Se lo fai, scarta 1 carta."
+    "text": "Arena: una volta per turno, puoi scegliere come bersaglio un Eroe nella tua Arca: aggiungilo alla tua mano. Se lo fai, scarta 1 carta."
   },
   "AMFOIT0022": {
     "name": "Araldo della Battaglia",
-    "text": "Arena: Una volta per turno, puoi scegliere un Eroe nella tua Arca: Evocalo in una delle tue Colonne. Se lo fai, quell'Eroe deve attaccare questo turno."
+    "text": "Arena: una volta per turno, puoi scegliere come bersaglio un Eroe nella tua Arca: invocalo in una delle tue Colonne. Se lo fai, esso deve attaccare in questo turno."
   },
   "AMFOIT0023": {
-    "name": "Araldo dell'Abbondanza",
-    "text": "Arena: Una volta per turno, puoi selezionare una Colonna di Evocazione: Evoca quanti più Eroi possibili dalla tua Arca in quella Colonna. Se lo fai, il tuo Sfidante pesca 1 carta per ogni Eroe Evocato da questo effetto."
+    "name": "Araldo dell’Abbondanza",
+    "text": "Arena: una volta per turno, puoi scegliere una Colonna di Invocazione: Invoca quanti più Eroi possibile dalla tua Arca in quella Colonna. Se lo fai, il tuo sfidante pesca 1 carta per ogni Eroe invocato da questo effetto."
   },
   "AMFOIT0024": {
     "name": "Sergente Giocattolo",
-    "text": "Il suo coraggio e le sue capacità tattiche sono notevoli, soprattutto durante le operazioni aeree."
+    "text": "Il suo coraggio e la sua abilità tattica sono notevoli, soprattutto nelle operazioni aeree."
   },
   "AMFOIT0025": {
-    "name": "Richiamo Matriarcale",
-    "text": "Aggiungi un'Eroina \"Amazonica\" di Livello pari (2, 4, 6 o 8) dal tuo mazzo alla tua mano."
+    "name": "Chiamata Matriarcale",
+    "text": "Aggiungi un’Eroina “Amazzone” di livello pari (2, 4, 6 o 8) dal tuo mazzo alla tua mano."
   },
   "AMFOIT0026": {
-    "name": "Istinto Amazonico",
-    "text": "Devi rivelare un'Eroina \"Amazonica\" nella tua mano per usare questo Power-up. Scegli una carta nell'Arena: nega i suoi effetti e distruggila."
+    "name": "Istinto Amazzone",
+    "text": "Scegli come bersaglio una carta nell’Arena: annulla i suoi effetti e distruggila. Devi rivelare un’Eroina “Amazzone” nella tua mano per usare questo Power-up."
   },
   "AMFOIT0031": {
-    "name": "Volontà Amazonica",
-    "text": "Rivela un'Eroina \"Amazonica\" nella tua mano. Puoi Allineare uno dei tuoi dadi di ±3."
+    "name": "Volontà Amazzone",
+    "text": "Rivela un’Eroina “Amazzone” nella tua mano. Puoi allineare un tuo dado di ±3."
   },
   "AMFOIT0032": {
-    "name": "Amazonica Danzante",
-    "text": "Mano: Puoi scartare questa carta per aggiungere un'Eroina \"Amazonica\" dal tuo mazzo alla tua mano con un nome diverso da questa carta."
+    "name": "Amazzone Danzante",
+    "text": "Mano: Puoi scartare questa carta per aggiungere un’Eroina “Amazzone” dal tuo mazzo alla tua mano, con un nome diverso da questa carta."
   },
   "GLHEIT0001": {
     "name": "Gladiatore Cuor di Leone",
@@ -293,15 +293,15 @@
   },
   "MAWIEN0025": {
     "name": "Mercante di Corinto",
-    "text": "Aggiungi un Eroe di Livello 1 dal tuo mazzo alla tua mano."
+    "text": "Aggiungi un Eroe Lv1 dal tuo mazzo alla tua mano."
   },
   "MAWIEN0026": {
     "name": "Mercante di Karkamis",
-    "text": "Aggiungi una carta \"Mercante\" dal tuo mazzo alla tua mano, tranne \"Mercante di Karkamis\"."
+    "text": "Aggiungi una carta “Mercante” dal tuo mazzo alla tua mano, tranne “Mercante di Karkamis”."
   },
   "MAWIEN0027": {
     "name": "Mercante del Rubicone",
-    "text": "Se questa carta viene scartata dall'effetto di un'altra carta: pesca 2 carte."
+    "text": "Se questa carta viene scartata per effetto di un’altra carta: pesca 2 carte."
   },
   "MAWIEN0028": {
     "name": "Mercante di Ostia",
@@ -316,16 +316,16 @@
     "text": "Nega una carta Power-up o Allineatore sotto questa carta."
   },
   "MAWIEN0031": {
-    "name": "Dono dell'Unicorno",
-    "text": "Cambia il risultato di un dado rosso a 1."
+    "name": "Regalo dell’Unicorno",
+    "text": "Cambia il risultato di un dado rosso in “1”."
   },
   "MAWIEN0032": {
-    "name": "Tridente di Allineamento",
-    "text": "Scarta 1 carta. Puoi Allineare un dado di ±3."
+    "name": "Tridente dell’Allineamento",
+    "text": "Scarta 1 carta. Puoi allineare un dado di ±3."
   },
   "MAWIEN0033": {
-    "name": "I Sentieri del Destino",
-    "text": "Puoi attivare questa carta solo durante la tua Fase dei Dadi. Ritira entrambi i tuoi dadi. Puoi scartare 1 carta per aggiungere questa carta dalla tua Arca alla tua mano."
+    "name": "I Cammini del Destino",
+    "text": "Solo puoi attivare questa carta nella tua Fase dei Dadi. Rilancia entrambi i tuoi dadi. Puoi scartare una carta per aggiungere questa carta dalla tua Arca alla tua mano."
   },
   "MAWIEN0034": {
     "name": "Magia del Risultato",
@@ -333,11 +333,11 @@
   },
   "MAWIEN0035": {
     "name": "La Mappa dell'Eroe",
-    "text": "Sentiero del Guerriero: Aggiungi un Eroe di Lv4 o inferiore dal tuo mazzo alla tua mano.\nSentiero del Mercante: Aggiungi un Power-up o Allineatore dal tuo mazzo alla tua mano.\nSentiero dell'Araldo: Aggiungi un Eroe dalla tua Arca alla tua mano.\nSentiero del Mago: Aggiungi una carta dalla tua Arca alla tua mano."
+    "text": "Via del Guerriero: Aggiungi un Eroe di Lv4 o inferiore dal tuo mazzo alla tua mano.\nVia del Mercante: Aggiungi un Power-up o Allineatore dal tuo mazzo alla tua mano.\nVia dell'Araldo: Aggiungi un Eroe dalla tua Arca alla tua mano.\nVia del Mago: Aggiungi una carta dalla tua Arca alla tua mano."
   },
   "MAWIIT0036": {
     "name": "Tra Due Fiumi",
-    "text": "Puoi Allineare un dado di ±2."
+    "text": "Puoi allineare un dado di ±2."
   },
   "TAKENE0001": {
     "name": "Discepolo del Bambù",

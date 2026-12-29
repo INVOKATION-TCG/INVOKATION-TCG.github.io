@@ -1,7 +1,7 @@
 {
   "appTitle": "INVOKATION™ TCG",
   "subtitle": "Prototipo Alpha — Regole Base e Arena 2.5D",
-  "bookSubtitle": "Libro 1: I Sentieri del Destino",
+  "bookSubtitle": "Libro 1: I Cammini del Destino",
   "modeQuickMatch": "Partita Rapida",
   "modeStory": "Modalità Storia",
   "modeDeckBuilder": "Costruttore di Mazzi",
@@ -143,33 +143,33 @@
   },
   "mapPaths": {
     "WARRIOR": {
-      "title": "Sentiero del Guerriero",
+      "title": "Via del Guerriero",
       "desc": "Aggiungi un Eroe Lv4 o inferiore dal Mazzo alla Mano"
     },
     "MERCHANT": {
-      "title": "Sentiero del Mercante",
+      "title": "Via del Mercante",
       "desc": "Aggiungi un Power-up o Allineatore dal Mazzo alla Mano"
     },
     "HERALD": {
-      "title": "Sentiero dell'Araldo",
+      "title": "Via dell'Araldo",
       "desc": "Aggiungi un Eroe dall'Arca alla Mano"
     },
     "MAGE": {
-      "title": "Sentiero del Mago",
+      "title": "Via del Mago",
       "desc": "Aggiungi una carta dall'Arca alla Mano"
     }
   },
   "heroMapTitle": "La Mappa dell'Eroe",
   "aiHeroMapTitle": "Mappa dell'Eroe (IA)",
-  "heroMapDescription": "Sentiero del Guerriero: Aggiungi un Eroe di Lv4 o inferiore dal tuo mazzo alla mano.\nSentiero del Mercante: Aggiungi un Power-up o Allineatore dal tuo mazzo alla mano.\nSentiero dell'Araldo: Aggiungi un Eroe dalla tua Arca alla mano.\nSentiero del Mago: Aggiungi una carta dalla tua Arca alla mano.",
+  "heroMapDescription": "Via del Guerriero: Aggiungi un Eroe di Lv4 o inferiore dal tuo mazzo alla tua mano.\nVia del Mercante: Aggiungi un Power-up o Allineatore dal tuo mazzo alla tua mano.\nVia dell'Araldo: Aggiungi un Eroe dalla tua Arca alla tua mano.\nVia del Mago: Aggiungi una carta dalla tua Arca alla tua mano.",
   "mapHemisphereArk": "ARCA · RECUPERO",
   "mapHemisphereDeck": "MAZZO · RICERCA",
-  "mapUsedLabel": "Sigillato",
-  "mapReadyLabel": "Pronto",
+  "mapUsedLabel": "Sigillata",
+  "mapReadyLabel": "Pronta",
   "mapEmptyLabel": "Nessun bersaglio",
-  "mapLockedLabel": "Solo Evocazione / Tregua",
-  "mapDoubleTurnBadge": "0 Colonne · 2 Sentieri questo turno",
-  "mapAiReadOnlyHint": "Stato reliquia avversaria (1 uso per sentiero a partita)",
+  "mapLockedLabel": "Solo Invocazione / Tregua",
+  "mapDoubleTurnBadge": "0 Colonne · 2 Vie questo turno",
+  "mapAiReadOnlyHint": "Stato reliquia avversaria (1 uso per via a partita)",
   "prompts": {
     "selectColumnInvoke": "Tocca una Colonna evidenziata per evocare questo Eroe",
     "selectColumnRepair": "Tocca una Colonna Discontinua evidenziata per riparare",

@@ -121,8 +121,8 @@ const NODE_BLUEPRINTS: readonly NodeBlueprint[] = [
     },
     description: {
       en: 'Test column strength on the Warrior path against fierce attackers.',
-      es: 'Pon a prueba la fuerza de tus columnas en la Senda del Guerrero.',
-      it: 'Metti alla prova la forza delle tue colonne sul Sentiero del Guerriero.'
+      es: 'Pon a prueba la fuerza de tus columnas en la Vía del Guerrero.',
+      it: 'Metti alla prova la forza delle tue colonne sulla Via del Guerriero.'
     }
   },
   {

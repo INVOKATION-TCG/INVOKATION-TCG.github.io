@@ -147,21 +147,21 @@
       "desc": "Add Lv4 or lower Hero from Deck to Hand"
     },
     "MERCHANT": {
-      "title": "Merchant Path",
+      "title": "Merchant's Path",
       "desc": "Add Power-up or Aligner from Deck to Hand"
     },
     "HERALD": {
-      "title": "Herald Path",
+      "title": "Herald's Path",
       "desc": "Add Hero from Ark to Hand"
     },
     "MAGE": {
-      "title": "Mage Path",
+      "title": "Mage's Path",
       "desc": "Add any card from Ark to Hand"
     }
   },
   "heroMapTitle": "The Hero's Map",
   "aiHeroMapTitle": "AI Hero's Map",
-  "heroMapDescription": "Warrior's Path: Add a Lv4 or lower Hero from your deck to your hand.\nMerchant Path: Add a Power-up or Aligner card from your deck to your hand.\nHerald Path: Add a Hero from your Ark to your hand.\nMage Path: Add a card from your Ark to your hand.",
+  "heroMapDescription": "Warrior's Path: Add a Lv4 or lower Hero from your deck to your hand.\nMerchant's Path: Add a Power-up or Aligner card from your deck to your hand.\nHerald's Path: Add a Hero from your Ark to your hand.\nMage's Path: Add a card from your Ark to your hand.",
   "mapHemisphereArk": "ARK · RECOVERY",
   "mapHemisphereDeck": "DECK · SEARCH",
   "mapUsedLabel": "Sealed",

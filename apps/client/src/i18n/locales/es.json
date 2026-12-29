@@ -143,33 +143,33 @@
   },
   "mapPaths": {
     "WARRIOR": {
-      "title": "Senda del Guerrero",
+      "title": "Vía del Guerrero",
       "desc": "Añade un Héroe Nv4 o menor del Mazo a tu Mano"
     },
     "MERCHANT": {
-      "title": "Senda del Mercader",
+      "title": "Vía del Mercader",
       "desc": "Añade un Power-up o Alineador del Mazo a tu Mano"
     },
     "HERALD": {
-      "title": "Senda del Heraldo",
+      "title": "Vía del Heraldo",
       "desc": "Añade un Héroe del Arca a tu Mano"
     },
     "MAGE": {
-      "title": "Senda del Mago",
+      "title": "Vía del Mago",
       "desc": "Añade cualquier carta del Arca a tu Mano"
     }
   },
   "heroMapTitle": "El Mapa del Héroe",
   "aiHeroMapTitle": "Mapa del Héroe (IA)",
-  "heroMapDescription": "Senda del Guerrero: Añade un Héroe de Nivel 4 o menor de tu mazo a tu mano.\nSenda del Mercader: Añade un Power-up o Alineador de tu mazo a tu mano.\nSenda del Heraldo: Añade un Héroe de tu Arca a tu mano.\nSenda del Mago: Añade una carta de tu Arca a tu mano.",
+  "heroMapDescription": "Vía del Guerrero: Añade un Héroe Nv4 o menor de tu mazo a tu mano.\nVía del Mercader: Añade un Power-up o Alineador de tu mazo a tu mano.\nVía del Heraldo: Añade un Héroe de tu Arca a tu mano.\nVía del Mago: Añade una carta de tu Arca a tu mano.",
   "mapHemisphereArk": "ARCA · RECUPERACIÓN",
   "mapHemisphereDeck": "MAZO · BÚSQUEDA",
   "mapUsedLabel": "Sellada",
   "mapReadyLabel": "Lista",
   "mapEmptyLabel": "Sin objetivos",
   "mapLockedLabel": "Solo Invocación / Tregua",
-  "mapDoubleTurnBadge": "0 Columnas · 2 Sendas este turno",
-  "mapAiReadOnlyHint": "Estado de reliquia rival (1 uso por senda por partida)",
+  "mapDoubleTurnBadge": "0 Columnas · 2 Vías este turno",
+  "mapAiReadOnlyHint": "Estado de reliquia rival (1 uso por vía por partida)",
   "prompts": {
     "selectColumnInvoke": "Toca una Columna resaltada para invocar este Héroe",
     "selectColumnRepair": "Toca una Columna Discontinua resaltada para reparar",

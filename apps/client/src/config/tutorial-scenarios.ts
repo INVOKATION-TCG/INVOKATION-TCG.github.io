@@ -505,13 +505,13 @@ export const TUTORIAL_SCENARIOS: readonly TutorialScenario[] = [
     },
     objective: {
       en: "Objective: Fix your Red=5, Blue=1 roll using Unicorn's Gift & Between Two Rivers, then stack Lv1 → Lv2.",
-      es: 'Objetivo: Corrige tu tirada Rojo=5, Azul=1 usando Don del Unicornio y Entre Dos Ríos, e invoca Lv1 → Lv2.',
-      it: 'Obiettivo: Correggi il tiro Rosso=5, Blu=1 con Dono dell’Unicorno e Tra Due Fiumi, poi impila Lv1 → Lv2.'
+      es: 'Objetivo: Corrige tu tirada Rojo=5, Azul=1 usando Regalo del Unicornio y Entre Dos Ríos, e invoca Lv1 → Lv2.',
+      it: 'Obiettivo: Correggi il tiro Rosso=5, Blu=1 con Regalo dell’Unicorno e Tra Due Fiumi, poi impila Lv1 → Lv2.'
     },
     hint: {
       en: "Roll dice (Red=5 blocks Lv1!). Play Unicorn's Gift to set Red → 1, play Between Two Rivers on Blue +2 (Blue → 3), then enter Invocation and stack Lv1 → Lv2.",
-      es: 'Tira los dados (¡Rojo=5 bloquea Lv1!). Juega Don del Unicornio para bajar Rojo → 1, juega Entre Dos Ríos en Azul +2 (Azul → 3), pasa a Invocación y apila Lv1 → Lv2.',
-      it: 'Tira i dadi (Rosso=5 blocca Lv1!). Gioca Dono dell’Unicorno (Rosso → 1), Tra Due Fiumi su Blu +2 (Blu → 3), poi entra in Evocazione e impila Lv1 → Lv2.'
+      es: 'Tira los dados (¡Rojo=5 bloquea Lv1!). Juega Regalo del Unicornio para bajar Rojo → 1, juega Entre Dos Ríos en Azul +2 (Azul → 3), pasa a Invocación y apila Lv1 → Lv2.',
+      it: 'Tira i dadi (Rosso=5 blocca Lv1!). Gioca Regalo dell’Unicorno (Rosso → 1), Tra Due Fiumi su Blu +2 (Blu → 3), poi entra in Invocazione e impila Lv1 → Lv2.'
     },
     buildState: () =>
       setupTutorialMatch({

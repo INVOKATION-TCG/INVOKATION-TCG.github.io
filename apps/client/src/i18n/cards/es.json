@@ -1,38 +1,38 @@
 {
   "AMFOIT0001": {
-    "name": "Arquera Amazonica Áurea",
+    "name": "Arquera Amazónica Áurea",
     "text": "Mano: Una vez por turno, puedes Alinear uno de tus dados en ±2."
   },
   "AMFOIT0002": {
-    "name": "Pequeña Amazonica",
+    "name": "Pequeña Amazónica",
     "text": "Arena: Una vez por turno, puedes mirar 1 carta al azar de la mano de tu Desafiante."
   },
   "AMFOIT0003": {
-    "name": "Joven Amazonica",
+    "name": "Joven Amazónica",
     "text": "Arena: Una vez por turno, puedes declarar el nombre de una carta: mira la mano de tu Desafiante y haz que descarte todas las cartas con ese nombre. Si no descarta ninguna carta, tu Desafiante roba 2 cartas y tu turno termina."
   },
   "AMFOIT0004": {
-    "name": "Entrenadora Amazonica",
-    "text": "Arena: Cada Heroína Alfa \"Amazonica\" gana +5F."
+    "name": "Entrenadora Amazónica",
+    "text": "Arena: Cada Heroína Alfa \"Amazónica\" gana +5F."
   },
   "AMFOIT0005": {
-    "name": "Guardiana Amazonica Recién Nacida",
-    "text": "Todas las Amazonicas bailan y cantan de alegría, porque ha llegado una nueva guardiana de la naturaleza."
+    "name": "Guardiana Amazónica Recién Nacida",
+    "text": "Todas las Amazónicas bailan y cantan de alegría, porque ha llegado una nueva guardiana de la naturaleza."
   },
   "AMFOIT0006": {
-    "name": "Maestra Amazonica de Hielo",
+    "name": "Maestra Amazónica de Hielo",
     "text": "Arena: Tu Desafiante no puede Invocar durante la Fase de Batalla."
   },
   "AMFOIT0007": {
-    "name": "Maestra Amazonica de Fuego",
-    "text": "Mano: Una vez por turno, cuando una Heroína \"Amazonica\" derrota a un Héroe en batalla, puedes Invocar otra Heroína \"Amazonica\" desde tu mazo."
+    "name": "Maestra Amazónica de Fuego",
+    "text": "Mano: Una vez por turno, cuando una Heroína \"Amazónica\" derrota a un Héroe en batalla, puedes Invocar otra Heroína \"Amazónica\" desde tu mazo."
   },
   "AMFOIT0008": {
-    "name": "Orden Amazonica",
-    "text": "Una vez por turno, puedes descartar una Heroína \"Amazonica\" de tu mano al Arca. Si lo haces, añade otra Heroína \"Amazonica\" de un Nivel inferior de tu mazo a tu mano."
+    "name": "La Orden Amazónica",
+    "text": "Una vez por turno, puedes descartar una Heroína \"Amazónica\" de tu mano al Arca. Si lo haces, añade otra Heroína \"Amazónica\" de un Nivel inferior de tu mazo a tu mano."
   },
   "AMFOIT0009": {
-    "name": "Grito de Guerra Amazonico",
+    "name": "Grito de las Amazónicas",
     "text": "Tu Desafiante no puede declarar ataques este turno."
   },
   "AMFOIT0010": {
@@ -41,15 +41,15 @@
   },
   "AMFOIT0013": {
     "name": "Coronel de Juguete",
-    "text": "Arena: Puedes barajar todos los Héroes \"Toy\" / \"Juguete\" de tu Arca en tu mazo. Luego, roba 1 carta por cada \"Soldado de Juguete\" que barajaste en tu mazo."
+    "text": "Arena: Puedes barajar todos los Héroes \"Juguete\" de tu Arca en tu mazo. Luego, roba 1 carta por cada \"Soldado de Juguete\" que barajaste en tu mazo."
   },
   "AMFOIT0014": {
-    "name": "Escudo Amazonico",
-    "text": "La Heroína \"Amazonica\" seleccionada no puede caer en batalla."
+    "name": "Escudo de las Amazónicas",
+    "text": "La Heroína \"Amazónica\" seleccionada no puede caer en batalla."
   },
   "AMFOIT0015": {
-    "name": "Lanza Amazonica",
-    "text": "La Heroína \"Amazonica\" seleccionada gana +7F."
+    "name": "Lanza Amazónica",
+    "text": "La Heroína \"Amazónica\" seleccionada gana +7F."
   },
   "AMFOIT0016": {
     "name": "Regreso del Más Allá",
@@ -76,20 +76,20 @@
     "text": "Su coraje y habilidades tácticas son notables, especialmente durante operaciones aéreas."
   },
   "AMFOIT0025": {
-    "name": "Llamado Matriarcal",
-    "text": "Añade una Heroína \"Amazonica\" de Nivel par (2, 4, 6 u 8) de tu mazo a tu mano."
+    "name": "Llamada Matriarcal",
+    "text": "Añade una Heroína \"Amazónica\" de Nivel par (2, 4, 6 u 8) de tu mazo a tu mano."
   },
   "AMFOIT0026": {
-    "name": "Instinto Amazonico",
-    "text": "Debes revelar una Heroína \"Amazonica\" en tu mano para usar este Power-up. Selecciona una carta en la Arena: niega sus efectos y destrúyela."
+    "name": "Instinto de las Amazónicas",
+    "text": "Debes revelar una Heroína \"Amazónica\" en tu mano para usar este Power-up. Selecciona una carta en la Arena: niega sus efectos y destrúyela."
   },
   "AMFOIT0031": {
-    "name": "Voluntad Amazonica",
-    "text": "Revela una Heroína \"Amazonica\" en tu mano. Puedes Alinear uno de tus dados en ±3."
+    "name": "Voluntad Amazónica",
+    "text": "Revela una Heroína \"Amazónica\" en tu mano. Puedes Alinear uno de tus dados en ±3."
   },
   "AMFOIT0032": {
-    "name": "Amazonica Danzante",
-    "text": "Mano: Puedes descartar esta carta para añadir una Heroína \"Amazonica\" de tu mazo a tu mano con un nombre distinto al de esta carta."
+    "name": "Amazónica Danzante",
+    "text": "Mano: Puedes descartar esta carta para añadir una Heroína \"Amazónica\" de tu mazo a tu mano con un nombre distinto al de esta carta."
   },
   "GLHEIT0001": {
     "name": "Gladiador Corazón de León",
@@ -316,7 +316,7 @@
     "text": "Niega una carta Power-up o Alineador debajo de esta carta."
   },
   "MAWIEN0031": {
-    "name": "Don del Unicornio",
+    "name": "Regalo del Unicornio",
     "text": "Cambia el resultado de un dado rojo a 1."
   },
   "MAWIEN0032": {
@@ -333,7 +333,7 @@
   },
   "MAWIEN0035": {
     "name": "El Mapa del Héroe",
-    "text": "Senda del Guerrero: Añade un Héroe Nv4 o menor de tu mazo a tu mano.\nSenda del Mercader: Añade un Power-up o Alineador de tu mazo a tu mano.\nSenda del Heraldo: Añade un Héroe de tu Arca a tu mano.\nSenda del Mago: Añade una carta de tu Arca a tu mano."
+    "text": "Vía del Guerrero: Añade un Héroe Nv4 o menor de tu mazo a tu mano.\nVía del Mercader: Añade un Power-up o Alineador de tu mazo a tu mano.\nVía del Heraldo: Añade un Héroe de tu Arca a tu mano.\nVía del Mago: Añade una carta de tu Arca a tu mano."
   },
   "MAWIIT0036": {
     "name": "Entre Dos Ríos",

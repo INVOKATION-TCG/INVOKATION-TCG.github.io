@@ -34,8 +34,8 @@ export const AVATAR_CATALOG: readonly AvatarDefinition[] = [
     },
     bio: {
       en: 'A bold young challenger guided by the Warrior path, eager to carve their own legend from the first invocation.',
-      es: 'Un joven desafiante guiado por la Senda del Guerrero, decidido a forjar su propia leyenda desde la primera invocación.',
-      it: 'Un giovane sfidante guidato dal Sentiero del Guerriero, deciso a forgiare la propria leggenda fin dalla prima evocazione.'
+      es: 'Un joven desafiante guiado por la Vía del Guerrero, decidido a forjar su propia leyenda desde la primera invocación.',
+      it: 'Un giovane sfidante guidato dalla Via del Guerriero, deciso a forgiare la propria leggenda fin dalla prima invocazione.'
     }
   },
   {
